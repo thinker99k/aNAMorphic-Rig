@@ -194,8 +194,8 @@ namespace rig
                     if (onRemovePreview)
                         onRemovePreview (mark == block::DragMark::remove);
 
-                    container->setCurrentDragImage (juce::ScaledImage (shownStomp ? stompDrag.image (slotId, mark)
-                                                                                  : block::createDragImage (snapshot, mark)));
+                    container->setCurrentDragImage (juce::ScaledImage (onDragCanvas (shownStomp ? stompDrag.image (slotId, mark)
+                                                                                                : block::createDragImage (snapshot, mark))));
                 }
 
                 return;
@@ -204,7 +204,12 @@ namespace rig
             snapshot = createComponentSnapshot (getLocalBounds());
             shownMark = block::DragMark::none;
             shownStomp = false;
-            const auto dragImage = block::createDragImage (snapshot, shownMark);
+            // 블록 그림과 Stomp 칸 그림을 같은 크기 캔버스 가운데에 그린다 (JUCE 는 커서-그림 간격을 끌기 시작 때만 정해서,
+            // 크기가 다른 그림으로 바꾸면 커서가 가운데를 벗어난다)
+            const auto blockImage = block::createDragImage (snapshot, shownMark);
+            const auto stompImage = stompDrag.image != nullptr ? stompDrag.image (slotId, shownMark) : juce::Image();
+            dragCanvas = { juce::jmax (blockImage.getWidth(), stompImage.getWidth()), juce::jmax (blockImage.getHeight(), stompImage.getHeight()) };
+            const auto dragImage = onDragCanvas (blockImage);
 
             // 커서 = 블록 가운데 = 끄는 그림 가운데 (표시 원 여백은 사방에 같다)
             const juce::Point<int> centre (-dragImage.getWidth() / 2, -dragImage.getHeight() / 2);
@@ -301,6 +306,15 @@ namespace rig
         }
 
     private:
+        // 끄는 그림을 dragCanvas 크기 캔버스 가운데에
+        juce::Image onDragCanvas (const juce::Image& image) const
+        {
+            juce::Image canvas (juce::Image::ARGB, dragCanvas.getWidth(), dragCanvas.getHeight(), true);
+            juce::Graphics g (canvas);
+            g.drawImageAt (image, (canvas.getWidth() - image.getWidth()) / 2, (canvas.getHeight() - image.getHeight()) / 2);
+            return canvas;
+        }
+
         // 값 줄: 지금 씬의 가장 중요한 값 (BlockParams::headlineIndex), 꺼진 블록은 "off", 미지정 블록은 없음
         juce::String headline (const RigModel::Slot& slot) const
         {
@@ -334,6 +348,7 @@ namespace rig
         juce::Image snapshot;                // 끄기 시작할 때 블록 그림 (표시를 바꿀 때 다시 쓴다)
         block::DragMark shownMark = block::DragMark::none;
         bool shownStomp = false;             // 지금 끄는 그림이 Stomp 칸 모양인지
+        juce::Rectangle<int> dragCanvas;     // 끄는 그림 크기 = 블록 그림과 Stomp 칸 그림 중 큰 쪽 (끄기 시작할 때)
     };
 
     //==============================================================================
