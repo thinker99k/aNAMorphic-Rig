@@ -51,7 +51,7 @@ namespace rig
         LeftClickOnly<juce::TextButton> saveButton { "Save" };
         LeftClickOnly<juce::TextButton> resetPresetButton { "Reset..." };      // 큰 리셋: 말줄임표 (경고창이 뜬다)
         LeftClickOnly<juce::TextButton> settingsButton { "Settings..." };
-        juce::Rectangle<int> titleBounds;   // 번호 | 이름 표시 칸
+        juce::Rectangle<int> titleBounds;   // 이름 표시 칸
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TopBar)
     };

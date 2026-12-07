@@ -43,24 +43,17 @@ namespace rig::live
         strokeRect (g, area.reduced (0.5f), 1.0f);
     }
 
-    // 번호 | 이름 표시 칸 (Live 위 줄, 편집 화면 TopBar 가 같이 쓴다): 어두운 칸 하나에 [번호 (numberWidth)] | [이름], 굵게.
-    // 저장 안 한 편집이 있으면 이름 뒤에 *. 구분선은 위아래 끝까지 잇지 않는다 (칸 높이의 0.2 씩 띄움). 넘치면 "..."
-    inline void drawPresetTitle (juce::Graphics& g, juce::Rectangle<int> bounds, const juce::String& name,
-                                 bool modified, int numberWidth, float fontSize)
+    // 프리셋 이름 표시 칸 (Live 위 줄, 편집 화면 TopBar 가 같이 쓴다): 어두운 칸 가운데에 이름, 굵게.
+    // 저장 안 한 편집이 있으면 이름 뒤에 *. 넘치면 "..."
+    inline void drawPresetTitle (juce::Graphics& g, juce::Rectangle<int> bounds, const juce::String& name, bool modified, float fontSize)
     {
         drawDisplayBox (g, bounds.toFloat());
 
-        auto nameArea = bounds;
-        const auto numberArea = nameArea.removeFromLeft (numberWidth);
-        const float dividerInset = (float) bounds.getHeight() * 0.2f;
         const int inset = juce::roundToInt (fontSize * 0.375f);   // 글자 좌우 여백 (40 pt 에서 15 px)
-
-        g.setColour (border);
-        g.drawVerticalLine (numberArea.getRight(), (float) numberArea.getY() + dividerInset, (float) numberArea.getBottom() - dividerInset);
 
         g.setColour (textLight);
         g.setFont (boldFont (fontSize));
-        g.drawText (modified ? name + " *" : name, nameArea.reduced (inset, 0), juce::Justification::centredLeft, true);
+        g.drawText (modified ? name + " *" : name, bounds.reduced (inset, 0), juce::Justification::centred, true);
     }
 
     // 켜짐 표시 버튼 (Live, 튜너 스위치): 바탕 + 2 px 테두리

@@ -68,8 +68,7 @@ namespace rig
         drawStepButton (g, nextBounds, false, hasNext());
 
         // Live 는 늘 저장된 상태로만 들어오므로 * 가 없다
-        live::drawPresetTitle (g, nameBounds, model.getPresetName(), false,
-                               prevBounds.getWidth(), titleFontSize);
+        live::drawPresetTitle (g, nameBounds, model.getPresetName(), false, titleFontSize);
     }
 
     void PresetBar::mouseDown (const juce::MouseEvent& e)

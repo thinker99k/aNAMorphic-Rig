@@ -36,7 +36,7 @@ namespace rig
         GainKnob outputKnob { "OUTPUT", AudioEngine::outputMinDb, AudioEngine::outputMaxDb, true  };
         LeftClickOnly<juce::TextButton> muteButton { "MUTE" };
 
-        // 피크 값(선형 0..1+), CPU(0..1) 를 받아 갱신하고 게이지 이름 오른쪽에 노브 dB 값을 쓴다. UI 타이머에서 호출.
+        // 피크 값(선형 0..1+), CPU(0..1) 를 받아 갱신하고 게이지 이름 오른쪽 값 칸에 노브 dB 값을 쓴다. UI 타이머에서 호출.
         void update (float inputPeak, double cpuUsage, float outputPeak);
 
         void paint (juce::Graphics&) override;
@@ -48,6 +48,9 @@ namespace rig
         Gauge input  { "IN",  juce::Colours::limegreen };
         Gauge cpu    { "CPU", juce::Colours::orange };
         Gauge output { "OUT", juce::Colours::limegreen };
+
+        // IN / OUT 게이지 이름 줄 오른쪽 끝의 볼륨 dB (값 칸: 눌러서 고친다). CPU 수치는 고칠 수 없어 그냥 글자
+        ValueField inputValue, outputValue;
 
         float inputDb = -100.0f, outputDb = -100.0f;   // 감쇠(decay) 를 위한 표시값
 

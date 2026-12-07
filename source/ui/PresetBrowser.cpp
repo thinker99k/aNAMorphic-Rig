@@ -27,11 +27,11 @@ namespace rig
         list.setOutlineThickness (1);
         list.setMultipleSelectionEnabled (true);   // Shift = 이어서, Cmd / Ctrl = 하나씩 (여러 개를 한 번에 지운다)
 
-        // 열 폭 비율 2 : 1 : 1
+        // 열 폭 비율 3 : 1 : 1
         const int flags = juce::TableHeaderComponent::visible | juce::TableHeaderComponent::resizable | juce::TableHeaderComponent::sortable;
-        list.getHeader().addColumn ("Name", nameColumn, 400, 60, -1, flags);
-        list.getHeader().addColumn ("Character", characterColumn, 200, 60, -1, flags);
-        list.getHeader().addColumn ("Instrument", instrumentColumn, 200, 60, -1, flags);
+        list.getHeader().addColumn ("Name", nameColumn, 480, 60, -1, flags);
+        list.getHeader().addColumn ("Character", characterColumn, 160, 60, -1, flags);
+        list.getHeader().addColumn ("Instrument", instrumentColumn, 160, 60, -1, flags);
         list.getHeader().setSortColumnId (nameColumn, true);   // 열 때마다 이름순
         list.setModel (this);
         addAndMakeVisible (list);

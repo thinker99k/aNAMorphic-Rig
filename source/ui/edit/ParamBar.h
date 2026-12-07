@@ -21,7 +21,7 @@ namespace rig
     // 오류(빨강)·샘플레이트 경고(노랑) 문구는 패치맵 왼쪽 위 (ChainView).
     // 합류 레벨 슬라이더: -inf(-60) ~ 0 dB, 오디오 테이퍼(위치 절반마다 -12 dB), 상대 드래그(클릭한 곳으로 뛰지 않음),
     // 더블클릭 = -3 dB, 저장은 드래그 끝에.
-    // 슬라이더 위 글자(왼쪽 = 갈래 이름 굵게, 오른쪽 = dB)의 양 끝은 홈의 양 끝에 맞춘다.
+    // 슬라이더 위 글자(왼쪽 = 갈래 이름 굵게, 오른쪽 = dB 값 칸)의 양 끝은 홈의 양 끝에 맞춘다. 값 칸을 누르면 손으로 고친다 (Enter = 조작 한 번).
     // 패널은 선택된 블록의 종류가 바뀔 때 createParamPanel 로 다시 만든다 (파라미터가 없는 종류는 패널 없음).
     class ParamBar final : public juce::Component,
                            private juce::ChangeListener
@@ -57,7 +57,8 @@ namespace rig
         // 합류: [0] = 위 갈래, [1] = 아래 갈래. faderLnf 는 슬라이더보다 먼저 선언 (멤버는 역순으로 소멸)
         FaderLookAndFeel faderLnf;
         std::array<SubPowerButton, 2> branchPower;
-        std::array<juce::Label, 2> branchLabel, levelValue;
+        std::array<juce::Label, 2> branchLabel;
+        std::array<ValueField, 2> levelValue;
         std::array<EditSlider, 2> levelSlider;
         LeftClickOnly<juce::TextButton> levelResetButton { "Level\nReset" };
         LeftClickOnly<juce::TextButton> paramResetButton { "Param\nReset" };   // 블록 파라미터가 있는 종류만, 왼쪽 끝 (Level Reset 과 같은 자리)

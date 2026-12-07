@@ -9,11 +9,14 @@
 namespace rig
 {
     // 파라미터 노브: [노브] 아래 [이름], 둘 다 가로 가운데, 묶음은 세로 가운데. 폭은 받은 영역 전체 (getIdealWidth = 노브와 이름 중 넓은 쪽).
-    // 값은 노브에 마우스를 올려 두거나 끄는 동안만 노브 바로 위 팝업으로 보인다 (비활성이면 안 뜬다).
+    // 값은 노브 바로 위 팝업(값 칸, ValueField)으로 보인다 (비활성이면 안 뜬다): 노브에 마우스를 올려 두거나 끄는 동안,
+    // 노브에서 마우스를 뗀 뒤 popupHoldMs 동안, 팝업에 마우스가 있거나 팝업에서 값을 고치는 동안.
+    // 팝업을 누르면 값을 손으로 고친다 (Enter = 조작 한 번: onValueChanged + onDragEnded, 범위 밖은 끝값으로. Esc·바깥 클릭 = 취소).
     // 팝업은 파라미터 바 밖(패치맵 아래쪽)까지 걸치므로 창 맨 위 컴포넌트의 자식으로 띄운다 (자식은 부모 영역 밖으로 그려지지 않음).
     // 비활성(setEnabled false)이면 흐리고 조작 안 됨.
-    // 왼쪽 클릭 드래그만, 더블클릭 = 기본값, 휠·글자 입력 없음 (볼륨 노브와 같은 규칙)
-    class ParamKnob final : public juce::Component
+    // 왼쪽 클릭 드래그만, 더블클릭 = 기본값, 휠 없음 (볼륨 노브와 같은 규칙)
+    class ParamKnob final : public juce::Component,
+                            private juce::Timer
     {
     public:
         enum class ValueType
@@ -40,24 +43,19 @@ namespace rig
         void resized() override;
         void enablementChanged() override;
 
-        // 노브(slider)의 마우스 이벤트: 팝업 보이기 / 숨기기
+        // 노브(slider)와 팝업의 마우스 이벤트: 팝업 보이기 / 숨기기
         void mouseEnter (const juce::MouseEvent&) override  { updatePopup(); }
         void mouseExit (const juce::MouseEvent&) override   { updatePopup(); }
         void mouseDown (const juce::MouseEvent&) override   { updatePopup(); }
-        void mouseUp (const juce::MouseEvent&) override     { updatePopup(); }
+        void mouseUp (const juce::MouseEvent&) override;
 
     private:
-        // 값 팝업: 어두운 사각형 + 흰 값 글자. 클릭을 받지 않는다 (호버가 끊기지 않게)
-        struct ValuePopup final : public juce::Component
-        {
-            ValuePopup() { setInterceptsMouseClicks (false, false); }
-            void paint (juce::Graphics&) override;
-
-            juce::String text;
-        };
+        static constexpr int popupHoldMs = 2000;   // 노브에서 마우스를 뗀 뒤 팝업이 남아 있는 시간 (그동안 팝업을 눌러 고친다)
 
         juce::String toText (double value) const;
         void updatePopup();
+        void commitTyped (const juce::String& typed);
+        void timerCallback() override;
 
         const ValueType type;
         int nameWidth = 0, popupWidth = 0;   // 생성자에서 한 번 잰다 (팝업 폭 = 가장 긴 값, 값이 바뀌어도 흔들리지 않게)
@@ -66,7 +64,7 @@ namespace rig
         KnobLookAndFeel knobLnf;
         EditSlider slider;
         juce::Label nameLabel;
-        ValuePopup popup;   // 소멸 때 창 맨 위 컴포넌트에서 스스로 빠진다
+        ValueField popup;   // 소멸 때 창 맨 위 컴포넌트에서 스스로 빠진다
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParamKnob)
     };

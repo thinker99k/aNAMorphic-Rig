@@ -6,12 +6,12 @@ namespace rig
 {
     namespace
     {
-        constexpr float fontSize = 16.0f;       // 번호 | 이름 글자. 버튼도 JUCE 기본 계산으로 16 (높이 28)
+        constexpr float fontSize = 16.0f;       // 이름 글자. 버튼도 JUCE 기본 계산으로 16 (높이 28)
         constexpr int browserWidth = 120;       // Preset Browser 버튼
         constexpr int stepWidth = 28, gap = 4;  // ◀ ▶ / Undo Redo 버튼과 그 사이
         constexpr int settingsWidth = 90;       // Settings... 버튼 폭 (패치맵 [SPECTRUM] 버튼도 같은 크기)
         constexpr int saveWidth = 70, resetWidth = 70;   // 이름 칸 바로 오른쪽 Save, Reset...
-        constexpr int titleWidth = 420, numberWidth = 56;   // 번호 | 이름 칸, 그 안의 번호 자리
+        constexpr int titleWidth = 420;         // 이름 칸
     }
 
     TopBar::TopBar (RigModel& m) : model (m)
@@ -102,7 +102,7 @@ namespace rig
     void TopBar::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.3f));
-        live::drawPresetTitle (g, titleBounds, model.getPresetName(), model.isModified(), numberWidth, fontSize);
+        live::drawPresetTitle (g, titleBounds, model.getPresetName(), model.isModified(), fontSize);
     }
 
     void TopBar::resized()
@@ -115,7 +115,7 @@ namespace rig
         nextPresetButton.setBounds (area.removeFromLeft (stepWidth));
         settingsButton.setBounds (area.removeFromRight (settingsWidth));
 
-        // 가운데 묶음: [Undo] [Redo] [번호 | 이름] [Save] [Reset...]. 번호 | 이름 칸이 창 가운데
+        // 가운데 묶음: [Undo] [Redo] [이름] [Save] [Reset...]. 이름 칸이 창 가운데
         titleBounds = { (getWidth() - titleWidth) / 2, area.getY(), titleWidth, area.getHeight() };
 
         auto left = titleBounds.withX (titleBounds.getX() - gap - stepWidth).withWidth (stepWidth);

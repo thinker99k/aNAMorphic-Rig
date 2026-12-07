@@ -67,16 +67,23 @@ namespace rig
             slider.onValueChange = [this, b]
             {
                 model.setBranchLevel (model.getSelectedParallelId(), b, (float) levelSlider[(size_t) b].getValue(), false);
-                levelValue[(size_t) b].setText (levelText (levelSlider[(size_t) b].getValue()), juce::dontSendNotification);
+                levelValue[(size_t) b].setText (levelText (levelSlider[(size_t) b].getValue()));
             };
             slider.onEditEnd = [this, b]   // 끌었거나 더블클릭했을 때만 (누르고 떼기는 조작 아님)
             {
                 model.setBranchLevel (model.getSelectedParallelId(), b, (float) levelSlider[(size_t) b].getValue(), true);
             };
 
-            levelValue[(size_t) b].setFont (juce::FontOptions (levelTextSize));
-            levelValue[(size_t) b].setJustificationType (juce::Justification::centredRight);
-            levelValue[(size_t) b].setBorderSize ({});
+            // 값 칸에서 Enter: 손으로 친 레벨 = 조작 한 번 (끌기 끝과 같이 저장)
+            levelValue[(size_t) b].setFontSize (levelTextSize);
+            levelValue[(size_t) b].onCommit = [this, b] (const juce::String& typed)
+            {
+                if (const auto db = parseValueText (typed, (double) RigModel::mergeMinDb))
+                {
+                    levelSlider[(size_t) b].setValue (*db, juce::dontSendNotification);   // 범위 안으로, 0.1 dB 단위
+                    model.setBranchLevel (model.getSelectedParallelId(), b, (float) levelSlider[(size_t) b].getValue(), true);
+                }
+            };
 
             for (auto* c : std::initializer_list<juce::Component*> { &branchPower[(size_t) b], &branchLabel[(size_t) b],
                                                                      &slider, &levelValue[(size_t) b] })
@@ -178,7 +185,7 @@ namespace rig
             const auto level = model.getBranchLevel (parallel, b);
             branchPower[(size_t) b].setToggleState (model.isBranchOn (parallel, b), juce::dontSendNotification);
             levelSlider[(size_t) b].setValue (level, juce::dontSendNotification);
-            levelValue[(size_t) b].setText (levelText (level), juce::dontSendNotification);
+            levelValue[(size_t) b].setText (levelText (level));
         }
     }
 
@@ -264,7 +271,7 @@ namespace rig
         outputKnob.setBounds (bottomBarCell (grid, outputCell));
 
 
-        // 합류 선택 시: 갈래마다 4칸 [빨간 전원 40] 8 [나머지: 윗줄 = 이름(왼쪽) + dB(오른쪽) 18, 아랫줄 = 슬라이더 24]
+        // 합류 선택 시: 갈래마다 4칸 [빨간 전원 40] 8 [나머지: 윗줄 = 이름(왼쪽) + dB 값 칸(오른쪽) 18, 아랫줄 = 슬라이더 24]
         constexpr int branchCells = 4, textHeight = 18, sliderHeight = FaderLookAndFeel::capHeight;
         const int subSize = juce::jmin (SubPowerButton::size, getHeight() - 8);
 
@@ -276,8 +283,8 @@ namespace rig
 
             auto column = merge.withSizeKeepingCentre (merge.getWidth(), textHeight + sliderHeight);
             auto text = column.removeFromTop (textHeight).reduced (FaderLookAndFeel::capWidth / 2, 0);   // 홈 양 끝에 맞춘다
-            branchLabel[b].setBounds (text.removeFromLeft (text.getWidth() / 2));
-            levelValue[b].setBounds (text);
+            levelValue[b].setBounds (text.removeFromRight (levelValue[b].widthFor ({ levelText (RigModel::mergeMinDb), levelText (RigModel::mergeMinDb + 0.1) })));
+            branchLabel[b].setBounds (text);
             levelSlider[b].setBounds (column);
         }
     }

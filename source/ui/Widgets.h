@@ -1126,6 +1126,166 @@ namespace rig
         return tenths > 0 ? "+" + text : tenths == 0 ? juce::String ("0.0 dB") : text;
     }
 
+    // 손으로 친 값 글자에서 숫자를 읽는다 ("+3.0 dB", "-3", "250 hz"). 숫자가 없으면 값 없음 (고치기 취소).
+    // "inf" 가 들어 있으면 infValue (최솟값이 -inf 인 컨트롤만 준다), "k" 가 들어 있으면 1000 배 (2.5k = 2500)
+    inline std::optional<double> parseValueText (const juce::String& typed, std::optional<double> infValue = {})
+    {
+        const auto text = typed.trim().toLowerCase();
+
+        if (infValue.has_value() && text.contains ("inf"))
+            return infValue;
+
+        if (! text.containsAnyOf ("0123456789"))
+            return {};
+
+        return text.getDoubleValue() * (text.containsChar ('k') ? 1000.0 : 1.0);
+    }
+
+    // 값 칸: 손으로 고칠 수 있는 값은 모두 이 모양 (어두운 사각 + 테두리 + 값 글자. 볼륨 dB, 합류 레벨 dB, 파라미터 노브 팝업).
+    // 마우스를 올리면 테두리가 밝아지고 커서가 글자 커서로 바뀐다. 누르면 그 자리에서 고친다:
+    // Enter = onCommit (친 글자 그대로. 숫자 읽기와 범위는 주인이 한다), Esc·바깥 클릭·포커스를 잃음 = 취소
+    class ValueField final : public juce::Component
+    {
+    public:
+        static constexpr int padding = 6;   // 글자 양옆 여백
+
+        std::function<void (const juce::String&)> onCommit;
+        std::function<void()> onEditingChanged;   // 고치기 시작 / 끝
+
+        ValueField() { setMouseCursor (juce::MouseCursor::IBeamCursor); }
+
+        void setFontSize (float size) { fontSize = size; repaint(); }
+
+        void setText (const juce::String& newText)
+        {
+            if (text != newText)
+            {
+                text = newText;
+                repaint();
+            }
+        }
+
+        // 이 글자들이 다 들어가는 폭 (값이 바뀌어도 칸 폭이 흔들리지 않게 가장 긴 값으로 잰다)
+        int widthFor (const juce::StringArray& longestTexts) const
+        {
+            const juce::Font font { juce::FontOptions (fontSize) };
+            float width = 0.0f;
+
+            for (const auto& t : longestTexts)
+                width = juce::jmax (width, juce::GlyphArrangement::getStringWidth (font, t));
+
+            return (int) std::ceil (width) + 1 + padding * 2;
+        }
+
+        bool isEditing() const { return editor != nullptr; }
+
+        void cancelEdit()
+        {
+            if (editor == nullptr)
+                return;
+
+            auto old = std::move (editor);   // 먼저 비운다: 지우는 동안 오는 포커스 알림이 다시 들어오지 않게
+            old.reset();
+            repaint();
+
+            if (onEditingChanged)
+                onEditingChanged();
+        }
+
+        void paint (juce::Graphics& g) override
+        {
+            const auto bounds = getLocalBounds().toFloat().reduced (0.5f);
+            g.setColour (fill);
+            g.fillRect (bounds);
+            g.setColour (isMouseOver (true) || isEditing() ? juce::Colours::white.withAlpha (0.9f) : juce::Colours::grey.withAlpha (0.6f));
+            strokeRect (g, bounds, 1.0f);
+
+            if (! isEditing())
+            {
+                g.setColour (juce::Colours::white);
+                g.setFont (juce::FontOptions (fontSize));
+                g.drawText (text, getLocalBounds(), juce::Justification::centred, false);
+            }
+        }
+
+        void resized() override
+        {
+            if (editor != nullptr)
+                editor->setBounds (getLocalBounds().reduced (1));
+        }
+
+        void mouseEnter (const juce::MouseEvent&) override { repaint(); }
+        void mouseExit (const juce::MouseEvent&) override  { repaint(); }
+
+        void mouseDown (const juce::MouseEvent& e) override
+        {
+            if (isLeftClick (e) && isEnabled())
+                startEdit();
+        }
+
+    private:
+        // 바깥을 누르면 취소 (이름 고치기와 같은 규칙). 떠 있는 동안 다른 곳의 클릭은 취소로만 쓰인다
+        struct Editor final : public LeftClickOnly<juce::TextEditor>
+        {
+            std::function<void()> onOutsideClick;
+
+            void inputAttemptWhenModal() override
+            {
+                if (onOutsideClick)
+                    onOutsideClick();
+            }
+        };
+
+        void startEdit()
+        {
+            if (editor != nullptr)
+                return;
+
+            editor = std::make_unique<Editor>();
+            editor->setMultiLine (false);
+            editor->setPopupMenuEnabled (false);   // 입력칸 오른쪽 클릭 메뉴는 쓰지 않는다 (마우스 규칙)
+            editor->setFont (juce::FontOptions (fontSize));
+            editor->setJustification (juce::Justification::centred);
+            editor->setBorder ({});
+            editor->setIndents (0, 0);
+            editor->setColour (juce::TextEditor::backgroundColourId, fill);
+            editor->setColour (juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
+            editor->setColour (juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
+            editor->setColour (juce::TextEditor::textColourId, juce::Colours::white);
+            editor->setText (text, false);
+
+            editor->onReturnKey = [this]
+            {
+                const auto typed = editor->getText();
+                cancelEdit();
+
+                if (onCommit)
+                    onCommit (typed);
+            };
+            editor->onEscapeKey = [this] { cancelEdit(); };
+            editor->onFocusLost = [this] { cancelEdit(); };
+            editor->onOutsideClick = [this] { cancelEdit(); };
+
+            addAndMakeVisible (*editor);
+            resized();
+            editor->enterModalState (false);
+            editor->grabKeyboardFocus();
+            editor->selectAll();   // 바로 치면 통째로 바뀐다
+            repaint();
+
+            if (onEditingChanged)
+                onEditingChanged();
+        }
+
+        static inline const juce::Colour fill { 0xff1e1e1e };
+
+        juce::String text;
+        float fontSize = 13.0f;
+        std::unique_ptr<Editor> editor;
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ValueField)
+    };
+
     namespace block
     {
         // 블록 = 박스 안 박스 2줄: [머리띠: 종류 (왼쪽) | 중요 값 (오른쪽), 종류 색으로 채움, 흰 굵은 글자] / 본문 [이름 한 줄]

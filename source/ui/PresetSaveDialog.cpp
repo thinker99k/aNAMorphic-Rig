@@ -6,7 +6,8 @@ namespace rig
 {
     namespace
     {
-        constexpr int labelWidth = 110, labelGap = 8, rowHeight = 28, rowGap = 8;
+        constexpr int labelWidth = 80, labelGap = 8, rowHeight = 28, rowGap = 8;
+        constexpr int columnGap = 16;     // Character 상자와 Instrument 글자 사이
         constexpr int errorHeight = 18;   // 이름 칸 아래 빨간 글씨 자리 (늘 비워 둔다: 글씨가 떠도 배치가 움직이지 않게)
 
         // 파일명에 못 쓰는 글자는 입력되지 않는다 (붙여 넣어도 빠진다)
@@ -54,8 +55,8 @@ namespace rig
 
         validate();
 
-        // 16 + 이름 줄 (28 + 빨간 글씨 18 + 8) + (Character·Instrument 줄 28 + 8) x 2 + 여백 12 + 버튼 28 + 16
-        setSize (440, 198);
+        // 16 + 이름 줄 (28 + 빨간 글씨 18 + 8) + Character · Instrument 한 줄 (28 + 8) + 여백 12 + 버튼 28 + 16
+        setSize (520, 162);
     }
 
     void PresetSaveDialog::show (RigModel& model, juce::Component* parent, std::function<void (bool)> onClosed)
@@ -130,22 +131,23 @@ namespace rig
     {
         auto area = getLocalBounds().reduced (16);
 
-        const auto row = [&area] (juce::Label& label, juce::Component& box, juce::Label* error)
+        // [글자 80] 8 [상자]. 둘째 줄은 같은 묶음 두 개를 나란히: Character | Instrument (상자 폭은 같다)
+        const auto field = [] (juce::Rectangle<int> r, juce::Label& label, juce::Component& box)
         {
-            auto r = area.removeFromTop (rowHeight);
             label.setBounds (r.removeFromLeft (labelWidth));
             r.removeFromLeft (labelGap);
             box.setBounds (r);
-
-            if (error != nullptr)
-                error->setBounds (area.removeFromTop (errorHeight).withTrimmedLeft (labelWidth + labelGap));
-
-            area.removeFromTop (rowGap);
         };
 
-        row (nameLabel, nameBox, &nameError);
-        row (characterLabel, characterBox, nullptr);
-        row (instrumentLabel, instrumentBox, nullptr);
+        field (area.removeFromTop (rowHeight), nameLabel, nameBox);
+        nameError.setBounds (area.removeFromTop (errorHeight).withTrimmedLeft (labelWidth + labelGap));
+        area.removeFromTop (rowGap);
+
+        auto second = area.removeFromTop (rowHeight);
+        field (second.removeFromLeft ((second.getWidth() - columnGap) / 2), characterLabel, characterBox);
+        second.removeFromLeft (columnGap);
+        field (second, instrumentLabel, instrumentBox);
+        area.removeFromTop (rowGap);
 
         auto buttons = area.removeFromBottom (rowHeight);
         cancelButton.setBounds (buttons.removeFromRight (90));

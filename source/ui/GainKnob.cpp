@@ -14,7 +14,7 @@ namespace rig
     //==============================================================================
 
     GainKnob::GainKnob (const juce::String& name, float min, float max, bool minShowsInf)
-        : minDb (min), minIsInf (minShowsInf)
+        : minDb (min), maxDb (max), minIsInf (minShowsInf)
     {
         slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
         slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
@@ -87,6 +87,25 @@ namespace rig
     void GainKnob::setValueDb (float db)
     {
         slider.setValue (db, juce::dontSendNotification);
+    }
+
+    juce::StringArray GainKnob::getLongestValueTexts() const
+    {
+        return { toText (minDb), toText (minDb + 0.1), toText (maxDb) };   // "-inf dB" / "-59.9 dB" / "+18.0 dB"
+    }
+
+    void GainKnob::setValueFromText (const juce::String& typed)
+    {
+        if (const auto db = parseValueText (typed, minIsInf ? std::optional<double> (minDb) : std::nullopt))
+        {
+            slider.setValue (*db, juce::dontSendNotification);   // 범위 안으로, 0.1 dB 단위
+
+            if (onValueChanged)
+                onValueChanged ((float) slider.getValue());
+
+            if (onDragEnded)
+                onDragEnded();
+        }
     }
 
     void GainKnob::setNameVisible (bool shouldBeVisible)
