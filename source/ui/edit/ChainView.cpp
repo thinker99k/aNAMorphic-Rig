@@ -157,11 +157,12 @@ namespace rig
         }
 
         // 더블클릭 = 켜고 끄기 (미지정 블록은 지정할 때까지 끌 수 없다).
-        // JUCE 는 세 번째 클릭부터도 mouseDoubleClick 을 부르므로 정확히 두 번째 클릭에서만
+        // JUCE 는 세 번째 클릭부터도 mouseDoubleClick 을 부르고 클릭 수를 4 까지 이어 센다 (직전 클릭과 400 ms · 8 px 안).
+        // 짝수 번째 클릭에서만: 세 번째(트리플클릭)는 무시하고, 더블클릭 바로 뒤의 더블클릭(네 번째)은 다시 바꾼다
         void mouseDoubleClick (const juce::MouseEvent& e) override
         {
             const auto* slot = model.findSlot (slotId);
-            if (isLeftClick (e) && e.getNumberOfClicks() == 2 && slot != nullptr && slot->type != BlockType::None)
+            if (isLeftClick (e) && e.getNumberOfClicks() % 2 == 0 && slot != nullptr && slot->type != BlockType::None)
                 model.setOn (slotId, ! model.isOn (*slot));
         }
 
