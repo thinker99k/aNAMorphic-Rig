@@ -6,7 +6,7 @@
 
 namespace rig::live
 {
-    // Live 화면 위 줄(PatchBar)과 아래 줄(LiveStatusBar)이 같이 쓰는 색과 글꼴 (시안)
+    // Live 화면 위 줄(PresetBar)과 아래 줄(LiveStatusBar)이 같이 쓰는 색과 글꼴 (시안)
     constexpr int gap = 6;   // 바깥 여백, 칸 사이 (편집 화면 SceneBar 와 같은 값)
 
     inline const juce::Colour barFill    { 0xff323c44 };
@@ -15,7 +15,7 @@ namespace rig::live
     inline const juce::Colour liveGreen  { 0xff35c435 };
     inline const juce::Colour tunerFill  { 0xff3b2c12 };   // 튜너 켜짐 바탕 (테두리·글자는 TunerGauge::offColour 주황)
     inline const juce::Colour stepFill   { 0xff2a343b };
-    inline const juce::Colour boxFill    { 0xff1c2328 };   // 표시 칸 바탕 (패치 이름, 간이 튜너): 줄 바탕보다 어둡게
+    inline const juce::Colour boxFill    { 0xff1c2328 };   // 표시 칸 바탕 (프리셋 이름, 간이 튜너): 줄 바탕보다 어둡게
     inline const juce::Colour stepBorder { 0xff8a949b };
     inline const juce::Colour textLight  { 0xfff2f4f5 };
     inline const juce::Colour textMuted  { 0xffaeb7bd };
@@ -34,13 +34,26 @@ namespace rig::live
         strokeRect (g, area.reduced (0.5f), 1.0f);
     }
 
-    // 표시 칸 (패치 이름, 간이 튜너): 어두운 바탕 + 1 px 테두리
+    // 표시 칸 (프리셋 이름, 간이 튜너): 어두운 바탕 + 1 px 테두리
     inline void drawDisplayBox (juce::Graphics& g, juce::Rectangle<float> area)
     {
         g.setColour (boxFill);
         g.fillRect (area);
         g.setColour (border);
         strokeRect (g, area.reduced (0.5f), 1.0f);
+    }
+
+    // 프리셋 이름 표시 칸 (Live 위 줄, 편집 화면 TopBar 가 같이 쓴다): 어두운 칸 가운데에 이름, 굵게.
+    // 저장 안 한 편집이 있으면 이름 뒤에 *. 넘치면 "..."
+    inline void drawPresetTitle (juce::Graphics& g, juce::Rectangle<int> bounds, const juce::String& name, bool modified, float fontSize)
+    {
+        drawDisplayBox (g, bounds.toFloat());
+
+        const int inset = juce::roundToInt (fontSize * 0.375f);   // 글자 좌우 여백 (40 pt 에서 15 px)
+
+        g.setColour (textLight);
+        g.setFont (boldFont (fontSize));
+        g.drawText (modified ? name + " *" : name, bounds.reduced (inset, 0), juce::Justification::centred, true);
     }
 
     // 켜짐 표시 버튼 (Live, 튜너 스위치): 바탕 + 2 px 테두리

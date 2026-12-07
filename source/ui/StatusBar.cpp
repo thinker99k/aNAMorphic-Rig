@@ -21,6 +21,7 @@ namespace rig
         // 위쪽 여백 추가: 노브 호 맨 위~상태바 위 끝 9 px, 노브 몸통 아래~상태바 아래 끝 7 px (상태바 62 기준)
         constexpr int topExtra = 8;
         constexpr int gaugeLift = 4;             // 게이지 묶음(이름·수치·막대·MUTE)만 노브보다 4 px 위로
+        constexpr int valueFieldH = 18;          // 볼륨 dB 값 칸 높이 (이름 줄 16 을 위아래 1 px 씩 넘는다)
     }
 
     Gauge::Gauge (juce::String c, juce::Colour col) : caption (std::move (c)), colour (col) {}
@@ -76,6 +77,14 @@ namespace rig
 
         addAndMakeVisible (inputKnob);
         addAndMakeVisible (outputKnob);
+        // 볼륨 dB 값 칸: Enter 면 노브를 돌린 것과 같다
+        inputValue.setFontSize (captionFontSize);
+        outputValue.setFontSize (captionFontSize);
+        inputValue.onCommit  = [this] (const juce::String& typed) { inputKnob.setValueFromText (typed); };
+        outputValue.onCommit = [this] (const juce::String& typed) { outputKnob.setValueFromText (typed); };
+        addAndMakeVisible (inputValue);
+        addAndMakeVisible (outputValue);
+
         indicator::setColours (muteButton, indicator::amberFill, indicator::amber);   // 음소거 중 = 켜짐 표시 (튜너와 같은 주황)
         disableHoverHighlight (muteButton);   // Live 에서도 쓰는 버튼
         addAndMakeVisible (muteButton);
@@ -97,9 +106,11 @@ namespace rig
         follow (inputDb, inputPeak);
         follow (outputDb, outputPeak);
 
-        // 이름(IN / OUT) 오른쪽 끝에 노브의 dB 값
-        input.setValue (toMeterFraction (inputDb), inputKnob.getValueText());
-        output.setValue (toMeterFraction (outputDb), outputKnob.getValueText());
+        // 이름(IN / OUT) 오른쪽 끝 값 칸에 노브의 dB 값
+        input.setValue (toMeterFraction (inputDb));
+        output.setValue (toMeterFraction (outputDb));
+        inputValue.setText (inputKnob.getValueText());
+        outputValue.setText (outputKnob.getValueText());
         cpu.setValue ((float) cpuUsage, juce::String (cpuUsage * 100.0, 1) + " %");   // 성능 측정용 수치
     }
 
@@ -130,6 +141,16 @@ namespace rig
         const int midY = area.getCentreY() - gaugeLift;
         muteButton.setBounds (juce::Rectangle<int> (out.getCentreX() - muteW / 2 + muteShiftX, midY - captionGap / 2 - captionH,
                                                     muteW, captionH + captionGap + barH).withTrimmedTop (4));
+
+        // 볼륨 dB 값 칸: 게이지 이름 줄의 오른쪽 끝 (칸 오른쪽 끝 = 막대 오른쪽 끝)
+        const auto placeValue = [] (ValueField& field, const Gauge& gauge, const GainKnob& knob)
+        {
+            const int width = field.widthFor (knob.getLongestValueTexts());
+            const int captionY = gauge.getBounds().getCentreY() - captionGap / 2 - captionH;
+            field.setBounds (gauge.getRight() - width, captionY - (valueFieldH - captionH) / 2, width, valueFieldH);
+        };
+        placeValue (inputValue, input, inputKnob);
+        placeValue (outputValue, output, outputKnob);
 
         // CPU: 창 정중앙, 고정 길이
         cpu.setBounds (area.withSizeKeepingCentre (gaugeW, area.getHeight()).withX ((getWidth() - gaugeW) / 2).translated (0, -gaugeLift));

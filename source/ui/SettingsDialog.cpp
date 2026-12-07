@@ -2,31 +2,10 @@
 
 #include "AppPaths.h"
 
+#include <tuple>
+
 namespace rig
 {
-    namespace
-    {
-        // DialogWindow::LaunchOptions::create 가 만드는 창과 같지만, 제목 표시줄 끌기도 왼쪽 클릭만 (마우스 규칙, Widgets.h)
-        struct SettingsWindow final : public LeftClickOnly<juce::DialogWindow>
-        {
-            SettingsWindow (std::unique_ptr<SettingsDialog> content, juce::Component* parent)
-                : LeftClickOnly ("Settings",
-                                 parent != nullptr ? parent->getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId)
-                                                   : juce::Colours::darkgrey,
-                                 false,   // ESC 로 빠져나가지 못하게
-                                 true,
-                                 parent != nullptr ? juce::Component::getApproximateScaleFactorForComponent (parent) : 1.0f)
-            {
-                setContentOwned (content.release(), true);
-                centreAroundComponent (parent, getWidth(), getHeight());
-                setResizable (false, false);
-                setUsingNativeTitleBar (false);   // JUCE 타이틀바를 써야 닫기 버튼을 없앨 수 있음
-            }
-
-            void closeButtonPressed() override { setVisible (false); }
-        };
-    }
-
     namespace
     {
         constexpr int noDeviceId = 1;   // deviceBox 의 "(none)" 항목 id
@@ -34,7 +13,7 @@ namespace rig
 
     SettingsDialog::SettingsDialog (juce::AudioDeviceManager& dm) : deviceManager (dm)
     {
-        for (auto* l : { &typeLabel, &deviceLabel, &outputDeviceLabel, &rateLabel, &bufferLabel })
+        for (auto* l : { &typeLabel, &deviceLabel, &outputDeviceLabel, &inputChannelLabel, &outputChannelLabel, &rateLabel, &bufferLabel })
         {
             l->setJustificationType (juce::Justification::centredRight);
             addAndMakeVisible (l);
@@ -44,6 +23,8 @@ namespace rig
         addAndMakeVisible (deviceBox);
         addAndMakeVisible (outputDeviceBox);
 
+        addAndMakeVisible (inputChannelBox);
+        addAndMakeVisible (outputChannelBox);
         addAndMakeVisible (rateBox);
         addAndMakeVisible (bufferBox);
 
@@ -66,37 +47,20 @@ namespace rig
         cancelButton.onClick = [this] { close (false); };
         addAndMakeVisible (saveButton);
         addAndMakeVisible (cancelButton);
-        addAndMakeVisible (refreshButton);
 
         refreshDeviceTypes();
         refreshFormatOptions();
-        setSize (500, 224);   // 16 + 장치 줄 3개·샘플레이트/버퍼 줄 1개 (28 + 8) + 여백 20 + 버튼 28 + 16
+        setSize (540, 260);   // 16 + 장치 줄 3개·채널 줄 1개·샘플레이트/버퍼 줄 1개 (28 + 8) + 여백 20 + 버튼 28 + 16
     }
 
     void SettingsDialog::show (juce::AudioDeviceManager& dm,
                                juce::Component* parent,
-                               std::function<void (bool)> onClosed,
-                               std::function<void()> onRefreshLibrary)
+                               std::function<void (bool)> onClosed)
     {
         auto content = std::make_unique<SettingsDialog> (dm);
         content->onClosed = std::move (onClosed);
-        content->refreshButton.onClick = [dialog = content.get(), refreshLibrary = std::move (onRefreshLibrary)]
-        {
-            if (refreshLibrary != nullptr)
-                refreshLibrary();
 
-            showNotice (*dialog, "Library Refresh", "Library refreshed.");   // 설정창 위에 뜬다
-        };
-
-        auto* window = new SettingsWindow (std::move (content), parent);
-
-        // X(닫기) 버튼 제거 -> Save/Cancel 로만 종료.
-        // 주의: 이 호출은 창(peer)을 다시 만들기 때문에 반드시 모달로 만들기 "전에" 해야 한다.
-        //       launchAsync() 뒤에 호출하면 모달 상태가 풀리고 창이 바로 삭제된다.
-        window->setTitleBarButtonsRequired (0, false);
-
-        // 모달로 띄운다: 이 창이 닫히기 전에는 메인 창을 조작할 수 없음 (닫히면 창은 스스로 삭제)
-        window->enterModalState (true, nullptr, true);
+        ModalWindow::show ("Settings", std::move (content), parent);
     }
 
     //==============================================================================
@@ -232,6 +196,18 @@ namespace rig
                 device = preview.get();
         }
 
+        // 채널: 지금 열려 있는 장치면 열린 채널을, 다른 장치를 골랐으면 기본값 (입력 1, 출력 1+2 / 출력이 하나뿐이면 1)
+        const auto inputNames = device != nullptr ? device->getInputChannelNames() : juce::StringArray();
+        const auto outputNames = device != nullptr ? device->getOutputChannelNames() : juce::StringArray();
+        const bool isOpen = current && device != nullptr;
+        const auto openInputs = isOpen ? device->getActiveInputChannels() : juce::BigInteger();
+        const auto openOutputs = isOpen ? device->getActiveOutputChannels() : juce::BigInteger();
+        const bool hasOpenOutput = openOutputs.findNextSetBit (0) >= 0;
+
+        fillChannelList (inputChannelBox, inputNames, true, juce::jmax (0, openInputs.findNextSetBit (0)), false);
+        fillChannelList (outputChannelBox, outputNames, false, juce::jmax (0, openOutputs.findNextSetBit (0)),
+                         hasOpenOutput ? openOutputs.countNumberOfSetBits() >= 2 : outputNames.size() >= 2);
+
         sampleRates = device != nullptr ? device->getAvailableSampleRates() : juce::Array<double>();
         bufferSizes = device != nullptr ? device->getAvailableBufferSizes() : juce::Array<int>();
 
@@ -283,11 +259,26 @@ namespace rig
         if (! type->hasSeparateInputsAndOutputs() && inputName.isNotEmpty())
             setup.outputDeviceName = inputName;   // JACK/ASIO 처럼 입출력이 한 장치인 드라이버: 입력 장치가 우선
 
-        // 채널은 전부 연다 (AudioEngine::openAllChannels 로 초기화했으므로 "기본 채널" = 전부)
         setup.sampleRate = rateBox.getSelectedId() > 1 ? sampleRates[rateBox.getSelectedId() - 2] : 0.0;
         setup.bufferSize = bufferBox.getSelectedId() > 1 ? bufferSizes[bufferBox.getSelectedId() - 2] : 0;
-        setup.useDefaultInputChannels = true;
-        setup.useDefaultOutputChannels = true;
+
+        // 고른 채널만 연다. 고른 것이 없으면 (장치에 채널이 없거나 목록에 없는 채널) JUCE 기본 채널
+        const auto inputChannel = chosenChannel (inputChannelBox);
+        const auto outputChannel = chosenChannel (outputChannelBox);
+        setup.useDefaultInputChannels = ! inputChannel.has_value();
+        setup.useDefaultOutputChannels = ! outputChannel.has_value();
+
+        if (inputChannel.has_value())
+        {
+            setup.inputChannels.clear();
+            setup.inputChannels.setBit (inputChannel->first);
+        }
+
+        if (outputChannel.has_value())
+        {
+            setup.outputChannels.clear();
+            setup.outputChannels.setRange (outputChannel->first, outputChannel->second ? 2 : 1, true);
+        }
 
         const auto error = deviceManager.setAudioDeviceSetup (setup, true);
 
@@ -326,8 +317,7 @@ namespace rig
     {
         auto callback = onClosed;
 
-        if (auto* window = findParentComponentOfClass<juce::DialogWindow>())
-            window->exitModalState (saved ? 1 : 0);   // launchAsync 창은 이후 스스로 삭제됨
+        ModalWindow::close (*this, saved ? 1 : 0);   // 창은 이후 스스로 삭제됨
 
         if (callback)
             callback (saved);
@@ -355,18 +345,23 @@ namespace rig
             box->setBounds (r);
         }
 
-        auto formats = row();
-        rateLabel.setBounds (formats.removeFromLeft (110));
-        formats.removeFromLeft (8);
-        const int boxWidth = (formats.getWidth() - 80 - 8 * 2) / 2;   // 버퍼 라벨 80 + 간격 8 두 번을 빼고 두 콤보가 나눠 가짐
-        rateBox.setBounds (formats.removeFromLeft (boxWidth));
-        formats.removeFromLeft (8);
-        bufferLabel.setBounds (formats.removeFromLeft (80));
-        formats.removeFromLeft (8);
-        bufferBox.setBounds (formats);
+        // 한 줄에 둘: [이름표 110] 8 [콤보] 8 [이름표 110] 8 [콤보]. 채널 줄과 샘플레이트 / 버퍼 줄이 같은 자리
+        for (auto [leftLabel, leftBox, rightLabel, rightBox] :
+                 { std::tuple { &inputChannelLabel, &inputChannelBox, &outputChannelLabel, &outputChannelBox },
+                   std::tuple { &rateLabel, &rateBox, &bufferLabel, &bufferBox } })
+        {
+            auto r = row();
+            leftLabel->setBounds (r.removeFromLeft (110));
+            r.removeFromLeft (8);
+            const int boxWidth = (r.getWidth() - 110 - 8 * 2) / 2;   // 둘째 이름표 110 + 간격 8 두 번을 빼고 두 콤보가 나눠 가짐
+            leftBox->setBounds (r.removeFromLeft (boxWidth));
+            r.removeFromLeft (8);
+            rightLabel->setBounds (r.removeFromLeft (110));
+            r.removeFromLeft (8);
+            rightBox->setBounds (r);
+        }
 
         auto buttons = area.removeFromBottom (28);
-        refreshButton.setBounds (buttons.removeFromLeft (140));
         cancelButton.setBounds (buttons.removeFromRight (90));
         buttons.removeFromRight (8);
         saveButton.setBounds (buttons.removeFromRight (90));

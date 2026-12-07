@@ -15,7 +15,7 @@ namespace rig
 {
     // 편집 화면 (TopBar 와 StatusBar 사이)
     //  ┌──────────────────────────────────────────────┐
-    //  │ ChainView   : 패치 맵 (3/8)                   │
+    //  │ ChainView   : 패치맵 (3/8)                   │
     //  ├──────────────────────────────────────────────┤
     //  │ ParamBar    : 선택 블록 파라미터 (1/8)         │
     //  ├──────────────────────────────────────────────┤
@@ -31,9 +31,12 @@ namespace rig
     public:
         EditView (RigModel& model, juce::AudioDeviceManager& deviceManager);
 
-        std::function<void()> onLiveClicked;   // 씬 바의 Live 버튼
+        std::function<void()> onLiveClicked;    // 씬 바의 Live 버튼
+        std::function<void()> onTunerClicked;   // 씬 바의 Tuner 버튼
+        std::function<void()> onRefresh;        // 선택기의 Refresh 버튼 (nam / ir 을 디스크에서 다시 읽는다)
+        void setTunerActive (bool active) { sceneBar.setTunerActive (active); }
 
-        void refreshLibrary() { blockEditor.refresh(); }                                          // 설정창 Refresh Library
+        void refreshLibrary() { blockEditor.refreshLibrary(); }                                          // Refresh: NAM / IR 전체 재스캔
         void addLibraryFiles (const juce::Array<juce::File>& files) { blockEditor.addFiles (files); }   // 드롭 가져오기
 
         void showSpectrumButton (std::function<void()> onClick) { chainView.showSpectrumButton (std::move (onClick)); }   // [SPECTRUM]

@@ -4,6 +4,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <memory>
@@ -92,7 +93,7 @@ namespace rig
     }
 
     // 파라미터 바의 묶음 구분선 |: cell 번 칸과 다음 칸 사이 틈 가운데, 위아래 cellSeparatorInset 만큼 띄운다
-    // (Live 패치 번호 | 이름 구분선과 같은 색·여백)
+    // (Live 프리셋 번호 | 이름 구분선과 같은 색·여백)
     constexpr float cellSeparatorInset = 14.0f;
 
     inline void drawCellSeparator (juce::Graphics& g, juce::Rectangle<int> area, int cell)
@@ -102,34 +103,22 @@ namespace rig
         g.drawVerticalLine (x, (float) area.getY() + cellSeparatorInset, (float) area.getBottom() - cellSeparatorInset);
     }
 
-    // 채널 줄 (파라미터 바의 IN / OUT, Live 아래 줄): 14칸 격자 0 ~ 5 칸에 [이름표] 간격 [목록 = 나머지], 줄 높이 28
-    constexpr int channelCells = 6, channelLabelWidth = 110, channelLabelGap = 8, channelRowHeight = 28;
-
-    // 입출력 채널 목록 (파라미터 바의 IN / OUT, Live 아래 줄이 같이 쓴다)
+    // 입출력 채널 목록 (설정창)
     //  - 항목 id: 단일 채널 = 1 + 채널(0부터), 출력 스테레오 쌍 = channelPairIdBase + 첫 채널(0부터)
-    //  - 입력은 단일 채널만. 출력은 엔진이 모노 결과를 고른 채널에 복사하므로 스테레오 쌍 먼저, 그다음 단일 채널
-    //  - used 의 채널은 보이되 고를 수 없다. 장치에 없는 채널이면 아무것도 선택하지 않고 번호만 보인다
+    //  - 입력은 단일 채널만. 출력은 엔진이 모노 결과를 열린 채널에 복사하므로 스테레오 쌍 먼저, 그다음 단일 채널
+    //  - 장치에 없는 채널이면 아무것도 선택하지 않고 번호만 보인다
     constexpr int channelPairIdBase = 1000;
 
-    inline void fillChannelList (juce::ComboBox& box, const juce::StringArray& names, bool isInput,
-                                 int first, bool stereo, const juce::BigInteger& used)
+    inline void fillChannelList (juce::ComboBox& box, const juce::StringArray& names, bool isInput, int first, bool stereo)
     {
         box.clear (juce::dontSendNotification);
 
         if (! isInput)
-        {
             for (int i = 0; i + 1 < names.size(); i += 2)
-            {
                 box.addItem (channelText (i, 2) + ": " + names[i] + " / " + names[i + 1], channelPairIdBase + i);
-                box.setItemEnabled (channelPairIdBase + i, ! used[i] && ! used[i + 1]);
-            }
-        }
 
         for (int i = 0; i < names.size(); ++i)
-        {
             box.addItem (channelText (i, 1) + ": " + names[i], i + 1);
-            box.setItemEnabled (i + 1, ! used[i]);
-        }
 
         const bool pair = ! isInput && stereo;
         const int selectedId = pair ? channelPairIdBase + first : first + 1;
@@ -147,6 +136,97 @@ namespace rig
             return std::nullopt;
 
         return id >= channelPairIdBase ? std::pair { id - channelPairIdBase, true } : std::pair { id - 1, false };
+    }
+
+    // 표(TableListBox) 공통 모양 (블록 선택기의 표, Preset Browser 가 같이 쓴다)
+    namespace table
+    {
+        constexpr float rowFontSize = 14.0f;
+        constexpr int rowHeight = 24;
+
+        // 행 바탕의 불투명도 (색은 LookAndFeel 강조색 그대로): 고른 행 0.6, 쓰이고 있는 행 0.3
+        constexpr float selectedRowAlpha = 0.6f, inUseRowAlpha = 0.3f;
+
+        // 행 배경: 고른 행 = 강조색, 쓰이고 있는 행(inUse: 열려 있는 프리셋, 선택한 블록의 파일) = 흐린 강조색,
+        // 홀수 행은 살짝 밝게, 아래 구분선
+        inline void drawRowBackground (juce::Graphics& g, const juce::Component& owner, int row, int width, int height,
+                                       bool selected, bool inUse = false)
+        {
+            if (selected)
+                g.fillAll (owner.findColour (juce::TextEditor::highlightColourId).withAlpha (selectedRowAlpha));
+            else if (inUse)
+                g.fillAll (owner.findColour (juce::TextEditor::highlightColourId).withAlpha (inUseRowAlpha));
+            else if (row % 2 != 0)
+                g.fillAll (juce::Colours::white.withAlpha (0.04f));
+
+            g.setColour (juce::Colours::grey.withAlpha (0.25f));
+            g.drawHorizontalLine (height - 1, 0.0f, (float) width);
+        }
+
+        // 칸 글자: 왼쪽 정렬, 좌우 6 px, 넘치면 말줄임 (찌그러뜨리지 않는다).
+        // bold = 지금 쓰이고 있는 행 (열려 있는 프리셋, 선택한 블록의 파일). 바탕도 흐린 강조색 (drawRowBackground)
+        inline void drawRowText (juce::Graphics& g, const juce::Component& owner, const juce::String& text, int width, int height,
+                                 bool selected, bool bold = false)
+        {
+            g.setColour (selected ? owner.findColour (juce::TextEditor::highlightedTextColourId)
+                                  : owner.findColour (juce::ListBox::textColourId));
+            g.setFont (bold ? juce::FontOptions (rowFontSize, juce::Font::bold) : juce::FontOptions (rowFontSize));
+            g.drawText (text, 6, 0, juce::jmax (0, width - 12), height, juce::Justification::centredLeft, true);
+        }
+
+        // 칸 오른쪽 경계선. 마지막 열에는 그리지 않는다 (머리글처럼 스크롤바와 이어져 보이게)
+        inline void drawColumnLine (juce::Graphics& g, const juce::TableHeaderComponent& header, int columnId, int width, int height)
+        {
+            if (columnId != header.getColumnIdOfIndex (header.getNumColumns (true) - 1, true))
+            {
+                g.setColour (juce::Colours::grey.withAlpha (0.25f));
+                g.drawVerticalLine (width - 1, 0.0f, (float) height);
+            }
+        }
+
+        // 머리글: LookAndFeel_V3::drawTableHeaderBackground 와 같고, 마지막 열의 오른쪽 경계선만 그리지 않아
+        // 스크롤바 위 머리글 빈칸과 이어져 보이게 한다
+        struct HeaderLookAndFeel final : juce::LookAndFeel_V4
+        {
+            void drawTableHeaderBackground (juce::Graphics& g, juce::TableHeaderComponent& header) override
+            {
+                auto r = header.getLocalBounds();
+                const auto outlineColour = header.findColour (juce::TableHeaderComponent::outlineColourId);
+
+                g.setColour (outlineColour);
+                g.fillRect (r.removeFromBottom (1));
+
+                g.setColour (header.findColour (juce::TableHeaderComponent::backgroundColourId));
+                g.fillRect (r);
+
+                g.setColour (outlineColour);
+
+                for (int i = header.getNumColumns (true) - 1; --i >= 0;)
+                    g.fillRect (header.getColumnPosition (i).removeFromRight (1));
+            }
+        };
+
+        // 검색: 공백으로 나눈 단어마다 어느 한 열에라도 들어 있으면 true (대소문자 무시). 단어가 없으면 true
+        template <typename TextOf>
+        bool matchesSearch (const juce::StringArray& words, const juce::Array<int>& columnIds, TextOf textOf)
+        {
+            return std::all_of (words.begin(), words.end(), [&] (const juce::String& word)
+            {
+                return std::any_of (columnIds.begin(), columnIds.end(),
+                                    [&] (int id) { return textOf (id).containsIgnoreCase (word); });
+            });
+        }
+
+        // 검색 대상 = 표의 열 전부 (숨긴 열 포함)
+        inline juce::Array<int> allColumnIds (const juce::TableHeaderComponent& header)
+        {
+            juce::Array<int> ids;
+
+            for (int i = 0; i < header.getNumColumns (false); ++i)
+                ids.add (header.getColumnIdOfIndex (i, false));
+
+            return ids;
+        }
     }
 
     // 표(TableListBox) 행의 마우스 규칙. JUCE 의 행은 어느 버튼으로 눌러도 선택하므로, 칸마다 투명한 Cell 을 얹어 클릭을 대신 받는다.
@@ -195,10 +275,26 @@ namespace rig
                         model->paintCell (g, row, columnId, getWidth(), getHeight(), t->isRowSelected (row));
             }
 
+            // 여러 행을 고른 표: 이미 고른 행을 누르면 뗄 때 정한다 (ListBox 기본 행과 같다. 누르는 순간엔 고른 행들이 그대로)
             void mouseDown (const juce::MouseEvent& e) override
             {
-                if (auto* t = table())
-                    owner.clicked (*t, row, e);
+                selectOnMouseUp = false;
+
+                if (auto* t = table(); t != nullptr && isLeftClick (e))
+                {
+                    if (t->isRowSelected (row) && (t->getNumSelectedRows() > 1 || e.mods.isCommandDown()))
+                        selectOnMouseUp = true;
+                    else
+                        owner.clicked (*t, row, e);
+                }
+            }
+
+            void mouseUp (const juce::MouseEvent& e) override
+            {
+                if (auto* t = table(); t != nullptr && selectOnMouseUp && ! e.mouseWasDraggedSinceMouseDown())
+                    t->selectRowsBasedOnModifierKeys (row, e.mods, true);
+
+                selectOnMouseUp = false;
             }
 
             void mouseDoubleClick (const juce::MouseEvent& e) override
@@ -229,6 +325,7 @@ namespace rig
 
             TableRowMouse& owner;
             int row = -1, columnId = 0;
+            bool selectOnMouseUp = false;
         };
 
         void clicked (juce::TableListBox& table, int row, const juce::MouseEvent& e)
@@ -238,7 +335,7 @@ namespace rig
         }
     };
 
-    // 버튼(씬 버튼, 패치 이름 칸 등)의 오른쪽 위 귀퉁이에 딱 붙는 작은 칸. 왼쪽/아래에만 구분선을 긋는다.
+    // 버튼(씬 버튼, 프리셋 이름 칸 등)의 오른쪽 위 귀퉁이에 딱 붙는 작은 칸. 왼쪽/아래에만 구분선을 긋는다.
     // edgeInset = 바깥 버튼 테두리 선이 가장자리에서 들어온 만큼 (그 선에 맞춰 붙는다). 안쪽 그림은 drawContent
     struct CornerButton : public LeftClickOnly<juce::Button>
     {
@@ -896,7 +993,47 @@ namespace rig
         alert->enterModalState (true, nullptr, true);
     }
 
-    // 파일 쓰기 결과 알림 (패치 저장, 설정창 Save 의 audio-device.xml). 앱 전체에 상태 하나:
+    // 모달 창 (설정, Save, Preset Browser): 내용물의 버튼으로만 닫는다 (제목 표시줄 X 와 ESC 없음). 제목 표시줄 끌기도 왼쪽 클릭만.
+    // parent 가운데에 뜨고, 내용물이 창을 찾아 exitModalState 를 부르면 닫히면서 스스로 삭제된다
+    struct ModalWindow final : public LeftClickOnly<juce::DialogWindow>
+    {
+        ModalWindow (const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component* parent)
+            : LeftClickOnly (title,
+                             parent != nullptr ? parent->getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId)
+                                               : juce::Colours::darkgrey,
+                             false,   // ESC 로 빠져나가지 못하게
+                             true,
+                             parent != nullptr ? juce::Component::getApproximateScaleFactorForComponent (parent) : 1.0f)
+        {
+            setContentOwned (content.release(), true);
+            centreAroundComponent (parent, getWidth(), getHeight());
+            setResizable (false, false);
+            setUsingNativeTitleBar (false);   // JUCE 타이틀바를 써야 닫기 버튼을 없앨 수 있음
+        }
+
+        void closeButtonPressed() override { setVisible (false); }
+
+        static void show (const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component* parent)
+        {
+            auto* window = new ModalWindow (title, std::move (content), parent);
+
+            // X(닫기) 버튼 제거. 주의: 이 호출은 창(peer)을 다시 만들기 때문에 반드시 모달로 만들기 "전에" 해야 한다.
+            //       모달이 된 뒤에 호출하면 모달 상태가 풀리고 창이 바로 삭제된다.
+            window->setTitleBarButtonsRequired (0, false);
+
+            // 이 창이 닫히기 전에는 아래 창을 조작할 수 없음 (닫히면 창은 스스로 삭제)
+            window->enterModalState (true, nullptr, true);
+        }
+
+        // 내용물 안에서: 자기가 든 모달 창을 닫는다
+        static void close (juce::Component& content, int result = 0)
+        {
+            if (auto* window = content.findParentComponentOfClass<juce::DialogWindow>())
+                window->exitModalState (result);
+        }
+    };
+
+    // 파일 쓰기 결과 알림 (설정창 Save 의 audio-device.xml). 앱 전체에 상태 하나:
     // 성공하다가 실패로 바뀔 때만 경고 한 번. 실패가 이어지는 동안은 다시 띄우지 않고, 쓰기가 성공하면 다음 실패에 또 띄운다.
     // 시작·종료 때의 쓰기와 settings.json(볼륨)은 알리지 않는다
     inline void reportWriteResult (juce::Component& origin, bool ok, const juce::File& file)
@@ -921,7 +1058,7 @@ namespace rig
     // 초기화 경고: File not found 창과 같은 모양. [Reset] / [Cancel] 버튼으로만 닫힌다 (ESC, X 없음).
     // Reset 을 누르면 onReset 을 부른다. 프로그램 창 가운데에 띄운다.
     // 리셋 단계 (CLAUDE.md 6절):
-    //   큰 리셋   = 씬 여러 개가 한꺼번에 바뀜 (패치 이름 메뉴 Reset, Scene Reset) -> 항상 이 경고. 이름 끝에 말줄임표.
+    //   큰 리셋   = 씬 여러 개가 한꺼번에 바뀜 (프리셋 이름 메뉴 Reset, Scene Reset) -> 항상 이 경고. 이름 끝에 말줄임표.
     //               메뉴면 구분선 아래, 버튼이면 바 위아래를 꽉 채움
     //   중간 리셋 = 한 씬 안에서 값 여러 개 (씬 메뉴 Reset, Param Reset, Level Reset) -> 경고 없음 (의도한 동작일 가능성이 큼).
     //               버튼이면 큰 리셋 높이의 2/3
@@ -988,6 +1125,166 @@ namespace rig
         const auto text = juce::String (tenths / 10.0, 1) + " dB";
         return tenths > 0 ? "+" + text : tenths == 0 ? juce::String ("0.0 dB") : text;
     }
+
+    // 손으로 친 값 글자에서 숫자를 읽는다 ("+3.0 dB", "-3", "250 hz"). 숫자가 없으면 값 없음 (고치기 취소).
+    // "inf" 가 들어 있으면 infValue (최솟값이 -inf 인 컨트롤만 준다), "k" 가 들어 있으면 1000 배 (2.5k = 2500)
+    inline std::optional<double> parseValueText (const juce::String& typed, std::optional<double> infValue = {})
+    {
+        const auto text = typed.trim().toLowerCase();
+
+        if (infValue.has_value() && text.contains ("inf"))
+            return infValue;
+
+        if (! text.containsAnyOf ("0123456789"))
+            return {};
+
+        return text.getDoubleValue() * (text.containsChar ('k') ? 1000.0 : 1.0);
+    }
+
+    // 값 칸: 손으로 고칠 수 있는 값은 모두 이 모양 (어두운 사각 + 테두리 + 값 글자. 볼륨 dB, 합류 레벨 dB, 파라미터 노브 팝업).
+    // 마우스를 올리면 테두리가 밝아지고 커서가 글자 커서로 바뀐다. 누르면 그 자리에서 고친다:
+    // Enter = onCommit (친 글자 그대로. 숫자 읽기와 범위는 주인이 한다), Esc·바깥 클릭·포커스를 잃음 = 취소
+    class ValueField final : public juce::Component
+    {
+    public:
+        static constexpr int padding = 6;   // 글자 양옆 여백
+
+        std::function<void (const juce::String&)> onCommit;
+        std::function<void()> onEditingChanged;   // 고치기 시작 / 끝
+
+        ValueField() { setMouseCursor (juce::MouseCursor::IBeamCursor); }
+
+        void setFontSize (float size) { fontSize = size; repaint(); }
+
+        void setText (const juce::String& newText)
+        {
+            if (text != newText)
+            {
+                text = newText;
+                repaint();
+            }
+        }
+
+        // 이 글자들이 다 들어가는 폭 (값이 바뀌어도 칸 폭이 흔들리지 않게 가장 긴 값으로 잰다)
+        int widthFor (const juce::StringArray& longestTexts) const
+        {
+            const juce::Font font { juce::FontOptions (fontSize) };
+            float width = 0.0f;
+
+            for (const auto& t : longestTexts)
+                width = juce::jmax (width, juce::GlyphArrangement::getStringWidth (font, t));
+
+            return (int) std::ceil (width) + 1 + padding * 2;
+        }
+
+        bool isEditing() const { return editor != nullptr; }
+
+        void cancelEdit()
+        {
+            if (editor == nullptr)
+                return;
+
+            auto old = std::move (editor);   // 먼저 비운다: 지우는 동안 오는 포커스 알림이 다시 들어오지 않게
+            old.reset();
+            repaint();
+
+            if (onEditingChanged)
+                onEditingChanged();
+        }
+
+        void paint (juce::Graphics& g) override
+        {
+            const auto bounds = getLocalBounds().toFloat().reduced (0.5f);
+            g.setColour (fill);
+            g.fillRect (bounds);
+            g.setColour (isMouseOver (true) || isEditing() ? juce::Colours::white.withAlpha (0.9f) : juce::Colours::grey.withAlpha (0.6f));
+            strokeRect (g, bounds, 1.0f);
+
+            if (! isEditing())
+            {
+                g.setColour (juce::Colours::white);
+                g.setFont (juce::FontOptions (fontSize));
+                g.drawText (text, getLocalBounds(), juce::Justification::centred, false);
+            }
+        }
+
+        void resized() override
+        {
+            if (editor != nullptr)
+                editor->setBounds (getLocalBounds().reduced (1));
+        }
+
+        void mouseEnter (const juce::MouseEvent&) override { repaint(); }
+        void mouseExit (const juce::MouseEvent&) override  { repaint(); }
+
+        void mouseDown (const juce::MouseEvent& e) override
+        {
+            if (isLeftClick (e) && isEnabled())
+                startEdit();
+        }
+
+    private:
+        // 바깥을 누르면 취소 (이름 고치기와 같은 규칙). 떠 있는 동안 다른 곳의 클릭은 취소로만 쓰인다
+        struct Editor final : public LeftClickOnly<juce::TextEditor>
+        {
+            std::function<void()> onOutsideClick;
+
+            void inputAttemptWhenModal() override
+            {
+                if (onOutsideClick)
+                    onOutsideClick();
+            }
+        };
+
+        void startEdit()
+        {
+            if (editor != nullptr)
+                return;
+
+            editor = std::make_unique<Editor>();
+            editor->setMultiLine (false);
+            editor->setPopupMenuEnabled (false);   // 입력칸 오른쪽 클릭 메뉴는 쓰지 않는다 (마우스 규칙)
+            editor->setFont (juce::FontOptions (fontSize));
+            editor->setJustification (juce::Justification::centred);
+            editor->setBorder ({});
+            editor->setIndents (0, 0);
+            editor->setColour (juce::TextEditor::backgroundColourId, fill);
+            editor->setColour (juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
+            editor->setColour (juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
+            editor->setColour (juce::TextEditor::textColourId, juce::Colours::white);
+            editor->setText (text, false);
+
+            editor->onReturnKey = [this]
+            {
+                const auto typed = editor->getText();
+                cancelEdit();
+
+                if (onCommit)
+                    onCommit (typed);
+            };
+            editor->onEscapeKey = [this] { cancelEdit(); };
+            editor->onFocusLost = [this] { cancelEdit(); };
+            editor->onOutsideClick = [this] { cancelEdit(); };
+
+            addAndMakeVisible (*editor);
+            resized();
+            editor->enterModalState (false);
+            editor->grabKeyboardFocus();
+            editor->selectAll();   // 바로 치면 통째로 바뀐다
+            repaint();
+
+            if (onEditingChanged)
+                onEditingChanged();
+        }
+
+        static inline const juce::Colour fill { 0xff1e1e1e };
+
+        juce::String text;
+        float fontSize = 13.0f;
+        std::unique_ptr<Editor> editor;
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ValueField)
+    };
 
     namespace block
     {

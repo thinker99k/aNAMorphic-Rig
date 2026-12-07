@@ -55,12 +55,11 @@ namespace rig
         forEachPartNode (steps, &Step::oldPart, visit);   // 페이드 중에만 처리하는 옛 구간
     }
 
-    void AudioEngine::setProgram (Program program, Routing routing)
+    void AudioEngine::setProgram (Program program)
     {
         JUCE_ASSERT_MESSAGE_THREAD
 
         wanted = std::move (program);
-        wantedRouting = routing;
         hasWanted = true;
         dispatch();
     }
@@ -80,9 +79,8 @@ namespace rig
 
         static const Program none;
         const auto& active = owned != nullptr ? owned->program : none;
-        const auto activeRouting = owned != nullptr ? owned->newRouting : Routing();
 
-        if (sameProgram (active, wanted) && activeRouting == wantedRouting)
+        if (sameProgram (active, wanted))
         {
             hasWanted = false;
             return;
@@ -90,8 +88,6 @@ namespace rig
 
         auto next = std::make_unique<Transition>();
         next->program = wanted;
-        next->oldRouting = activeRouting;
-        next->newRouting = wantedRouting;
         next->crossfade = running;
         diff (active, wanted, next->steps);
 
@@ -236,7 +232,7 @@ namespace rig
     void AudioEngine::setInputGainDb (float db)
     {
         JUCE_ASSERT_MESSAGE_THREAD
-        // 입력 최솟값(-12 dB)은 실제 감쇠이므로 -inf 처리를 하지 않는다 (JUCE 기본 기준 -100 dB)
+        // 입력 최솟값(-18 dB)은 실제 감쇠이므로 -inf 처리를 하지 않는다 (JUCE 기본 기준 -100 dB)
         inputGain.store (juce::Decibels::decibelsToGain (db), std::memory_order_relaxed);
     }
 
@@ -356,28 +352,6 @@ namespace rig
         while (value > current && ! target.compare_exchange_weak (current, value, std::memory_order_relaxed)) {}
     }
 
-    AudioEngine::Channels AudioEngine::resolve (const Routing& r, int numInputs, int numOutputs) noexcept
-    {
-        Channels c;
-
-        if (numInputs > 0)
-            c.input = juce::isPositiveAndBelow (r.input, numInputs) ? r.input : 0;
-
-        const int width = r.stereoOutput ? 2 : 1;
-
-        if (r.output >= 0 && r.output + width <= numOutputs)
-        {
-            c.firstOutput = r.output;
-            c.numOutputs = width;
-        }
-        else
-        {
-            c.numOutputs = juce::jmin (2, numOutputs);   // 기본: 1+2, 채널이 하나뿐이면 1
-        }
-
-        return c;
-    }
-
     void AudioEngine::SampleRing::write (const float* samples, int n) noexcept
     {
         const auto pos = writePos.load (std::memory_order_relaxed);   // 쓰는 쪽은 오디오 스레드 하나
@@ -419,11 +393,8 @@ namespace rig
             fadePosition = (next != nullptr && next->crossfade) ? 0 : fadeLength;
         }
 
-        // 장치의 모든 채널을 열어 두므로 콜백 배열 번호 = 장치 채널 번호
-        const auto newChannels = resolve (current != nullptr ? current->newRouting : Routing(), numInputChannels, numOutputChannels);
-        const auto oldChannels = resolve (current != nullptr ? current->oldRouting : Routing(), numInputChannels, numOutputChannels);
-        const float* newInput = newChannels.input >= 0 ? inputChannelData[newChannels.input] : nullptr;
-        const float* oldInput = oldChannels.input >= 0 ? inputChannelData[oldChannels.input] : nullptr;
+        // 장치는 Settings 에서 고른 채널만 연다: 입력은 열린 첫 채널 (없으면 무음)
+        const float* input = numInputChannels > 0 ? inputChannelData[0] : nullptr;
 
         const int blockSize = juce::jmin (scratch.getNumSamples(), maxBlockSize.load());
 
@@ -439,21 +410,10 @@ namespace rig
             float* a = scratch.getWritePointer (0);
             float* b = scratch.getWritePointer (1);
 
-            if (fading && newInput != oldInput)
-            {
-                // 입력 채널이 바뀌었다: 옛 채널에서 새 채널로 등전력으로 넘어간다 (새 쪽 = sin, 옛 쪽 = cos, 없는 쪽은 무음)
-                for (int i = 0; i < n; ++i)
-                    a[i] = (newInput != nullptr ? newInput[offset + i] * std::sin (fadeAngle (i)) : 0.0f)
-                         + (oldInput != nullptr ? oldInput[offset + i] * std::cos (fadeAngle (i)) : 0.0f);
-            }
-            else if (newInput != nullptr)
-            {
-                juce::FloatVectorOperations::copy (a, newInput + offset, n);
-            }
+            if (input != nullptr)
+                juce::FloatVectorOperations::copy (a, input + offset, n);
             else
-            {
                 juce::FloatVectorOperations::clear (a, n);
-            }
 
             inputRing.write (a, n);   // 튜너용: 입력 볼륨 전
 
@@ -489,25 +449,10 @@ namespace rig
                 outputScope.write (a, n);
             // [SPECTRUM] end
 
-            // 모노 결과를 고른 출력 채널(보통 1+2)에 복사하고 나머지 채널은 무음.
-            // 페이드 중 새 채널에만 있으면 키우고(sin), 옛 채널에만 있으면 줄인다(cos)
+            // 모노 결과를 열린 출력 채널 전부에 복사 (Settings 에서 고른 채널만 열려 있다)
             for (int ch = 0; ch < numOutputChannels; ++ch)
-            {
-                auto* out = outputChannelData[ch];
-                if (out == nullptr)
-                    continue;
-
-                const bool inNew = newChannels.hasOutput (ch);
-                const bool inOld = fading && oldChannels.hasOutput (ch);
-
-                if (inNew && (inOld || ! fading))
+                if (auto* out = outputChannelData[ch])
                     juce::FloatVectorOperations::copy (out + offset, a, n);
-                else if (inNew || inOld)
-                    for (int i = 0; i < n; ++i)
-                        out[offset + i] = a[i] * (inNew ? std::sin (fadeAngle (i)) : std::cos (fadeAngle (i)));
-                else
-                    juce::FloatVectorOperations::clear (out + offset, n);
-            }
 
             if (fading)
                 fadePosition = juce::jmin (fadeLength, fadePosition + n);

@@ -2,16 +2,15 @@
 
 namespace rig
 {
-    LiveView::LiveView (RigModel& m, AudioEngine& e, juce::AudioDeviceManager& dm)
-        : model (m),
-          patchBar (m),
+    LiveView::LiveView (RigModel& m, AudioEngine& e)
+        : presetBar (m),
           scenePads (m),
-          statusBar (m, e, dm)
+          statusBar (m, e)
     {
         statusBar.onLiveOff = [this] { if (onLiveOff) onLiveOff(); };
-        patchBar.onPatchStep = [this] (int delta) { if (onPatchStep) onPatchStep (delta); };
+        presetBar.onPresetStep = [this] (int delta) { if (onPresetStep) onPresetStep (delta); };
 
-        addAndMakeVisible (patchBar);
+        addAndMakeVisible (presetBar);
         addAndMakeVisible (scenePads);
         addAndMakeVisible (statusBar);
     }
@@ -25,19 +24,17 @@ namespace rig
     void LiveView::enter()
     {
         statusBar.setTunerOn (false);
-        model.setLiveRouting (model.getRouting());
     }
 
     void LiveView::leave()
     {
         statusBar.setTunerOn (false);
-        model.setLiveRouting (std::nullopt);
     }
 
     void LiveView::resized()
     {
         auto area = getLocalBounds();
-        patchBar.setBounds (area.removeFromTop (barHeight));
+        presetBar.setBounds (area.removeFromTop (barHeight));
         statusBar.setBounds (area.removeFromBottom (barHeight));
         scenePads.setBounds (area);
     }

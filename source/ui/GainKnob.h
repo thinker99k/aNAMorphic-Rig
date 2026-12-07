@@ -8,7 +8,7 @@
 
 namespace rig
 {
-    // 볼륨 노브 하나: 회전 노브 / 아래쪽 이름 (INPUT, OUTPUT). dB 값은 노브 옆(상태바 게이지 오른쪽)에 늘 표시
+    // 볼륨 노브 하나: 회전 노브 / 아래쪽 이름 (INPUT, OUTPUT). dB 값은 노브 옆(상태바 게이지 이름 줄 오른쪽 값 칸)에 늘 표시, 눌러서 고친다
     class GainKnob final : public juce::Component
     {
     public:
@@ -28,6 +28,12 @@ namespace rig
         // 지금 값 글자 ("+1.5 dB", "0.0 dB", 출력 최솟값은 "-inf dB")
         juce::String getValueText() const { return toText (slider.getValue()); }
 
+        // 가장 긴 값 글자들 (값 칸 폭을 잴 때)
+        juce::StringArray getLongestValueTexts() const;
+
+        // 손으로 친 값 (상태바 값 칸): 숫자가 읽히면 노브를 돌린 것과 같다 (onValueChanged + onDragEnded). 범위 밖은 끝값으로
+        void setValueFromText (const juce::String& typed);
+
         // 아래쪽 이름 글자 표시 여부 (기본 true). 상태바처럼 옆에 이름이 있는 곳에서는 숨긴다
         void setNameVisible (bool shouldBeVisible);
 
@@ -36,7 +42,7 @@ namespace rig
     private:
         juce::String toText (double db) const;
 
-        const float minDb;
+        const float minDb, maxDb;
         const bool minIsInf;
         bool nameVisible = true;
 

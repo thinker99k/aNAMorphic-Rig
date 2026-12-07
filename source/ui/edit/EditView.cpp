@@ -4,11 +4,13 @@ namespace rig
 {
     EditView::EditView (RigModel& m, juce::AudioDeviceManager& dm)
         : chainView (m, dm),
-          paramBar (m, dm),
+          paramBar (m),
           blockEditor (m),
           sceneBar (m)
     {
         sceneBar.onLiveClicked = [this] { if (onLiveClicked) onLiveClicked(); };
+        sceneBar.onTunerClicked = [this] { if (onTunerClicked) onTunerClicked(); };
+        blockEditor.onRefresh = [this] { if (onRefresh) onRefresh(); };
 
         // Edit Stomp 모드: 패치맵 블록을 선택기부터 아래로 끌면 ssbar 로 가는 것 (Stomp 칸 모양 그림, 떼도 블록은 지우지 않는다)
         chainView.stompDrag.markAt = [this, &m] (juce::Point<int> screen) -> std::optional<block::DragMark>
@@ -30,7 +32,7 @@ namespace rig
     {
         auto area = getLocalBounds();
 
-        // 패치 맵 : 파라미터 바 : 블록 선택기 : 씬 바 = 3 : 1 : 3 : 1
+        // 패치맵 : 파라미터 바 : 블록 선택기 : 씬 바 = 3 : 1 : 3 : 1
         const int unit = area.getHeight() / 8;
         chainView.setBounds (area.removeFromTop (unit * 3));
         paramBar.setBounds (area.removeFromTop (unit));

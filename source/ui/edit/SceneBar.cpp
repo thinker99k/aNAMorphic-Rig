@@ -49,12 +49,15 @@ namespace rig
     SceneBar::SceneBar (RigModel& m) : model (m), modeSwitch (m)
     {
         addAndMakeVisible (modeSwitch);
-        shownPatch = model.getPatchNumber();
+        shownPreset = model.getPresetSerial();
         shownStomp = stomp();
 
         liveButton.onClick = [this] { if (onLiveClicked) onLiveClicked(); };
         disableHoverHighlight (liveButton);   // Live 와 연관된 버튼
         addAndMakeVisible (liveButton);
+
+        tunerButton.onClick = [this] { if (onTunerClicked) onTunerClicked(); };
+        addAndMakeVisible (tunerButton);
 
         for (auto* b : { &renameButton, &sceneResetButton, &resetAllButton })
         {
@@ -145,10 +148,10 @@ namespace rig
     //==============================================================================
     void SceneBar::changeListenerCallback (juce::ChangeBroadcaster*)
     {
-        // 패치나 Scene / Stomp 가 바뀌면 이름 편집을 취소한다
-        if (model.getPatchNumber() != shownPatch || stomp() != shownStomp)
+        // 프리셋이나 Scene / Stomp 가 바뀌면 이름 편집을 취소한다
+        if (model.getPresetSerial() != shownPreset || stomp() != shownStomp)
         {
-            shownPatch = model.getPatchNumber();
+            shownPreset = model.getPresetSerial();
             shownStomp = stomp();
             cancelRename();
             flashStart.fill (0);
@@ -691,11 +694,12 @@ namespace rig
         const auto area = getLocalBounds().reduced (gap);
 
         // 14칸 격자 (bottomBarCell, Live statbar 와 같은 격자):
-        //   [Scene / Stomp Reset] [ ] [Rename / Reset (Scene)] [1] ~ [8] [ ] [Scene|Stomp] [Live]
+        //   [Scene / Stomp Reset] [ ] [Rename / Reset (Scene)] [1] ~ [8] [Tuner] [Scene|Stomp] [Live]
         // 전체 리셋은 왼쪽 끝, Live 는 오른쪽 끝. 버튼은 모두 같은 한 칸 (바깥 여백·버튼 사이 6 px). 위아래 두 버튼은 한 칸을 나눈다 (사이 6 px)
         resetAllButton.setBounds (bottomBarCell (area, resetCell));
         liveButton.setBounds (bottomBarCell (area, bottomBarCells - 1));
         modeSwitch.setBounds (bottomBarCell (area, bottomBarCells - 2));
+        tunerButton.setBounds (bottomBarCell (area, bottomBarCells - 3));
 
         for (int i = 0; i < (int) cellBounds.size(); ++i)
             cellBounds[(size_t) i] = bottomBarCell (area, firstCell + i);

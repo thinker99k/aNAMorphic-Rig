@@ -12,21 +12,24 @@
 namespace rig
 {
     // 블록 선택기 (화면 중간). 모든 블록이 함께 쓰며, 선택된 블록에 내장 블록이나 파일을 지정한다.
-    //   왼쪽 = 카테고리 목록 (Built-in / NAM / IR), 오른쪽 = 그 카테고리의 목록.
+    //   14칸 격자 (bottomBarCell): 카테고리 열 [0] : 그 카테고리의 목록 [1 ~ 12] : 버튼 줄 [13] = 1 : 12 : 1
     //   네 목록 모두 같은 모양의 표 (머리글 + 같은 행 높이와 색). 머리글 높이가 같아 왼쪽과 오른쪽의 윗선이 맞는다
-    //   - 더블클릭해야 블록에 지정된다 (이때 패치도 저장). 탭 클릭/클릭/방향키는 둘러보기(강조)만
+    //   - 더블클릭해야 블록에 지정된다. 탭 클릭/클릭/방향키는 둘러보기(강조)만
     //   - 항목을 끌어 패치맵에 놓으면 추가 / 교체 / 병렬 (패치맵이 놓은 자리로 판단)
     //   - 왼쪽 열 아래 검색창: 현재 카테고리만, 공백으로 나눈 단어를 모두 포함하는 행 (대소문자 무시).
     //     검색은 한 블록의 한 카테고리 안에서만: 카테고리 변경(탭 클릭, 다른 카테고리 블록 선택), 다른 블록 선택,
-    //     IN / OUT·합류 버튼 선택, 패치 전환, 설정창 Refresh Library 면 검색어를 지운다. 씬 전환은 같은 블록이라 유지
+    //     합류 버튼 선택, 프리셋 전환, Refresh 면 검색어를 지운다. 씬 전환은 같은 블록이라 유지
     //   - 파일 카테고리(NAM / IR) : ~/Documents/aNAMorphic-Rig/nam (*.nam) 또는 ir (*.wav) 의 파일 표
-    //       - 폴더 스캔은 refresh() 에서만 한다 (생성 시 한 번, 설정창 Refresh Library). 모델 변경 알림 때는 캐시에서 목록만 다시 고른다
+    //       - 폴더 스캔은 refreshLibrary() 에서만 한다 (생성 시 한 번, Refresh 버튼). 하위 폴더까지 보고 심볼릭 링크는 따라가지 않는다.
+    //         모델 변경 알림 때는 캐시에서 목록만 다시 고른다
     //       - 드롭 가져오기는 저장한 파일만 읽어 캐시에 넣고(addFiles) 검색어만 지운다 (탭·강조는 그대로)
     //       - NAM / IR 표를 따로 두어 열 폭과 정렬 상태를 각자 유지한다 (메모리에만, 다시 켜면 기본값)
     //   - 파일 없는 카테고리(Built-in 등) : 내장 블록 목록. 새 카테고리는 categories 에 탭 이름과 내장 블록 목록만 추가하면 된다
-    //   - 선택된 블록이 없어도 끌어올 라이브러리로 활성 (둘러보던 탭과 강조 유지, 더블클릭은 무동작). IN / OUT 이나 합류 버튼을 고른 동안만 비활성
-    //   - 오른쪽 끝 버튼 줄 (ssbar Live 칸과 같은 가로 자리): 행 컨텍스트 메뉴 대신. 지금은 임시 버튼 하나 (동작 없음)
-    //   - 검색창 위 Open Folder: ~/Documents/aNAMorphic-Rig 를 OS 파일 관리자로 연다 (선택기와 같이 비활성)
+    //   - 클릭한 행 = 강조 바탕 (둘러보기), 선택한 블록이 지금 쓰는 파일 / 내장 블록의 행 = 굵은 글씨
+    //   - 선택된 블록이 없어도 끌어올 라이브러리로 활성 (둘러보던 탭과 강조 유지, 더블클릭은 무동작). 합류 버튼을 고른 동안만 비활성
+    //   - 오른쪽 끝 버튼 줄 (ssbar Live 칸과 같은 가로 자리): 행 컨텍스트 메뉴 대신. 위에서부터 검색 / Folder / 한 칸 띄고 / Refresh
+    //       Folder: 보고 있는 카테고리의 폴더 (nam/ 또는 ir/) 를 OS 파일 관리자로 연다 (선택기와 같이 비활성, Built-in 에서도 비활성)
+    //       Refresh: nam / ir 을 디스크에서 다시 읽는다 (onRefresh. 늘 활성)
     class BlockEditor final : public juce::Component,
                               private juce::ChangeListener,
                               private juce::TableListBoxModel
@@ -38,7 +41,9 @@ namespace rig
         // 편집 화면이 숨겨진 동안(Live 모드) 변경 알림으로 목록을 다시 고르지 않는다. 다시 켜면 한 번 맞춘다
         void setUpdatesPaused (bool paused);
 
-        void refresh();   // 설정창 Refresh Library: NAM / IR 전체를 다시 스캔
+        std::function<void()> onRefresh;   // Refresh 버튼
+
+        void refreshLibrary();   // NAM / IR 전체를 다시 스캔 (생성할 때, Refresh)
         void addFiles (const juce::Array<juce::File>& files);   // 드롭 가져오기: 저장한 파일만 읽어 넣고 검색어를 지운다
 
         void paint (juce::Graphics&) override;
@@ -82,6 +87,7 @@ namespace rig
         void changeListenerCallback (juce::ChangeBroadcaster*) override;
         void updateFromModel();
         void showCategory (bool resetHighlight);
+        void updateFolderButton();
         Highlight currentHighlight();
         void restoreHighlight (const Highlight&);
         void applyFilter (const Highlight&);
@@ -129,23 +135,16 @@ namespace rig
             BlockEditor& owner;
         };
 
-        static constexpr float rowFontSize = 14.0f;
-        static constexpr int rowHeight = 24;
-        static constexpr int categoryListWidth = 96;   // 카테고리 목록 폭 (고정). 머리글 "Category" 가 잘리지 않는 폭
-        void drawRowBackground (juce::Graphics&, int row, int width, int height, bool selected) const;   // 네 표 공통 행 배경
-        void paintRowText (juce::Graphics&, const juce::String& text, int width, int height, bool selected) const;   // 네 표 공통 칸 글자
+        static constexpr float rowFontSize = table::rowFontSize;
+        static constexpr int rowHeight = table::rowHeight;
+        void drawRowBackground (juce::Graphics&, int row, int width, int height, bool selected, bool inUse = false) const;   // 네 표 공통 행 배경
+        void paintRowText (juce::Graphics&, const juce::String& text, int width, int height, bool selected, bool bold = false) const;   // 네 표 공통 칸 글자
 
         juce::TableListBox& activeList() { return shownCategory().fileType == BlockType::Ir ? irList : namList; }
 
-        // 마지막 열 오른쪽 경계선만 그리지 않아, 스크롤바 위 머리글 빈칸과 이어져 보이게 한다
-        struct HeaderLookAndFeel final : juce::LookAndFeel_V4
-        {
-            void drawTableHeaderBackground (juce::Graphics&, juce::TableHeaderComponent&) override;
-        };
-
         RigModel& model;
 
-        HeaderLookAndFeel headerLookAndFeel;   // 표보다 먼저 선언: 표가 먼저 소멸한다
+        table::HeaderLookAndFeel headerLookAndFeel;   // 표보다 먼저 선언: 표가 먼저 소멸한다
 
         // 표 행의 마우스 규칙 (Widgets.h). 컨텍스트 메뉴 없음 (모바일 대비, 할 일은 오른쪽 버튼 줄)
         TableRowMouse categoryRowMouse, fileRowMouse, builtInRowMouse;   // 파일 표는 NAM / IR 이 같은 모델이라 하나를 같이 쓴다
@@ -157,10 +156,10 @@ namespace rig
         BuiltInListModel builtInListModel { *this };
         juce::TableListBox builtInList;
         LeftClickOnly<juce::TextEditor> searchBox;
-        LeftClickOnly<juce::TextButton> openFolderButton { "Open Folder" };   // 사용자 데이터 폴더를 파일 관리자로 연다
-        LeftClickOnly<juce::TextButton> temporaryButton { "Temporary" };      // 오른쪽 버튼 줄 (행 메뉴 대신). 임시, 동작 없음
+        LeftClickOnly<juce::TextButton> openFolderButton { "Folder" };    // 보고 있는 카테고리의 폴더를 파일 관리자로 연다
+        LeftClickOnly<juce::TextButton> refreshButton { "Refresh" };      // 오른쪽 버튼 줄 (행 메뉴 대신)
 
-        std::vector<Entry> namEntries, irEntries;   // refresh() 의 스캔 결과 (+ addFiles() 로 가져온 파일)
+        std::vector<Entry> namEntries, irEntries;   // refreshLibrary() 의 스캔 결과 (+ addFiles() 로 가져온 파일)
         Entry outsideEntry;                         // 폴더 밖의 현재 파일 (메타데이터를 매번 읽지 않도록 보관)
 
         std::vector<Entry> allRows;                 // 현재 카테고리의 전체 파일 목록 (정렬된 상태)

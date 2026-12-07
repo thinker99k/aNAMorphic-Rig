@@ -20,7 +20,7 @@ if(NOT CMAKE_CXX_COMPILER)
     endif()
 endif()
 
-project(aNAMorphic-Rig VERSION 0.1.0 LANGUAGES C CXX)
+project(aNAMorphic-Rig VERSION 0.0.1 LANGUAGES C CXX)
 
 # 빌드 타입을 안 주면 Release. NAM은 Debug로 돌리면 실시간 처리가 안 될 만큼 느림.
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -138,6 +138,7 @@ target_sources(aNAMorphic-Rig PRIVATE
         source/model/RigModel.cpp
         source/library/NamMetadata.cpp
         source/library/LibraryImport.cpp
+        source/library/PresetLibrary.cpp
         source/tuner/PitchDetector.cpp
         source/tuner/TunerGauge.cpp
         source/tuner/TunerDialog.cpp
@@ -147,6 +148,8 @@ target_sources(aNAMorphic-Rig PRIVATE
         source/ui/MainComponent.cpp
         source/ui/TopBar.cpp
         source/ui/SettingsDialog.cpp
+        source/ui/PresetSaveDialog.cpp
+        source/ui/PresetBrowser.cpp
         source/ui/edit/ChainView.cpp
         source/ui/edit/ParamBar.cpp
         source/ui/edit/ParamPanel.cpp
@@ -157,7 +160,7 @@ target_sources(aNAMorphic-Rig PRIVATE
         source/ui/edit/EditView.cpp
         source/ui/live/LiveView.cpp
         source/ui/live/ScenePads.cpp
-        source/ui/live/PatchBar.cpp
+        source/ui/live/PresetBar.cpp
         source/ui/live/LiveStatusBar.cpp
         source/ui/StatusBar.cpp
         source/ui/SceneStompSwitch.cpp

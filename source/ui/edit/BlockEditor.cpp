@@ -9,17 +9,6 @@ namespace rig
     {
         juce::String patternFor (BlockType t) { return t == BlockType::Nam ? "*.nam" : "*.wav"; }
         juce::File folderFor (BlockType t)    { return t == BlockType::Nam ? paths::namDir() : paths::irDir(); }
-
-        // 검색어의 단어마다 어느 한 열에라도 들어 있으면 true (대소문자 무시). 단어가 없으면 true
-        template <typename TextOf>
-        bool matchesSearch (const juce::StringArray& words, const juce::Array<int>& columnIds, TextOf textOf)
-        {
-            return std::all_of (words.begin(), words.end(), [&] (const juce::String& word)
-            {
-                return std::any_of (columnIds.begin(), columnIds.end(),
-                                    [&] (int id) { return textOf (id).containsIgnoreCase (word); });
-            });
-        }
     }
 
     BlockEditor::BlockEditor (RigModel& m) : model (m)
@@ -88,17 +77,23 @@ namespace rig
         };
         addAndMakeVisible (searchBox);
 
-        // 사용자 데이터 폴더(nam/, ir/, patch/, settings.json 이 보이는 곳)를 OS 파일 관리자로 연다.
-        // 폴더는 paths::root() 가 늘 만들어 둔다. 파일 관리자가 안 뜨면 그뿐, 경고는 띄우지 않는다
-        openFolderButton.onClick = [] { paths::root().startAsProcess(); };
+        // 보고 있는 카테고리의 폴더(nam/ 또는 ir/)를 OS 파일 관리자로 연다. 파일이 없는 카테고리(Built-in)에서는 꺼져 있다.
+        // 파일 관리자가 안 뜨면 그뿐, 경고는 띄우지 않는다
+        openFolderButton.setWantsKeyboardFocus (false);
+        openFolderButton.onClick = [this]
+        {
+            if (shownCategory().usesFiles)
+                (shownCategory().fileType == BlockType::Nam ? paths::namDir() : paths::irDir()).startAsProcess();
+        };
         addAndMakeVisible (openFolderButton);
 
         // 더블클릭(왼쪽)해야 블록에 지정된다
         fileRowMouse.onDoubleClick = [this] (int row) { assignFile (row); };
 
-        // 오른쪽 버튼 줄 (행 컨텍스트 메뉴 대신, 모바일 대비). 지금은 임시 버튼 (동작 없음)
-        temporaryButton.setWantsKeyboardFocus (false);
-        addAndMakeVisible (temporaryButton);
+        // 오른쪽 버튼 줄 (행 컨텍스트 메뉴 대신, 모바일 대비)
+        refreshButton.setWantsKeyboardFocus (false);
+        refreshButton.onClick = [this] { if (onRefresh) onRefresh(); };
+        addAndMakeVisible (refreshButton);
         // 끌어서 패치맵에 놓으면 추가 / 교체 / 병렬 (패치맵이 판단). 커서에는 패치맵 블록과 같은 모양
         fileRowMouse.dragDescription = [this] (int row)
         {
@@ -123,7 +118,7 @@ namespace rig
         };
 
         model.addChangeListener (this);
-        refresh();
+        refreshLibrary();
     }
 
     BlockEditor::~BlockEditor()
@@ -180,9 +175,9 @@ namespace rig
                  metadata.gearType, metadata.toneType, metadata.modeledBy };
     }
 
-    // 생성할 때와 설정창 Refresh Library 때 호출
-    // nam/, ir/ 폴더를 스캔하고 NAM 메타데이터를 읽어 캐시에 둔다 (디스크를 읽는 곳은 여기뿐)
-    void BlockEditor::refresh()
+    // 생성할 때와 Refresh 버튼 때 호출
+    // nam/, ir/ 폴더를 하위 폴더까지 스캔하고 (심볼릭 링크는 따라가지 않는다) NAM 메타데이터를 읽어 캐시에 둔다 (디스크를 읽는 곳은 여기뿐)
+    void BlockEditor::refreshLibrary()
     {
         for (const auto type : { BlockType::Nam, BlockType::Ir })
         {
@@ -190,7 +185,7 @@ namespace rig
             auto& entries = type == BlockType::Nam ? namEntries : irEntries;
             entries.clear();
 
-            auto found = folder.findChildFiles (juce::File::findFiles, true, patternFor (type));
+            auto found = folder.findChildFiles (juce::File::findFiles, true, patternFor (type), juce::File::FollowSymlinks::no);
             found.sort();
 
             for (const auto& f : found)
@@ -245,16 +240,18 @@ namespace rig
     {
         const auto* slot = model.getSelectedSlot();
 
-        // 블록을 고르지 않아도 끌어올 라이브러리로 쓴다. IN / OUT 이나 합류 버튼을 고른 동안만 비활성
-        const bool enabled = model.getSelectedEndpoint() == RigModel::Endpoint::none && model.getSelectedParallelId() == 0;
+        // 블록을 고르지 않아도 끌어올 라이브러리로 쓴다. 합류 버튼을 고른 동안만 비활성
+        const bool enabled = model.getSelectedParallelId() == 0;
 
-        for (auto* c : std::initializer_list<juce::Component*> { &categoryList, &namList, &irList, &builtInList, &searchBox, &openFolderButton })
+        for (auto* c : std::initializer_list<juce::Component*> { &categoryList, &namList, &irList, &builtInList, &searchBox })
         {
             c->setEnabled (enabled);
             c->setAlpha (enabled ? 1.0f : 0.4f);
         }
 
-        // 고른 블록이 없으면(IN / OUT, 합류 버튼, 빈 패치) 둘러보던 탭과 강조는 그대로 두고 검색은 끝
+        updateFolderButton();
+
+        // 고른 블록이 없으면(미선택, 합류 버튼, 빈 프리셋) 둘러보던 탭과 강조는 그대로 두고 검색은 끝
         if (slot == nullptr)
         {
             clearSearch();
@@ -269,7 +266,7 @@ namespace rig
         {
             const int category = categoryFor (slot->type);
 
-            // 다른 블록(패치 전환 포함, id 가 새로 붙는다)이거나 카테고리가 바뀌면 검색은 끝.
+            // 다른 블록(프리셋 전환 포함, id 가 새로 붙는다)이거나 카테고리가 바뀌면 검색은 끝.
             // 같은 블록에 같은 카테고리 파일을 지정한 경우와 씬 전환(같은 블록)은 유지
             if (slot->id != shownSlotId || category != shownCategoryIndex)
                 clearSearch();
@@ -308,6 +305,7 @@ namespace rig
         namList.setVisible (category.usesFiles && category.fileType == BlockType::Nam);
         irList.setVisible (category.usesFiles && category.fileType == BlockType::Ir);
         builtInList.setVisible (! category.usesFiles);
+        updateFolderButton();
 
         if (! category.usesFiles)
         {
@@ -331,6 +329,14 @@ namespace rig
 
         sortRows();
         applyFilter (highlight);
+    }
+
+    // Folder 는 선택기가 켜져 있고 (합류 버튼을 고른 동안이 아님) 보고 있는 카테고리에 폴더가 있을 때만
+    void BlockEditor::updateFolderButton()
+    {
+        const bool enabled = model.getSelectedParallelId() == 0 && shownCategory().usesFiles;
+        openFolderButton.setEnabled (enabled);
+        openFolderButton.setAlpha (enabled ? 1.0f : 0.4f);
     }
 
     BlockEditor::Highlight BlockEditor::currentHighlight()
@@ -394,11 +400,7 @@ namespace rig
         auto& list = category.usesFiles ? activeList() : builtInList;
 
         // 검색 대상 = 이 표의 열 전부 (숨긴 열 포함, 열을 추가하면 자동으로 포함)
-        const auto& header = list.getHeader();
-        juce::Array<int> columnIds;
-
-        for (int i = 0; i < header.getNumColumns (false); ++i)
-            columnIds.add (header.getColumnIdOfIndex (i, false));
+        const auto columnIds = table::allColumnIds (list.getHeader());
 
         rows.clear();
         builtInRows.clear();
@@ -408,7 +410,7 @@ namespace rig
             rows.reserve (allRows.size());
 
             for (const auto& entry : allRows)
-                if (matchesSearch (searchWords, columnIds, [&entry] (int id) -> const juce::String& { return entry.get (id); }))
+                if (table::matchesSearch (searchWords, columnIds, [&entry] (int id) -> const juce::String& { return entry.get (id); }))
                     rows.push_back (entry);
         }
         else
@@ -416,7 +418,7 @@ namespace rig
             builtInRows.reserve (category.builtIns.size());
 
             for (const auto& builtIn : category.builtIns)
-                if (matchesSearch (searchWords, columnIds, [&builtIn] (int) -> const juce::String& { return builtIn.name; }))
+                if (table::matchesSearch (searchWords, columnIds, [&builtIn] (int) -> const juce::String& { return builtIn.name; }))
                     builtInRows.push_back (builtIn);
         }
 
@@ -443,19 +445,16 @@ namespace rig
 
     void BlockEditor::paintRowBackground (juce::Graphics& g, int row, int width, int height, bool selected)
     {
-        drawRowBackground (g, row, width, height, selected);
+        const auto* slot = model.getSelectedSlot();
+        const bool inUse = juce::isPositiveAndBelow (row, (int) rows.size())
+                           && slot != nullptr && usesFile (slot->type) && slot->file == rows[(size_t) row].file;
+
+        drawRowBackground (g, row, width, height, selected, inUse);
     }
 
-    // 선택 = 강조색, 홀수 행은 살짝 밝게, 아래 구분선. 행 메뉴가 열린 행은 선택을 바꾸지 않고 테두리만 두른다
-    void BlockEditor::drawRowBackground (juce::Graphics& g, int row, int width, int height, bool selected) const
+    void BlockEditor::drawRowBackground (juce::Graphics& g, int row, int width, int height, bool selected, bool inUse) const
     {
-        if (selected)
-            g.fillAll (findColour (juce::TextEditor::highlightColourId));
-        else if (row % 2 != 0)
-            g.fillAll (juce::Colours::white.withAlpha (0.04f));
-
-        g.setColour (juce::Colours::grey.withAlpha (0.25f));
-        g.drawHorizontalLine (height - 1, 0.0f, (float) width);
+        table::drawRowBackground (g, *this, row, width, height, selected, inUse);
     }
 
     int BlockEditor::BuiltInListModel::getNumRows()
@@ -498,13 +497,22 @@ namespace rig
 
     void BlockEditor::BuiltInListModel::paintRowBackground (juce::Graphics& g, int row, int width, int height, bool selected)
     {
-        owner.drawRowBackground (g, row, width, height, selected);
+        const auto* slot = owner.model.getSelectedSlot();
+        const bool inUse = juce::isPositiveAndBelow (row, (int) owner.builtInRows.size())
+                           && slot != nullptr && ! usesFile (slot->type) && slot->type == owner.builtInRows[(size_t) row].type;
+
+        owner.drawRowBackground (g, row, width, height, selected, inUse);
     }
 
     void BlockEditor::BuiltInListModel::paintCell (juce::Graphics& g, int row, int, int width, int height, bool selected)
     {
         if (juce::isPositiveAndBelow (row, (int) owner.builtInRows.size()))
-            owner.paintRowText (g, owner.builtInRows[(size_t) row].name, width, height, selected);
+        {
+            // 선택한 블록이 지금 이 내장 블록이면 굵게
+            const auto* slot = owner.model.getSelectedSlot();
+            const bool inUse = slot != nullptr && ! usesFile (slot->type) && slot->type == owner.builtInRows[(size_t) row].type;
+            owner.paintRowText (g, owner.builtInRows[(size_t) row].name, width, height, selected, inUse);
+        }
     }
 
     void BlockEditor::paintCell (juce::Graphics& g, int row, int columnId, int width, int height, bool selected)
@@ -512,24 +520,17 @@ namespace rig
         if (! juce::isPositiveAndBelow (row, (int) rows.size()))
             return;
 
-        paintRowText (g, rows[(size_t) row].get (columnId), width, height, selected);
+        // 선택한 블록이 지금 쓰는 파일의 행은 굵게
+        const auto* slot = model.getSelectedSlot();
+        const bool inUse = slot != nullptr && usesFile (slot->type) && slot->file == rows[(size_t) row].file;
+        paintRowText (g, rows[(size_t) row].get (columnId), width, height, selected, inUse);
 
-        // 마지막 열의 오른쪽 경계선은 그리지 않는다 (머리글처럼 스크롤바와 이어져 보이게)
-        const auto& header = activeList().getHeader();
-        if (columnId != header.getColumnIdOfIndex (header.getNumColumns (true) - 1, true))
-        {
-            g.setColour (juce::Colours::grey.withAlpha (0.25f));
-            g.drawVerticalLine (width - 1, 0.0f, (float) height);
-        }
+        table::drawColumnLine (g, activeList().getHeader(), columnId, width, height);
     }
 
-    // 칸 글자: 왼쪽 정렬, 좌우 6 px, 넘치면 말줄임 (찌그러뜨리지 않는다)
-    void BlockEditor::paintRowText (juce::Graphics& g, const juce::String& text, int width, int height, bool selected) const
+    void BlockEditor::paintRowText (juce::Graphics& g, const juce::String& text, int width, int height, bool selected, bool bold) const
     {
-        g.setColour (selected ? findColour (juce::TextEditor::highlightedTextColourId)
-                              : findColour (juce::ListBox::textColourId));
-        g.setFont (juce::FontOptions (rowFontSize));
-        g.drawText (text, 6, 0, juce::jmax (0, width - 12), height, juce::Justification::centredLeft, true);
+        table::drawRowText (g, *this, text, width, height, selected, bold);
     }
 
     void BlockEditor::assignFile (int row)
@@ -596,24 +597,6 @@ namespace rig
                    { { "OK", 1 } });
     }
 
-    // LookAndFeel_V3::drawTableHeaderBackground 와 같고, 마지막 열의 오른쪽 경계선만 뺐다
-    void BlockEditor::HeaderLookAndFeel::drawTableHeaderBackground (juce::Graphics& g, juce::TableHeaderComponent& header)
-    {
-        auto r = header.getLocalBounds();
-        const auto outlineColour = header.findColour (juce::TableHeaderComponent::outlineColourId);
-
-        g.setColour (outlineColour);
-        g.fillRect (r.removeFromBottom (1));
-
-        g.setColour (header.findColour (juce::TableHeaderComponent::backgroundColourId));
-        g.fillRect (r);
-
-        g.setColour (outlineColour);
-
-        for (int i = header.getNumColumns (true) - 1; --i >= 0;)
-            g.fillRect (header.getColumnPosition (i).removeFromRight (1));
-    }
-
     void BlockEditor::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
@@ -623,29 +606,23 @@ namespace rig
 
     void BlockEditor::resized()
     {
-        // 눈에 보이는 간격을 위쪽 빈 공간(구분선 1 px 아래 11 px)에 맞춘다:
-        //  - 위: 12 = 구분선 1 + 빈 공간 11
-        //  - 왼쪽/오른쪽 끝: 10 + 창 테두리 1 px(배경과 같은 색) = 11
-        //  - 탭-목록: 11
-        //  - 왼쪽 열 카테고리 / Open Folder / 검색 사이: 14 (1024 x 768 에서 카테고리 151 + 14 + 24 + 14 + 24 = 227)
-        constexpr int topGap = 12, edgeGap = 10, middleGap = 11, bottomGap = 12, leftColumnGap = 14;
-        auto area = getLocalBounds().withTrimmedTop (topGap).withTrimmedBottom (bottomGap).reduced (edgeGap, 0);
+        // 가로는 아래 ssbar 와 같은 14칸 격자 (바깥 여백·칸 사이 6 px): 카테고리 열 [0] : 목록 [1 ~ 12] : 버튼 줄 [13].
+        // 세로는 위 12 (구분선 1 + 빈 공간 11), 아래 12
+        constexpr int topGap = 12, bottomGap = 12;
+        const auto grid = getLocalBounds().withTrimmedTop (topGap).withTrimmedBottom (bottomGap).reduced (bottomBarGap, 0);
 
-        // 오른쪽 버튼 줄: 아래 ssbar 의 Live 칸 (14칸 격자 13번)과 같은 가로 자리. 버튼은 위에서부터 검색창과 같은 높이
-        const auto buttonColumn = bottomBarCell (getLocalBounds().reduced (bottomBarGap, 0), bottomBarCells - 1);
-        temporaryButton.setBounds (buttonColumn.getX(), area.getY(), buttonColumn.getWidth(), rowHeight);
-        area.setRight (buttonColumn.getX() - middleGap);
+        // 오른쪽 버튼 줄: 위에서부터 한 행 높이씩 검색 / Folder / 한 칸 띄고 / Refresh (Preset Browser 버튼 줄과 같은 순서)
+        auto buttons = bottomBarCell (grid, bottomBarCells - 1);
+        searchBox.setBounds (buttons.removeFromTop (rowHeight));
+        openFolderButton.setBounds (buttons.removeFromTop (rowHeight));
+        buttons.removeFromTop (rowHeight);
+        refreshButton.setBounds (buttons.removeFromTop (rowHeight));
 
-        // 왼쪽 열: 아래부터 검색, Open Folder, 나머지는 카테고리
-        auto leftColumn = area.removeFromLeft (categoryListWidth);
-        searchBox.setBounds (leftColumn.removeFromBottom (rowHeight));
-        leftColumn.removeFromBottom (leftColumnGap);
-        openFolderButton.setBounds (leftColumn.removeFromBottom (rowHeight));
-        leftColumn.removeFromBottom (leftColumnGap);
-        categoryList.setBounds (leftColumn);
+        // 왼쪽 열: 카테고리 (가운데 목록과 같은 높이)
+        categoryList.setBounds (bottomBarCell (grid, 0));
         categoryList.scrollToEnsureRowIsOnscreen (shownCategoryIndex);
-        area.removeFromLeft (middleGap);
 
+        const auto area = bottomBarCell (grid, 1, bottomBarCells - 2);
         namList.setBounds (area);
         irList.setBounds (area);
         builtInList.setBounds (area);

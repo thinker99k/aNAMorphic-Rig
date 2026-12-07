@@ -11,6 +11,7 @@ namespace rig
         for (int i = 0; i < numScenes; ++i)
             sceneNames[(size_t) i] = defaultSceneName (i);
 
+        presets.refresh();
         loadSettings();
     }
 
@@ -23,8 +24,9 @@ namespace rig
     //==============================================================================
     // 앱 전역 설정 : ~/Documents/aNAMorphic-Rig/settings.json  (JSON)
     //
-    //  { "version": 1, "inputGainDb": 0.0, "outputGainDb": -3.5, "tunerPitch": 440 }
+    //  { "version": 1, "inputGainDb": 0.0, "outputGainDb": -3.5, "tunerPitch": 440, "preset": "Lead" }
     //  tunerPitch 가 숫자가 아니면 440, 범위 밖은 410 ~ 470 으로 자른다
+    //  preset = 마지막으로 열려 있던 프리셋 이름 (다음 시작 때 연다. 내장 프리셋이면 빈 글)
 
     void RigModel::loadSettings()
     {
@@ -43,6 +45,8 @@ namespace rig
 
             if (pitch.isInt() || pitch.isDouble())
                 setTunerPitchHz ((int) std::lround ((double) pitch));
+
+            startPreset = json.getProperty ("preset", {}).toString();
         }
 
         engine.setInputGainDb (inputGainDb);
@@ -56,52 +60,44 @@ namespace rig
         root->setProperty ("inputGainDb", steps::roundTo (inputGainDb, steps::dbDecimals));    // float 꼬리 없이
         root->setProperty ("outputGainDb", steps::roundTo (outputGainDb, steps::dbDecimals));
         root->setProperty ("tunerPitch", tunerPitchHz);
+        root->setProperty ("preset", presetBuiltIn ? juce::String() : presetName);
 
-        // 소수 자릿수 0 = 필요한 만큼 (패치 파일과 같다)
-        // 실패는 알리지 않는다 (볼륨 값 두 개뿐, Live 중에 노브를 놓을 때 경고가 뜨지 않게. 종료 때 다시 저장)
+        // 소수 자릿수 0 = 필요한 만큼 (프리셋 파일과 같다)
+        // 실패는 알리지 않는다 (Live 중에 노브를 놓을 때 경고가 뜨지 않게. 종료 때 다시 저장)
         paths::writeText (paths::settingsFile(), juce::JSON::toString (juce::var (root.release()), false, 0));
     }
 
     //==============================================================================
-    // 패치 저장/불러오기 : ~/Documents/aNAMorphic-Rig/patch/config<NN>  (JSON)
-    //  "blocks" : 본 줄. 블록 또는 병렬. 기본 패치는 블록 없음
-    //    블록   : "type" nam / ir / none (미지정 = 통과, "file" 은 ""), "on" = 씬별 On/Off 8개 (없거나 bool 이 아닌 값은 On),
-    //             "stomp" = Stomp 칸 8개에 묶였는지 (없거나 bool 이 아닌 값은 안 묶임)
+    // 프리셋 파일 : ~/Documents/aNAMorphic-Rig/preset/{이름}.json  (이름은 파일명에만. PresetLibrary)
+    //  "character"  : "Clean" / "Drive" / "Hi-Gain" / "Fuzzy" / "Other", "instrument" : "Electric Guitar" / "Acoustic Guitar" /
+    //                 "Electric Bass" / "Acoustic Bass" / "Other". 목록에 없는 값은 "Other"
+    //  "scene"      : 열 때의 씬 1 ~ 8 (화면에 보이는 번호 그대로). 이상한 값은 1
+    //  "sceneNames" : 씬 8개의 이름. 문자열이 아니거나 비면 "Scene n", 16자까지
+    //  "blocks"     : 본 줄. 블록 또는 병렬. 블록이 없어도 정상
+    //    블록   : "type" nam / ir / none (미지정 = 통과, "file" 은 ""), "file" = 뿌리 기준 path (구분 글자는 늘 '/', AppPaths.h),
+    //             "on" = 씬별 On/Off 8개 (없거나 bool 이 아닌 값은 On), "stomp" = Stomp 칸 8개에 묶였는지 (없거나 bool 이 아닌 값은 안 묶임),
+    //             "params" = 씬별 블록 파라미터 (NAM / IR 만). 이름은 각 종류의 specs + 공용 "outputDb". 없거나 이상한 값은 기본값, 숫자는 범위 안으로
     //    병렬   : "type" "parallel", "branches" = 위 / 아래 두 갈래. 갈래마다 "on" (씬별 갈래 On/Off, 이상하면 On),
     //             "level" (씬별 dB, 숫자가 아니면 -3, -60 ~ 0 으로 자름), "blocks" (블록만. 갈래 안 병렬은 버린다).
     //             갈래가 두 개가 아니면 병렬을 버리고, 블록이 없는 갈래가 있으면 남은 갈래 블록을 본 줄에 그대로 둔다
-    //  "scenes" : 씬 8개의 이름. 이름이 없거나 문자열이 아니거나 비면 "Scene n", 16자까지
-    //  "io"     : 장치 채널 번호(0부터). "in" 은 하나, "out" 은 스테레오 쌍 [짝수, 짝수 + 1] 또는 단일 [n].
-    //             이상한 값이면 기본값(in 0, out [0, 1]). 장치에 없는 번호여도 그대로 둔다 (소리는 엔진이 기본 채널로)
-    //  현재 씬 번호는 저장하지 않는다 (항상 씬 1 로 열린다)
+    //  씬별 값은 어디에 있든 길이 8 배열
     //
     //  {
     //    "version": 1,
-    //    "name": "config01",
-    //    "scenes": [ { "name": "Clean" }, { "name": "Scene 2" }, ... 8개 ],
-    //    "io": { "in": 0, "out": [ 0, 1 ] },
-    //    "blocks": [ { "type": "nam", "file": "/path/drive.nam", "on": [ true, false, true, true, true, true, true, true ] },
+    //    "character": "Drive",
+    //    "instrument": "Electric Guitar",
+    //    "scene": 1,
+    //    "sceneNames": [ "Clean", "Scene 2", ... 8개 ],
+    //    "blocks": [ { "type": "nam", "file": "nam/pack/drive.nam", "on": [ true, false, ... 8개 ], "stomp": [ false, ... 8개 ],
+    //                  "params": { "gainDb": [ 0, ... 8개 ], ... } },
     //                { "type": "parallel",
     //                  "branches": [ { "on": [ true, ... 8개 ], "level": [ -3.0, ... 8개 ],
-    //                                  "blocks": [ { "type": "nam", "file": "/path/clean.nam", "on": [ ... ] } ] },
+    //                                  "blocks": [ { "type": "nam", "file": "nam/clean.nam", "on": [ ... ] } ] },
     //                                { "on": [ ... ], "level": [ ... ],
-    //                                  "blocks": [ { "type": "nam", "file": "/path/lead.nam", "on": [ ... ] } ] } ] },
-    //                { "type": "ir", "file": "/path/cab.wav", "on": [ false, true, true, true, true, true, true, true ],
-    //                  "params": { "lowCutOn": [ false, ... 8개 ], "lowCutHz": [ 20, ... 8개 ], ... } } ]
-    //  블록의 "params" = 씬별 블록 파라미터 (NAM / IR 만). 이름은 각 종류의 specs + 공용 "outputDb". 없거나 이상한 값은 기본값, 숫자는 범위 안으로
+    //                                  "blocks": [ { "type": "nam", "file": "nam/lead.nam", "on": [ ... ] } ] } ] },
+    //                { "type": "ir", "file": "ir/cab.wav", "on": [ ... ], "stomp": [ ... ],
+    //                  "params": { "lowCutOn": [ false, ... 8개 ], "lowCutHz": [ 100, ... 8개 ], ... } } ]
     //  }
-
-    juce::String RigModel::sanitizePatchName (const juce::var& value, const juce::String& fallback)
-    {
-        if (! value.isString())
-            return fallback;
-
-        const auto name = value.toString().trim();
-        if (name.isEmpty())
-            return fallback;
-
-        return name.substring (0, maxPatchNameLength).trimEnd();
-    }
 
     juce::String RigModel::sanitizeSceneName (const juce::var& value, int scene)
     {
@@ -110,129 +106,61 @@ namespace rig
         return name.isNotEmpty() ? name : defaultSceneName (scene);
     }
 
-    AudioEngine::Routing RigModel::readRouting (const juce::var& io)
+    void RigModel::refreshPreset()
     {
-        AudioEngine::Routing r;
-
-        if (const auto in = io.getProperty ("in", {}); in.isInt() && (int) in >= 0)
-            r.input = (int) in;
-
-        if (const auto* out = io.getProperty ("out", {}).getArray())
-        {
-            const auto isChannel = [] (const juce::var& v) { return v.isInt() && (int) v >= 0; };
-
-            if (out->size() == 1 && isChannel ((*out)[0]))
-            {
-                r.output = (*out)[0];
-                r.stereoOutput = false;
-            }
-            else if (out->size() == 2 && isChannel ((*out)[0]) && (int) (*out)[0] % 2 == 0
-                     && isChannel ((*out)[1]) && (int) (*out)[1] == (int) (*out)[0] + 1)
-            {
-                r.output = (*out)[0];
-            }
-        }
-
-        return r;
+        presets.refresh();
+        sendChangeMessage();   // ◀ ▶ 의 이웃이 달라졌을 수 있다
     }
 
-    void RigModel::setPatchName (const juce::String& name)
+    void RigModel::loadStartPreset()
     {
-        const auto trimmedName = name.trim().substring (0, maxPatchNameLength).trimEnd();
-        if (trimmedName.isEmpty())
-            return;   // 빈 이름은 저장하지 않는다 (원래 이름 그대로)
-
-        remember();
-        touch ({ .patchName = true });
-        patchName = trimmedName;
-        saveEdit();
+        if (const auto* entry = presets.find (startPreset))
+            openPreset (entry);
+        else if (const auto first = presets.first())
+            openPreset (presets.find (*first));
+        else
+            openPreset (nullptr);
     }
 
-    void RigModel::loadPatch (int number)
+    void RigModel::loadPreset (const juce::String& name) { openPreset (presets.find (name)); }
+    void RigModel::loadBuiltInPreset()                   { openPreset (nullptr); }
+
+    void RigModel::discardEdits()
     {
-        patchNumber = juce::jlimit (1, numPatches, number);
-        chain.clear();
-        undoStack.clear();   // 되돌리기 이력은 패치마다 (패치를 바꾸면 비운다)
+        if (presetBuiltIn)
+            loadBuiltInPreset();
+        else
+            loadPreset (presetName);
+    }
+
+    std::optional<juce::String> RigModel::neighbourPreset (int delta) const
+    {
+        if (presetBuiltIn)
+            return delta > 0 ? presets.first() : std::nullopt;
+
+        return delta < 0 ? presets.previous (presetName) : presets.next (presetName);
+    }
+
+    bool RigModel::isNameOfOtherPreset (const juce::String& name) const
+    {
+        return presets.find (name) != nullptr && (presetBuiltIn || ! name.equalsIgnoreCase (presetName));
+    }
+
+    void RigModel::openPreset (const PresetLibrary::Entry* entry)
+    {
+        presetBuiltIn = entry == nullptr;
+        ++presetSerial;
+        presetName = entry != nullptr ? entry->name : juce::String (builtInPresetName);
+        modified = false;
+        undoStack.clear();   // 되돌리기 이력은 프리셋마다 (프리셋을 바꾸면 비운다)
         redoStack.clear();
         forgetEdit();
         highlightStart = 0;
-        selectedSlotId = selectedParallelId = 0;
-        selectedEndpoint = Endpoint::none;
-        currentScene = 0;
-        routing = {};
+        selectedSlotId = selectedParallelId = 0;   // 프리셋은 미선택으로 연다
 
-        const auto file = paths::patchFile (patchNumber);
-        patchName = file.getFileName();
+        applyPresetJson (entry != nullptr ? entry->json : juce::var());
 
-        for (int i = 0; i < numScenes; ++i)
-            sceneNames[(size_t) i] = defaultSceneName (i);
-
-        if (file.existsAsFile())
-        {
-            const auto json = juce::JSON::parse (file);
-
-            patchName = sanitizePatchName (json.getProperty ("name", {}), file.getFileName());
-            routing = readRouting (json.getProperty ("io", {}));
-
-            const auto* scenes = json.getProperty ("scenes", {}).getArray();
-
-            for (int i = 0; i < numScenes; ++i)
-                sceneNames[(size_t) i] = sanitizeSceneName (scenes != nullptr ? (*scenes)[i].getProperty ("name", {}) : juce::var(), i);
-
-            if (auto* blocks = json.getProperty ("blocks", {}).getArray())
-            {
-                for (const auto& b : *blocks)
-                {
-                    if (b.getProperty ("type", {}).toString() != "parallel")
-                    {
-                        chain.emplace_back (readSlot (b, nextId++));
-                        continue;
-                    }
-
-                    const auto* branches = b.getProperty ("branches", {}).getArray();
-                    if (branches == nullptr || branches->size() != 2)
-                        continue;   // 갈래가 두 개가 아니면 버린다
-
-                    auto parallel = makeParallel();
-
-                    for (size_t k = 0; k < 2; ++k)
-                    {
-                        const auto& branch = (*branches)[(int) k];
-                        const auto* on = branch.getProperty ("on", {}).getArray();
-                        const auto* level = branch.getProperty ("level", {}).getArray();
-
-                        for (int i = 0; i < numScenes; ++i)
-                        {
-                            parallel.branchOn[k][(size_t) i] = on == nullptr || ! (*on)[i].isBool() || (bool) (*on)[i];
-
-                            const auto v = level != nullptr ? (*level)[i] : juce::var();
-                            parallel.levelDb[k][(size_t) i] = (v.isDouble() || v.isInt())
-                                                                  ? juce::jlimit (mergeMinDb, mergeMaxDb, (float) v)
-                                                                  : mergeDefaultDb;
-                        }
-
-                        if (auto* slots = branch.getProperty ("blocks", {}).getArray())
-                            for (const auto& s : *slots)
-                                if (s.getProperty ("type", {}).toString() != "parallel")   // 갈래 안 병렬은 버린다
-                                    parallel.branches[k].push_back (readSlot (s, nextId++));
-                    }
-
-                    // 블록이 없는 갈래가 있으면 병렬이 아니다: 남은 갈래 블록만 본 줄에
-                    if (parallel.branches[0].empty() || parallel.branches[1].empty())
-                    {
-                        for (auto& branch : parallel.branches)
-                            for (auto& slot : branch)
-                                chain.emplace_back (std::move (slot));
-
-                        continue;
-                    }
-
-                    chain.emplace_back (std::move (parallel));
-                }
-            }
-        }
-
-        syncStompStates();   // Stomp 모드면 묶인 블록은 씬 1 값으로 시작 (로딩 전에: 새 DSP 가 isOn 을 읽는다)
+        syncStompStates();   // Stomp 모드면 묶인 블록은 여는 씬 값으로 시작 (로딩 전에: 새 DSP 가 isOn 을 읽는다)
 
         forEachSlot ([this] (Slot& slot)
         {
@@ -240,37 +168,100 @@ namespace rig
             startLoading (slot);
         });
 
-        // 패치는 미선택으로 연다 (selectedSlotId 등은 위에서 0)
-
-        // 새 패치의 Merge 는 아직 오디오 스레드가 쓰지 않으므로 바로 맞춘다
+        // 새 프리셋의 Merge 는 아직 오디오 스레드가 쓰지 않으므로 바로 맞춘다
         forEachParallel ([this] (Parallel& p) { applyMerge (p, true); });
 
-        // 뮤트 중이면 새 패치의 출력 값은 멤버에만 두고 엔진에는 계속 무음
+        // 뮤트 중이면 새 프리셋의 출력 값은 멤버에만 두고 엔진에는 계속 무음
         engine.setInputGainDb (inputGainDb);
         engine.setOutputGainDb (outputMuted ? AudioEngine::outputMinDb : outputGainDb);
 
-        // 새 패치의 블록이 모두 준비(또는 실패)될 때까지 옛 패치 소리를 유지했다가 한 번에 크로스페이드
+        // 새 프리셋의 블록이 모두 준비(또는 실패)될 때까지 옛 프리셋 소리를 유지했다가 한 번에 크로스페이드
         waitingForLoads = true;
         rebuildChain();
         sendChangeMessage();
     }
 
-    void RigModel::resetPatch()
+    void RigModel::applyPresetJson (const juce::var& json)
+    {
+        chain.clear();
+        presetCharacter = PresetLibrary::characterOf (json);
+        presetInstrument = PresetLibrary::instrumentOf (json);
+
+        const auto scene = json.getProperty ("scene", {});
+        currentScene = scene.isInt() && juce::isPositiveAndBelow ((int) scene - 1, numScenes) ? (int) scene - 1 : 0;
+
+        const auto* names = json.getProperty ("sceneNames", {}).getArray();
+
+        for (int i = 0; i < numScenes; ++i)
+            sceneNames[(size_t) i] = sanitizeSceneName (names != nullptr ? (*names)[i] : juce::var(), i);
+
+        const auto* blocks = json.getProperty ("blocks", {}).getArray();
+
+        if (blocks == nullptr)
+            return;
+
+        for (const auto& b : *blocks)
+        {
+            if (b.getProperty ("type", {}).toString() != "parallel")
+            {
+                chain.emplace_back (readSlot (b, nextId++));
+                continue;
+            }
+
+            const auto* branches = b.getProperty ("branches", {}).getArray();
+            if (branches == nullptr || branches->size() != 2)
+                continue;   // 갈래가 두 개가 아니면 버린다
+
+            auto parallel = makeParallel();
+
+            for (size_t k = 0; k < 2; ++k)
+            {
+                const auto& branch = (*branches)[(int) k];
+                const auto* on = branch.getProperty ("on", {}).getArray();
+                const auto* level = branch.getProperty ("level", {}).getArray();
+
+                for (int i = 0; i < numScenes; ++i)
+                {
+                    parallel.branchOn[k][(size_t) i] = on == nullptr || ! (*on)[i].isBool() || (bool) (*on)[i];
+
+                    const auto v = level != nullptr ? (*level)[i] : juce::var();
+                    parallel.levelDb[k][(size_t) i] = (v.isDouble() || v.isInt())
+                                                          ? juce::jlimit (mergeMinDb, mergeMaxDb, (float) v)
+                                                          : mergeDefaultDb;
+                }
+
+                if (auto* slots = branch.getProperty ("blocks", {}).getArray())
+                    for (const auto& s : *slots)
+                        if (s.getProperty ("type", {}).toString() != "parallel")   // 갈래 안 병렬은 버린다
+                            parallel.branches[k].push_back (readSlot (s, nextId++));
+            }
+
+            // 블록이 없는 갈래가 있으면 병렬이 아니다: 남은 갈래 블록만 본 줄에
+            if (parallel.branches[0].empty() || parallel.branches[1].empty())
+            {
+                for (auto& branch : parallel.branches)
+                    for (auto& slot : branch)
+                        chain.emplace_back (std::move (slot));
+
+                continue;
+            }
+
+            chain.emplace_back (std::move (parallel));
+        }
+    }
+
+    void RigModel::resetPreset()
     {
         remember();
-        touch ({ .patchName = true });
         chain.clear();
         selectedSlotId = selectedParallelId = 0;
-        selectedEndpoint = Endpoint::none;
         currentScene = 0;
-        routing = {};
-        patchName = paths::patchFile (patchNumber).getFileName();
 
         for (int i = 0; i < numScenes; ++i)
             sceneNames[(size_t) i] = defaultSceneName (i);
 
         waitingForLoads = false;
-        changed();   // 저장 + 빈 체인으로 크로스페이드 + UI 알림
+        changed();   // 빈 체인으로 크로스페이드 + UI 알림
     }
 
     void RigModel::setInputGainDb (float db)
@@ -322,7 +313,7 @@ namespace rig
         // 파일이 필요한 종류인데 파일이 없으면 미지정 블록으로 (None / 파일 지정된 NAM·IR 만 존재)
         const auto path = json.getProperty ("file", {}).toString();
         if (usesFile (slot.type) && path.isNotEmpty())
-            slot.file = juce::File (path);
+            slot.file = paths::fromRelative (path);
         else
             slot.type = BlockType::None;
 
@@ -351,7 +342,7 @@ namespace rig
     {
         auto obj = std::make_unique<juce::DynamicObject>();
         obj->setProperty ("type", toString (slot.type));
-        obj->setProperty ("file", slot.file.getFullPathName());
+        obj->setProperty ("file", usesFile (slot.type) ? paths::toRelative (slot.file) : juce::String());
 
         juce::Array<juce::var> on;
         for (const bool b : slot.on)
@@ -421,7 +412,7 @@ namespace rig
         return juce::var (obj.release());
     }
 
-    void RigModel::savePatch() const
+    juce::var RigModel::presetToJson() const
     {
         juce::Array<juce::var> blocks;
 
@@ -433,37 +424,63 @@ namespace rig
                 blocks.add (writeParallel (std::get<Parallel> (item)));
         }
 
-        juce::Array<juce::var> scenes;
+        juce::Array<juce::var> names;
 
         for (const auto& name : sceneNames)
-        {
-            auto obj = std::make_unique<juce::DynamicObject>();
-            obj->setProperty ("name", name);
-            scenes.add (juce::var (obj.release()));
-        }
-
-        auto io = std::make_unique<juce::DynamicObject>();
-        io->setProperty ("in", routing.input);
-
-        juce::Array<juce::var> out { routing.output };
-        if (routing.stereoOutput)
-            out.add (routing.output + 1);
-
-        io->setProperty ("out", out);
+            names.add (name);
 
         auto root = std::make_unique<juce::DynamicObject>();
         root->setProperty ("version", 1);
-        root->setProperty ("name", patchName);
-        root->setProperty ("scenes", scenes);
-        root->setProperty ("io", juce::var (io.release()));
+        root->setProperty ("character", presetCharacter);
+        root->setProperty ("instrument", presetInstrument);
+        root->setProperty ("scene", currentScene + 1);
+        root->setProperty ("sceneNames", names);
         root->setProperty ("blocks", blocks);
+        return juce::var (root.release());
+    }
 
-        // 소수 자릿수 0 = 필요한 만큼 (기본 15 자리면 -23.3 이 -23.300000000000001 로 써진다)
-        const auto file = paths::patchFile (patchNumber);
-        const bool ok = paths::writeText (file, juce::JSON::toString (juce::var (root.release()), false, 0));
+    bool RigModel::savePreset (const juce::String& name, const juce::String& character, const juce::String& instrument)
+    {
+        const auto oldCharacter = presetCharacter, oldInstrument = presetInstrument;
+        presetCharacter = PresetLibrary::characters().contains (character) ? character : PresetLibrary::characterOf ({});
+        presetInstrument = PresetLibrary::instruments().contains (instrument) ? instrument : PresetLibrary::instrumentOf ({});
 
-        if (onPatchSaved)
-            onPatchSaved (ok, file);
+        if (! presets.save (name, presetToJson()))
+        {
+            presetCharacter = oldCharacter;
+            presetInstrument = oldInstrument;
+            return false;
+        }
+
+        presetBuiltIn = false;
+        presetName = presets.find (name)->name;   // 있던 프리셋이면 있던 이름 그대로 (대소문자)
+        modified = false;
+        undoStack.clear();   // Save 하면 이력을 비운다
+        redoStack.clear();
+        forgetEdit();
+        highlightStart = 0;
+        sendChangeMessage();
+        return true;
+    }
+
+    bool RigModel::deletePreset (const juce::String& name)
+    {
+        // 갈 곳은 지우기 전의 목록에서 정한다
+        const bool isOpen = ! presetBuiltIn && name.equalsIgnoreCase (presetName);
+        auto target = presets.next (name);
+
+        if (! target.has_value())
+            target = presets.previous (name);
+
+        if (! presets.remove (name))
+            return false;
+
+        if (isOpen)
+            openPreset (target.has_value() ? presets.find (*target) : nullptr);
+        else
+            sendChangeMessage();   // ◀ ▶ 의 이웃이 달라졌을 수 있다
+
+        return true;
     }
 
     void RigModel::setParam (juce::uint64 slotId, int index, float value, bool save)
@@ -486,74 +503,6 @@ namespace rig
             saveEdit();
             sendChangeMessage();
         }
-    }
-
-
-    void RigModel::setInputChannel (int channel)
-    {
-        if (channel < 0)
-            return;
-
-        remember();
-        touch ({ .endpoint = Endpoint::input });
-        routing.input = channel;
-        changed();   // 저장 + 엔진이 옛/새 채널을 크로스페이드 + UI 알림
-    }
-
-    void RigModel::setOutputChannel (int firstChannel, bool stereo)
-    {
-        if (firstChannel < 0)
-            return;
-
-        remember();
-        touch ({ .endpoint = Endpoint::output });
-        routing.output = firstChannel;
-        routing.stereoOutput = stereo;
-        changed();
-    }
-
-    void RigModel::setLiveRouting (std::optional<AudioEngine::Routing> newRouting)
-    {
-        if (newRouting == liveRouting)
-            return;
-
-        liveRouting = newRouting;
-        rebuildChain();   // 엔진이 옛/새 채널을 크로스페이드. 저장·Undo 없음
-        sendChangeMessage();
-    }
-
-    bool RigModel::isChannelMissing (Endpoint endpoint, const juce::AudioIODevice* device) const
-    {
-        const int numInputs  = device != nullptr ? device->getActiveInputChannels().countNumberOfSetBits() : 0;
-        const int numOutputs = device != nullptr ? device->getActiveOutputChannels().countNumberOfSetBits() : 0;
-
-        if (endpoint == Endpoint::input)
-            return routing.input >= numInputs;
-
-        if (endpoint == Endpoint::output)
-            return routing.output + (routing.stereoOutput ? 2 : 1) > numOutputs;
-
-        return false;
-    }
-
-    juce::BigInteger RigModel::getUsedInputChannels (Endpoint except) const
-    {
-        juce::BigInteger used;
-
-        if (except != Endpoint::input)
-            used.setBit (routing.input);
-
-        return used;
-    }
-
-    juce::BigInteger RigModel::getUsedOutputChannels (Endpoint except) const
-    {
-        juce::BigInteger used;
-
-        if (except != Endpoint::output)
-            used.setRange (routing.output, routing.stereoOutput ? 2 : 1, true);
-
-        return used;
     }
 
 
@@ -721,9 +670,7 @@ namespace rig
     {
         Snapshot s;
         s.chain = chain;
-        s.routing = routing;
         s.sceneNames = sceneNames;
-        s.patchName = patchName;
         s.selection = currentSelection();
         s.scene = scene;
         return s;
@@ -765,7 +712,7 @@ namespace rig
             forgetEdit();
         }
 
-        savePatch();
+        modified = true;   // 디스크에는 Save 로만 쓴다
     }
 
     void RigModel::undo() { step (undoStack, redoStack); }
@@ -790,13 +737,10 @@ namespace rig
         forgetEdit();
 
         chain = std::move (target.chain);
-        routing = target.routing;
         sceneNames = target.sceneNames;
-        patchName = target.patchName;
         currentScene = target.scene;
         selectedSlotId = findSlot (target.selection.slot) != nullptr ? target.selection.slot : 0;
         selectedParallelId = findParallel (target.selection.parallel) != nullptr ? target.selection.parallel : 0;
-        selectedEndpoint = target.selection.endpoint;
         highlight = std::move (target.touched);
         highlightStart = juce::jmax ((juce::uint32) 1, juce::Time::getMillisecondCounter());
 
@@ -808,7 +752,7 @@ namespace rig
         });
 
         applyCurrentScene();
-        changed();   // 저장 + 바뀐 구간 크로스페이드 + UI 알림
+        changed();   // 바뀐 구간 크로스페이드 + UI 알림
     }
 
     //==============================================================================
@@ -816,7 +760,6 @@ namespace rig
     {
         selectedSlotId = findSlot (id) != nullptr ? id : 0;
         selectedParallelId = 0;
-        selectedEndpoint = Endpoint::none;
     }
 
     void RigModel::selectSlot (juce::uint64 id)
@@ -829,14 +772,6 @@ namespace rig
     {
         selectedParallelId = findParallel (id) != nullptr ? id : 0;
         selectedSlotId = 0;
-        selectedEndpoint = Endpoint::none;
-        sendChangeMessage();
-    }
-
-    void RigModel::selectEndpoint (Endpoint endpoint)
-    {
-        selectedEndpoint = endpoint;
-        selectedSlotId = selectedParallelId = 0;
         sendChangeMessage();
     }
 
@@ -1713,7 +1648,6 @@ namespace rig
         slot.loading = true;
         waitingForLoads = true;
 
-
         const auto slotId = slot.id;
         const auto generation = slot.loadGeneration;
         const auto type = slot.type;
@@ -1803,7 +1737,7 @@ namespace rig
             program.push_back (std::move (node));
         }
 
-        engine.setProgram (std::move (program), liveRouting.value_or (routing));
+        engine.setProgram (std::move (program));
     }
 
     void RigModel::changed()

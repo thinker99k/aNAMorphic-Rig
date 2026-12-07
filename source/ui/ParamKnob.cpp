@@ -12,7 +12,7 @@ namespace rig
         constexpr float textSize = 13.0f;      // 이름(굵게) / 팝업 값 글자 (상태바 IN / OUT 과 같은 크기)
         constexpr int lineHeight = 16;         // 이름 한 줄 (상태바 이름 줄과 같다)
         constexpr int knobDrop = 6;            // 호의 아래쪽이 열려 있어(약 8 px) 이름과 멀어 보이므로 노브만 이만큼 내린다 (이름 자리는 그대로)
-        constexpr int popupHeight = 20, popupPadding = 6, popupGap = 2;   // 팝업 높이, 글자 양옆 여백, 노브 위 간격
+        constexpr int popupHeight = 20, popupGap = 2;   // 팝업 높이, 노브 위 간격
     }
 
     ParamKnob::ParamKnob (const juce::String& name, double minValue, double maxValue, double defaultValue, ValueType valueType) : type (valueType)
@@ -53,8 +53,12 @@ namespace rig
         };
         slider.onEditEnd = [this] { if (onDragEnded) onDragEnded(); };   // 끌었거나 더블클릭했을 때만 (누르고 떼기는 조작 아님)
         slider.addMouseListener (this, false);   // 노브에 올리기 / 내리기 / 누르기 / 떼기 -> 팝업
+        popup.addMouseListener (this, false);    // 팝업에 올리기 / 내리기 -> 팝업 유지
+        popup.setFontSize (textSize);
+        popup.onCommit = [this] (const juce::String& typed) { commitTyped (typed); };
+        popup.onEditingChanged = [this] { updatePopup(); };
 
-        const juce::Font nameFont { juce::FontOptions (textSize, juce::Font::bold) }, valueFont { juce::FontOptions (textSize) };
+        const juce::Font nameFont { juce::FontOptions (textSize, juce::Font::bold) };
         nameLabel.setText (name, juce::dontSendNotification);
         nameLabel.setFont (nameFont);
         nameLabel.setJustificationType (juce::Justification::centred);
@@ -79,9 +83,7 @@ namespace rig
 
         nameWidth = widthOf (nameFont, name);
 
-        for (const auto& v : values)
-            popupWidth = juce::jmax (popupWidth, widthOf (valueFont, v));
-        popupWidth += popupPadding * 2;
+        popupWidth = popup.widthFor (values);
 
         addAndMakeVisible (slider);
         updatePopup();
@@ -126,12 +128,16 @@ namespace rig
 
     void ParamKnob::updatePopup()
     {
-        // 노브 위에 마우스가 있거나 끄는 중일 때만. 띄울 곳 = 창 맨 위 컴포넌트 (처음 보일 때 붙인다)
+        // 노브 위에 마우스가 있거나 끄는 중, 뗀 뒤 popupHoldMs 동안, 팝업 위에 마우스가 있거나 팝업에서 고치는 중.
+        // 띄울 곳 = 창 맨 위 컴포넌트 (처음 보일 때 붙인다)
         auto* top = getTopLevelComponent();
-        const bool show = isEnabled() && isShowing() && top != this && (slider.isMouseOver() || slider.isMouseButtonDown());
+        const bool show = isEnabled() && isShowing() && top != this
+                          && (slider.isMouseOver() || slider.isMouseButtonDown() || isTimerRunning()
+                              || popup.isMouseOver (true) || popup.isEditing());
 
         if (! show)
         {
+            popup.cancelEdit();
             popup.setVisible (false);
             return;
         }
@@ -143,23 +149,42 @@ namespace rig
         const auto knob = top->getLocalArea (&slider, slider.getLocalBounds());
         popup.setBounds (knob.getCentreX() - popupWidth / 2, knob.getY() - popupGap - popupHeight, popupWidth, popupHeight);
 
-        popup.text = toText (slider.getValue());
-        popup.repaint();
+        popup.setText (toText (slider.getValue()));
         popup.setVisible (true);
         popup.toFront (false);
     }
 
-    void ParamKnob::ValuePopup::paint (juce::Graphics& g)
+    // 노브에서 마우스를 뗐다: 팝업을 popupHoldMs 동안 남긴다 (그동안 눌러서 고칠 수 있게)
+    void ParamKnob::mouseUp (const juce::MouseEvent& e)
     {
-        const auto bounds = getLocalBounds().toFloat().reduced (0.5f);
-        g.setColour (juce::Colour (0xff1e1e1e));
-        g.fillRect (bounds);
-        g.setColour (juce::Colours::grey.withAlpha (0.6f));   // 패치 맵 어두운 바탕 위에서도 경계가 보이게
-        strokeRect (g, bounds, 1.0f);
+        if (e.eventComponent == &slider)
+            startTimer (popupHoldMs);
 
-        g.setColour (juce::Colours::white);
-        g.setFont (juce::FontOptions (textSize));
-        g.drawText (text, getLocalBounds(), juce::Justification::centred, false);
+        updatePopup();
+    }
+
+    void ParamKnob::timerCallback()
+    {
+        stopTimer();
+        updatePopup();
+    }
+
+    // 팝업에서 Enter: 손으로 친 값. 값을 바꾸려는 조작 한 번 (끌기와 같다: 값 알림 + 끝 알림 = 저장·Undo 한 칸)
+    void ParamKnob::commitTyped (const juce::String& typed)
+    {
+        if (const auto value = parseValueText (typed))
+        {
+            slider.setValue (*value, juce::dontSendNotification);   // 범위 안으로, 단위에 맞춰
+
+            if (onValueChanged)
+                onValueChanged (slider.getValue());
+
+            if (onDragEnded)
+                onDragEnded();
+        }
+
+        startTimer (popupHoldMs);   // 고친 값을 잠깐 더 보여 준다
+        updatePopup();
     }
 
     void ParamKnob::resized()

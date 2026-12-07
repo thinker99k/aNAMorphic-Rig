@@ -14,7 +14,7 @@ namespace rig
     //==============================================================================
 
     GainKnob::GainKnob (const juce::String& name, float min, float max, bool minShowsInf)
-        : minDb (min), minIsInf (minShowsInf)
+        : minDb (min), maxDb (max), minIsInf (minShowsInf)
     {
         slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
         slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
@@ -23,7 +23,7 @@ namespace rig
             // 출력: 진폭 기준 오디오 테이퍼. gain(p) = Gmax * p^k, k = log2(Gmax) 이라 p = 0.5(12시) 에서 정확히 0 dB.
             //  dB(p) = max + 20k*log10(p).  p=0 -> -inf (min 이하로 붙임), p=1 -> max.
             //  체감 크기 ~ gain^0.6 이므로 돌린 만큼 거의 일정하게 커진다 (min 근처에서 튀지 않음)
-            const double k = (double) max / (20.0 * std::log10 (2.0));   // +12 dB 면 약 1.99 (위치 절반마다 -12 dB)
+            const double k = (double) max / (20.0 * std::log10 (2.0));   // +18 dB 면 약 2.99 (위치 절반마다 -18 dB)
             juce::NormalisableRange<double> range (
                 min, max,
                 [k] (double start, double end, double p)            // 0..1 -> dB
@@ -87,6 +87,25 @@ namespace rig
     void GainKnob::setValueDb (float db)
     {
         slider.setValue (db, juce::dontSendNotification);
+    }
+
+    juce::StringArray GainKnob::getLongestValueTexts() const
+    {
+        return { toText (minDb), toText (minDb + 0.1), toText (maxDb) };   // "-inf dB" / "-59.9 dB" / "+18.0 dB"
+    }
+
+    void GainKnob::setValueFromText (const juce::String& typed)
+    {
+        if (const auto db = parseValueText (typed, minIsInf ? std::optional<double> (minDb) : std::nullopt))
+        {
+            slider.setValue (*db, juce::dontSendNotification);   // 범위 안으로, 0.1 dB 단위
+
+            if (onValueChanged)
+                onValueChanged ((float) slider.getValue());
+
+            if (onDragEnded)
+                onDragEnded();
+        }
     }
 
     void GainKnob::setNameVisible (bool shouldBeVisible)

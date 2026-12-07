@@ -28,13 +28,16 @@ namespace rig
         setResizable (false, false);
         setTitleBarButtonsRequired (juce::DocumentWindow::closeButton, false);   // X 만
         centreAroundComponent (parent, getWidth(), getHeight());
-        setVisible (true);
-        toFront (true);   // 바로 ESC 를 받도록 포커스도
+
+        // 모달: 닫기 전에는 메인 창을 조작할 수 없다. 버튼 설정(위)이 창(peer)을 다시 만들므로 반드시 그 뒤에 (ModalWindow::show 와 같은 순서).
+        // 창은 주인이 들고 있으므로 닫혀도 스스로 지우지 않는다. 포커스도 가져와 바로 ESC 를 받는다
+        enterModalState (true, nullptr, false);
     }
 
     void TunerWindow::close()
     {
         dialog.close();
+        exitModalState (0);
         setVisible (false);
     }
 
