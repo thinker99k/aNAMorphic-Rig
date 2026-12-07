@@ -16,7 +16,7 @@
 3. run build script
    - normal build
      - Windows : `powershell -ExecutionPolicy Bypass .\build.ps1`
-     - macOS : `./build.zsh`
+     - macOS : `./build.zsh` (Xcode 필요. x86_64 용 / arm64 용 앱이 하나씩 나오고, AUv3 플러그인은 각 앱 안에 들어 있다)
      - Linux : `./build.bash`
    - clean build (use if normal build fail) : `build/` 안을 비우고 처음부터 다시 빌드
      - Windows : `powershell -ExecutionPolicy Bypass .\build2.ps1`
@@ -28,7 +28,7 @@
 | OS | path (from project root) |
 |---|---|
 | Windows | `build\aNAMorphic-Rig_artefacts\Release\aNAMorphic-Rig.exe` |
-| macOS | `build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig.app` |
+| macOS | `build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_amd64.app`, `aNAMorphic-Rig_arm64.app` (AUv3 는 각 앱의 `Contents/PlugIns/aNAMorphic-Rig.appex`) |
 | Linux | `build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig` |
 
 실행 인자 `--spectrum` 을 주면 패치맵 오른쪽 위에 **Spectrum** 버튼이 생깁니다 (출력 주파수 분석 창, 개발·테스트용).
@@ -84,7 +84,8 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   ├── model/
 │   │   └── RigModel.*                  체인(직렬/병렬 트리) 편집 상태(작업본은 메모리에만), 프리셋 열기·Save, 씬, 백그라운드 로딩
 │   ├── processor/
-│   │   └── RigProcessor.*              엔진·모델의 주인 (juce::AudioProcessor). 처리 핵심 호출, CPU 부하 측정, 엔진 정리 타이머
+│   │   ├── RigProcessor.*              엔진·모델의 주인 (juce::AudioProcessor). 처리 핵심 호출, CPU 부하 측정, 엔진 정리 타이머
+│   │   └── PluginEntry.cpp             플러그인 래퍼(AUv3)가 프로세서를 만드는 진입점
 │   ├── tuner/                          튜너 (모달 창)
 │   │   ├── PitchDetector.*             YIN 피치 검출, 주파수 → 음 이름·cents
 │   │   ├── TunerDialog.*               튜너 창 (게이지 + 기준음 값 상자), 20 Hz 로 엔진 입력 분석
