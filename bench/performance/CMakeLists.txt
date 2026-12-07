@@ -1,7 +1,7 @@
 # engine-bench : 오디오 엔진 AVX2/FMA 벤치마크. 앱(루트 CMakeLists.txt)과 완전히 분리된 독립 프로젝트
 #
 # 루트 CMakeLists.txt 는 이 폴더를 모른다. 앱 빌드에 벤치가 딸려오지 않는다.
-# 보통은 bench/performance/build.bash 로 세 변형을 한 번에 빌드한다. 직접 하려면:
+# 보통은 bench/performance/build.bash 로 두 변형 (플래그 없는 것 / 있는 것) 을 한 번에 빌드한다. 직접 하려면:
 #   cmake -S bench/performance -B ~/Documents/avx2-fma-report/bench/build/<변형> -G Ninja \
 #         -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DAR_X86_SIMD=<변형>
 #
@@ -49,14 +49,13 @@ endif()
 # ---------------------------------------------------------------------------
 # 빌드 변형 (독립변수)
 #   base    : 컴파일러 기본 (x86-64 = SSE2)
-#   avx2    : -mavx2
-#   avx2fma : -mavx2 -mfma
+#   avx2fma : -mavx2 -mfma (루트 CMakeLists.txt 의 기본과 같다)
 # ---------------------------------------------------------------------------
-set(AR_X86_SIMD "base" CACHE STRING "base / avx2 / avx2fma")
-set_property(CACHE AR_X86_SIMD PROPERTY STRINGS base avx2 avx2fma)
+set(AR_X86_SIMD "base" CACHE STRING "base / avx2fma")
+set_property(CACHE AR_X86_SIMD PROPERTY STRINGS base avx2fma)
 
-if(NOT AR_X86_SIMD MATCHES "^(base|avx2|avx2fma)$")
-    message(FATAL_ERROR "AR_X86_SIMD 는 base / avx2 / avx2fma 중 하나: ${AR_X86_SIMD}")
+if(NOT AR_X86_SIMD MATCHES "^(base|avx2fma)$")
+    message(FATAL_ERROR "AR_X86_SIMD 는 base / avx2fma 중 하나: ${AR_X86_SIMD}")
 endif()
 
 if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
@@ -64,9 +63,7 @@ if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
 endif()
 
 set(_simd_flags "")
-if(AR_X86_SIMD STREQUAL "avx2")
-    set(_simd_flags -mavx2)
-elseif(AR_X86_SIMD STREQUAL "avx2fma")
+if(AR_X86_SIMD STREQUAL "avx2fma")
     set(_simd_flags -mavx2 -mfma)
 endif()
 

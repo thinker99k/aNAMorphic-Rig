@@ -28,7 +28,7 @@ dnf="$(systemctl is-active dnf-makecache.timer 2>/dev/null)"
 check "$([ "$dnf" != active ] && echo 1 || echo 0)" "dnf-makecache.timer: $dnf"
 pk="$(systemctl is-active packagekit.service 2>/dev/null)"
 check "$([ "$pk" != active ] && echo 1 || echo 0)" "packagekit: $pk"
-for v in base avx2 avx2fma; do
+for v in base avx2fma; do
     b="$HOME_DIR/build/$v/engine-bench_artefacts/Release/engine-bench"
     check "$([ -x "$b" ] && echo 1 || echo 0)" "bench $v"
 done

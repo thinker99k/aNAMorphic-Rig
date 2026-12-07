@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# engine-bench 를 빌드(base / avx2 / avx2fma) x 시나리오 x 버퍼 x 라운드로 돌리고 결과를 raw/<날짜-시각>/ 에 모은다.
+# engine-bench 를 빌드(base / avx2fma) x 시나리오 x 버퍼 x 라운드로 돌리고 결과를 raw/<날짜-시각>/ 에 모은다.
 # TTY 에서 돌리므로 화면 출력은 ASCII 만. 표준 라이브러리만 쓴다.
 #
 # 순서: 라운드마다 (시나리오, 버퍼) 순서를 섞고, 그 안에서 세 빌드의 순서도 섞어 바로 이어서 돈다
@@ -15,7 +15,7 @@ import subprocess
 import sys
 import time
 
-VARIANTS = ["base", "avx2", "avx2fma"]
+VARIANTS = ["base", "avx2fma"]
 BUFFERS = [64, 128, 256, 512]
 
 BENCH_CORE = 2              # 측정 코어 (P-core)

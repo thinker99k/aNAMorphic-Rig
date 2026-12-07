@@ -41,6 +41,25 @@ if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 # ---------------------------------------------------------------------------
+# x86-64: AVX2 + FMA 로 컴파일 (기본 켜짐). NAM 의 행렬 연산(Eigen)이 컴파일 때 켜진 명령어로 SIMD 를 고른다.
+#   JUCE 모듈까지 포함해 이 프로젝트의 모든 소스에 같은 플래그 (아래 add_subdirectory 보다 앞이어야 한다).
+#   AVX2 / FMA 가 없는 CPU (Haswell / Zen 이전) 에서는 실행되지 않는다: 그런 CPU 용은 -DAR_X86_AVX2_FMA=OFF
+#   측정은 bench/performance (플래그 없는 것 / 있는 것 두 바이너리)
+# ---------------------------------------------------------------------------
+option(AR_X86_AVX2_FMA "x86-64 에서 AVX2 + FMA 로 컴파일" ON)
+
+if(AR_X86_AVX2_FMA AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+    if(MSVC)   # clang-cl. /arch:AVX2 는 FMA 도 켠다
+        add_compile_options(/arch:AVX2)
+    else()
+        add_compile_options(-mavx2 -mfma)
+    endif()
+    message(STATUS "SIMD : AVX2 + FMA")
+else()
+    message(STATUS "SIMD : 컴파일러 기본")
+endif()
+
+# ---------------------------------------------------------------------------
 # 라이브러리 경로 (OS별 JUCE 폴더 자동 선택)
 # ---------------------------------------------------------------------------
 set(AR_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")

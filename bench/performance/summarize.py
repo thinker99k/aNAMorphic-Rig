@@ -10,7 +10,7 @@ import os
 import statistics
 import sys
 
-VARIANTS = ["base", "avx2", "avx2fma"]
+VARIANTS = ["base", "avx2fma"]
 
 
 def percentile(raw, r, p):
