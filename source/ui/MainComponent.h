@@ -1,7 +1,6 @@
 #pragma once
 
-#include "engine/AudioEngine.h"
-#include "model/RigModel.h"
+#include "processor/RigProcessor.h"
 #include "ui/edit/EditView.h"
 #include "ui/live/LiveView.h"
 #include "ui/SpectrumWindow.h"   // [SPECTRUM]
@@ -38,7 +37,7 @@ namespace rig
                                 private juce::ChangeListener
     {
     public:
-        MainComponent (juce::AudioDeviceManager& deviceManager, AudioEngine& engine, RigModel& model);
+        MainComponent (juce::AudioDeviceManager& deviceManager, RigProcessor& processor);
         ~MainComponent() override;
 
         // 창 크기 (고정)
@@ -75,6 +74,7 @@ namespace rig
         void libraryImported (const LibraryImportResult&);   // 드롭 가져오기가 끝난 뒤 (메시지 스레드)
 
         juce::AudioDeviceManager& deviceManager;
+        RigProcessor& processor;
         AudioEngine& engine;
         RigModel& model;
 

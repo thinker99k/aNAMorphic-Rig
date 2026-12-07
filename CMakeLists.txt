@@ -155,6 +155,7 @@ target_sources(aNAMorphic-Rig PRIVATE
         source/engine/param/nam/EqStage.cpp
         source/engine/param/ir/CutStage.cpp
         source/model/RigModel.cpp
+        source/processor/RigProcessor.cpp
         source/library/NamMetadata.cpp
         source/library/LibraryImport.cpp
         source/library/PresetLibrary.cpp

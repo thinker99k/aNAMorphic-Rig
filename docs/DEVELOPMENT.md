@@ -62,7 +62,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   ├── setup.*                             빌드 도구/의존 패키지 설치
 │   └── dropbox-ignore.*                    빌드 폴더를 Dropbox 동기화에서 제외
 ├── source/                             <- 모든 소스
-│   ├── Main.cpp                        앱 시작, 메인 창, 오디오 장치 초기화
+│   ├── Main.cpp                        앱 시작, 메인 창, 오디오 장치 초기화, 장치 콜백 → 프로세서 (DeviceBridge)
 │   ├── AppPaths.*                      사용자 데이터(~/Documents/aNAMorphic-Rig) 경로 모음
 │   ├── Defaults.*                      처음 실행 시 기본 폴더/설정 파일 생성, 깨진 설정 파일 복구
 │   ├── ValueSteps.h                    값 단위 (dB 소수 1자리, Hz 정수, Q 소수 2자리): 노브 조작과 저장
@@ -72,7 +72,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   │   ├── NamBlock.*                  .nam 캡처 (NAM Core) + 뒤에 EQ
 │   │   ├── IrBlock.*                   .wav IR (juce::dsp::Convolution) + 뒤에 L. Cut / H. Cut
 │   │   ├── Merge.h                     병렬 두 갈래 합류 (갈래별 게인)
-│   │   ├── AudioEngine.*               오디오 콜백 + 직렬/병렬 체인 처리, 크로스페이드, 입출력 볼륨, 튜너 모드(출력 무음 + 입력 기록)
+│   │   ├── AudioEngine.*               처리 핵심 (prepare / process / release): 직렬/병렬 체인 처리, 크로스페이드, 입출력 볼륨, 튜너 모드(출력 무음 + 입력 기록)
 │   │   └── param/                      블록 파라미터
 │   │       ├── common/                 BlockParams (파라미터 정의 + 지금 씬 값), ParamStage (블록 뒤 처리 틀), Biquad
 │   │       ├── nam/                    NamParams (B / M / T, Freq, Middle Q), EqStage (3밴드 peak EQ)
@@ -83,6 +83,8 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   │   └── LibraryImport.*             외부 NAM / WAV 파일을 라이브러리로 복사(같은 이름은 덮어쓰기), 성공 / 실패 집계
 │   ├── model/
 │   │   └── RigModel.*                  체인(직렬/병렬 트리) 편집 상태(작업본은 메모리에만), 프리셋 열기·Save, 씬, 백그라운드 로딩
+│   ├── processor/
+│   │   └── RigProcessor.*              엔진·모델의 주인 (juce::AudioProcessor). 처리 핵심 호출, CPU 부하 측정, 엔진 정리 타이머
 │   ├── tuner/                          튜너 (모달 창)
 │   │   ├── PitchDetector.*             YIN 피치 검출, 주파수 → 음 이름·cents
 │   │   ├── TunerDialog.*               튜너 창 (게이지 + 기준음 값 상자), 20 Hz 로 엔진 입력 분석

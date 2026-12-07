@@ -1,7 +1,6 @@
 #include "AppPaths.h"
 #include "Defaults.h"
-#include "engine/AudioEngine.h"
-#include "model/RigModel.h"
+#include "processor/RigProcessor.h"
 #include "ui/MainComponent.h"
 #include "ui/Widgets.h"
 
@@ -9,6 +8,37 @@
 
 namespace rig
 {
+    // Standalone 의 입출력 어댑터: 오디오 장치 콜백을 프로세서의 처리 핵심으로 넘긴다 (장치 채널 그대로).
+    // 플러그인에서는 호스트가 부르는 processBlock 이 이 자리를 대신한다
+    class DeviceBridge final : public juce::AudioIODeviceCallback
+    {
+    public:
+        explicit DeviceBridge (RigProcessor& p) : processor (p) {}
+
+        void audioDeviceAboutToStart (juce::AudioIODevice* device) override
+        {
+            processor.prepare (device->getCurrentSampleRate(), device->getCurrentBufferSizeSamples());
+        }
+
+        void audioDeviceStopped() override
+        {
+            processor.release();
+        }
+
+        void audioDeviceIOCallbackWithContext (const float* const* inputChannelData,
+                                               int numInputChannels,
+                                               float* const* outputChannelData,
+                                               int numOutputChannels,
+                                               int numSamples,
+                                               const juce::AudioIODeviceCallbackContext&) override
+        {
+            processor.process (inputChannelData, numInputChannels, outputChannelData, numOutputChannels, numSamples);
+        }
+
+    private:
+        RigProcessor& processor;
+    };
+
     class MainWindow final : public LeftClickOnly<juce::DocumentWindow>   // 제목 표시줄 끌기도 왼쪽 클릭만 (마우스 규칙, Widgets.h)
     {
     public:
@@ -39,12 +69,12 @@ namespace rig
                 saveDeviceState();
             }
 
-            deviceManager.addAudioCallback (&engine);
-            model.loadStartPreset();
+            deviceManager.addAudioCallback (&deviceBridge);
+            processor.getModel().loadStartPreset();
 
             // 제목 표시줄은 JUCE 가 직접 그린다 (세 OS 모두 같은 모양, 닫기 버튼만)
             setUsingNativeTitleBar (false);
-            setContentOwned (new MainComponent (deviceManager, engine, model), true);
+            setContentOwned (new MainComponent (deviceManager, processor), true);
             // 창 크기 고정 (1024 x 768). 크기 조절은 추후 추가 예정
             setResizable (false, false);
             centreWithSize (getWidth(), getHeight());
@@ -55,7 +85,7 @@ namespace rig
         {
             // 순서 중요: UI 제거 -> 오디오 콜백 해제 -> 장치 닫기
             clearContentComponent();
-            deviceManager.removeAudioCallback (&engine);
+            deviceManager.removeAudioCallback (&deviceBridge);
             saveDeviceState();   // 장치를 닫기 전에 저장
             deviceManager.closeAudioDevice();
         }
@@ -84,8 +114,8 @@ namespace rig
         }
 
         juce::AudioDeviceManager deviceManager;
-        AudioEngine engine;
-        RigModel model { engine };
+        RigProcessor processor;
+        DeviceBridge deviceBridge { processor };
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainWindow)
     };

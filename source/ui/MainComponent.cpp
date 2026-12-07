@@ -8,13 +8,14 @@
 
 namespace rig
 {
-    MainComponent::MainComponent (juce::AudioDeviceManager& dm, AudioEngine& e, RigModel& m)
+    MainComponent::MainComponent (juce::AudioDeviceManager& dm, RigProcessor& p)
         : deviceManager (dm),
-          engine (e),
-          model (m),
-          topBar (m),
-          editView (m, dm),
-          liveView (m, e)
+          processor (p),
+          engine (p.getEngine()),
+          model (p.getModel()),
+          topBar (model),
+          editView (model, dm),
+          liveView (model, engine)
     {
         topBar.onUndo = [this] { model.undo(); };
         topBar.onRedo = [this] { model.redo(); };
@@ -235,8 +236,7 @@ namespace rig
 
     void MainComponent::timerCallback()
     {
-        statusBar.update (engine.takeInputPeak(), deviceManager.getCpuUsage(), engine.takeOutputPeak());
-        engine.collectGarbage();
+        statusBar.update (engine.takeInputPeak(), processor.getCpuLoad(), engine.takeOutputPeak());
     }
 
     void MainComponent::paint (juce::Graphics& g)
