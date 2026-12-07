@@ -8,11 +8,10 @@
 
 namespace rig
 {
-    // 화면 상단: 패치 맵 (직렬/병렬 체인).
+    // 화면 상단: 패치맵 (직렬/병렬 체인).
     //   [IN] --- [블록1] ---+--- [블록2] ---[⚙]--- [OUT]      갈라지는 곳 = 선만, [⚙] = 합류 버튼 (누르면 선택, 끌면 합류 지점 이동)
     //                       └--- [블록3] ----┘
-    // IN / OUT 에는 패치가 쓰는 장치 채널 번호를 표시한다. 누르면 선택되어 파라미터 바에서 채널을 고른다.
-    // 지금 장치에 없는 채널이면 블록의 로딩 실패와 같은 빨간 빗금.
+    // IN / OUT 은 표시만 (고를 수 없다): Settings 에서 골라 지금 열려 있는 장치 채널 번호. 열린 채널이 없으면 블록의 로딩 실패와 같은 빨간 빗금.
     // 블록 추가·교체·이동은 끌어 놓기로 (선택기 항목 → 패치맵, 패치맵 블록 → 다른 자리). 놓을 자리 규칙은 Strip 참고.
     // 커서 밑 놓을 자리는 결과 미리보기 (드래그앤드롭 연산): 들어갈 자리 = 블록을 반투명하게, 비는 자리 = 블록 없이 테두리 흔적만. 다른 블록은 당기지 않는다.
     // 블록 수 제한 없음. 넘치면 가로 스크롤.
@@ -54,24 +53,24 @@ namespace rig
         void timerCallback() override;   // 흘러가는 파일명 다시 그리기 (흘러갈 블록이 있을 때만 돈다)
         void rebuild();
 
-        // 흘러가는 위치를 처음으로 되돌리는 기준: 선택 블록, 그 파일, 패치, 씬
+        // 흘러가는 위치를 처음으로 되돌리는 기준: 선택 블록, 그 파일, 프리셋, 씬
         struct MarqueeKey
         {
             juce::uint64 slotId = 0;
             juce::File file;
-            int patch = 0, scene = 0;
+            int preset = 0, scene = 0;
 
             bool operator== (const MarqueeKey& o) const
             {
-                return slotId == o.slotId && file == o.file && patch == o.patch && scene == o.scene;
+                return slotId == o.slotId && file == o.file && preset == o.preset && scene == o.scene;
             }
         };
 
         RigModel& model;
-        juce::AudioDeviceManager& deviceManager;   // 장치가 바뀌면 IN / OUT 빗금(없는 채널)을 다시 따진다
+        juce::AudioDeviceManager& deviceManager;   // IN / OUT 에 보일 열린 채널 번호 (장치가 바뀌면 다시 읽는다)
         juce::Viewport viewport;
-        // 왼쪽 위 고정 문구 (스크롤 안 됨, 클릭 통과). 선택된 블록 / IN·OUT 기준, 위에서부터 오류 → 경고
-        //  오류(빨강) = 블록 로딩 실패, 장치에 없는 채널. 경고(노랑) = NAM 모델 샘플레이트 ≠ 장치 샘플레이트
+        // 왼쪽 위 고정 문구 (스크롤 안 됨, 클릭 통과). 선택된 블록 기준, 위에서부터 오류 → 경고
+        //  오류(빨강) = 블록 로딩 실패. 경고(노랑) = NAM 모델 샘플레이트 ≠ 장치 샘플레이트
         juce::Label errorLabel, warningLabel;
         LeftClickOnly<juce::TextButton> spectrumButton { "Spectrum" };   // [SPECTRUM] 오른쪽 위 고정, 평소에는 숨김
         std::unique_ptr<Strip> strip;

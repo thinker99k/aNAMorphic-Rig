@@ -18,21 +18,13 @@ namespace rig
                                  .findColour (juce::ResizableWindow::backgroundColourId),
                              DocumentWindow::closeButton)
         {
-            // 저장된 장치 설정이 있으면 사용, 없으면 기본 장치. 채널은 항상 전부 연다 (어느 채널을 쓸지는 패치가 정한다).
-            // 예전 파일의 채널 지정(audioDeviceInChans/OutChans)은 지워서 "기본 채널 = 전부"로 연다
-            // 마지막 인자 true: 저장된 장치를 못 열면 기본 장치로 대신 연다
+            // 저장된 장치 설정이 있으면 사용, 없으면 기본 장치. 채널은 Settings 에서 고른 것만 연다 (audio-device.xml 에 JUCE 가 저장).
+            // 저장된 채널이 없으면 입력 1, 출력 1+2. 마지막 인자 true: 저장된 장치를 못 열면 기본 장치로 대신 연다
             std::unique_ptr<juce::XmlElement> saved;
             if (paths::deviceSettingsFile().existsAsFile())
                 saved = juce::parseXML (paths::deviceSettingsFile());
 
-            if (saved != nullptr)
-            {
-                saved->removeAttribute ("audioDeviceInChans");
-                saved->removeAttribute ("audioDeviceOutChans");
-            }
-
-            const auto error = deviceManager.initialise (AudioEngine::openAllChannels, AudioEngine::openAllChannels,
-                                                         saved.get(), true);
+            const auto error = deviceManager.initialise (1, 2, saved.get(), true);
             if (error.isNotEmpty())
                 DBG ("Audio device error: " << error);
 
@@ -48,7 +40,7 @@ namespace rig
             }
 
             deviceManager.addAudioCallback (&engine);
-            model.loadPatch (1);
+            model.loadStartPreset();
 
             // 제목 표시줄은 JUCE 가 직접 그린다 (세 OS 모두 같은 모양, 닫기 버튼만)
             setUsingNativeTitleBar (false);
@@ -71,6 +63,17 @@ namespace rig
         void closeButtonPressed() override
         {
             juce::JUCEApplication::getInstance()->systemRequestedQuit();
+        }
+
+        // 종료 요청 (창 X, 시스템): 저장 안 한 편집이 있으면 MainComponent 가 Save / Ignore / Cancel 을 묻는다.
+        // 이미 모달(경고, 설정, Save 등)이 떠 있으면 그 모달부터 닫아야 하므로 무시한다
+        void requestQuit()
+        {
+            if (juce::ModalComponentManager::getInstance()->getNumModalComponents() > 0)
+                return;
+
+            if (auto* main = dynamic_cast<MainComponent*> (getContentComponent()))
+                main->requestQuit();
         }
 
     private:
@@ -101,7 +104,7 @@ namespace rig
             juce::Font::setDefaultMinimumHorizontalScaleFactor (1.0f);
             juce::LookAndFeel::setDefaultLookAndFeel (&lookAndFeel);
 
-            // RigModel 이 패치를 읽기 전에 기본 폴더/파일부터 준비
+            // RigModel 이 프리셋을 읽기 전에 기본 폴더/파일부터 준비
             defaults::ensureAll();
             mainWindow = std::make_unique<MainWindow> (getApplicationName());
         }
@@ -114,7 +117,10 @@ namespace rig
 
         void systemRequestedQuit() override
         {
-            quit();
+            if (mainWindow != nullptr)
+                mainWindow->requestQuit();
+            else
+                quit();
         }
 
     private:

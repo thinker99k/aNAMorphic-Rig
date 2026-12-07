@@ -154,7 +154,7 @@ namespace rig
         const auto bounds = getLocalBounds().toFloat().reduced (0.5f);
         g.setColour (juce::Colour (0xff1e1e1e));
         g.fillRect (bounds);
-        g.setColour (juce::Colours::grey.withAlpha (0.6f));   // 패치 맵 어두운 바탕 위에서도 경계가 보이게
+        g.setColour (juce::Colours::grey.withAlpha (0.6f));   // 패치맵 어두운 바탕 위에서도 경계가 보이게
         strokeRect (g, bounds, 1.0f);
 
         g.setColour (juce::Colours::white);

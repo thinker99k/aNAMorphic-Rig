@@ -21,7 +21,7 @@ namespace rig
     //    오디오 콜백이 충분히 지나간 뒤 메시지 스레드에서 collectGarbage() 로 해제한다.
     //    (오디오 스레드에서 delete 가 일어나지 않게 하기 위함. Transition 이 블록도 소유하므로 블록 수명도 같이 해결됨)
     //
-    // 크로스페이드 (소리가 바뀌는 모든 편집: 추가, 파일 교체, 삭제, 이동, 병렬 생성/해제, 패치 전환. On/Off 는 Block 의 wet/dry,
+    // 크로스페이드 (소리가 바뀌는 모든 편집: 추가, 파일 교체, 삭제, 이동, 병렬 생성/해제, 프리셋 전환. On/Off 는 Block 의 wet/dry,
     // 병렬 갈래 On/Off·레벨은 Merge 의 게인으로)
     //  - 옛/새 프로그램의 각 목록(본 줄, 병렬 안의 각 갈래)에서 양쪽에 같은 순서로 남은 노드(같은 블록 인스턴스, 같은 Merge)는
     //    한 번만 처리하고, 그 사이사이의 달라진 구간(gap)마다 옛 구간과 새 구간을 같은 입력으로 함께 돌려 crossfadeSeconds 동안
@@ -30,10 +30,9 @@ namespace rig
     //    보내지 않고 기다린다. (RigModel 이 자리가 바뀐 블록을 새 인스턴스로 로딩해서 해결한다)
     //  - 페이드 중에 온 새 프로그램은 페이드가 끝난 뒤 최신 것 하나만 적용한다.
     //
-    // 입출력 채널 (Routing, 패치별)
-    //  - 장치는 항상 모든 채널을 열어 두고(openAllChannels), 콜백 배열 번호 = 장치 채널 번호로 읽고 쓴다. 채널을 바꿔도 장치를 다시 열지 않는다
-    //  - 채널이 바뀌면 체인과 같은 페이드 구간에서 입력은 옛/새 채널을 섞고, 출력은 옛 채널을 줄이며 새 채널을 키운다
-    //  - 장치에 없는 채널이면 기본 채널(입력 1, 출력 1+2 / 채널이 하나뿐이면 1)로 대신한다. 패치 값은 그대로 둔다
+    // 입출력 채널
+    //  - 장치는 Settings 에서 고른 채널만 연다 (입력 1개, 출력 1개 또는 스테레오 쌍. audio-device.xml 에 JUCE 가 저장).
+    //    엔진은 채널을 고르지 않는다: 열린 입력의 첫 채널을 읽고, 모노 결과를 열린 출력 채널 전부에 복사한다
     class AudioEngine final : public juce::AudioIODeviceCallback
     {
     public:
@@ -50,32 +49,19 @@ namespace rig
 
         using Program = std::vector<Node>;   // 실제로 처리할 노드만 순서대로
 
-        // 채널 번호는 0부터. 출력은 stereoOutput 이면 output, output + 1 두 채널
-        struct Routing
-        {
-            int input = 0;
-            int output = 0;
-            bool stereoOutput = true;
-
-            bool operator== (const Routing&) const = default;
-        };
-
-        // 장치를 열 때 요청하는 채널 수. 모든 백엔드가 실제 채널 수로 잘라서 열므로 "전부"라는 뜻
-        static constexpr int openAllChannels = 256;
-
         static constexpr double crossfadeSeconds = transitionSeconds;   // 20 ms (Block.h)
 
-        // 입력/출력 볼륨 범위 (dB). 입력의 최솟값은 실제 -12 dB, 출력은 outputMinDb 이하가 -inf(무음)
-        static constexpr float inputMinDb  = -12.0f;
-        static constexpr float inputMaxDb  =  12.0f;
+        // 입력/출력 볼륨 범위 (dB). 입력의 최솟값은 실제 -18 dB, 출력은 outputMinDb 이하가 -inf(무음)
+        static constexpr float inputMinDb  = -18.0f;
+        static constexpr float inputMaxDb  =  18.0f;
         static constexpr float outputMinDb = -60.0f;
-        static constexpr float outputMaxDb =  12.0f;
+        static constexpr float outputMaxDb =  18.0f;
 
         AudioEngine() = default;
         ~AudioEngine() override;
 
         // --- 메시지 스레드 전용 ---
-        void setProgram (Program program, Routing routing);
+        void setProgram (Program program);
         void collectGarbage();   // 주기적으로 호출: 옛 Transition 해제 + 기다리던 프로그램 적용
 
         // 오디오 스레드가 지금(또는 방금 전까지) 처리할 수 있는 블록인지
@@ -95,7 +81,7 @@ namespace rig
         // 튜너: 켜져 있는 동안 출력은 무음 (체인은 계속 처리. 켜고 끌 때 transitionSeconds 동안 등전력으로 줄이고 키운다)
         void setTunerActive (bool shouldBeActive) noexcept { tunerActive.store (shouldBeActive, std::memory_order_relaxed); }
 
-        // 튜너 피치 분석용 (UI 스레드): 고른 입력 채널의 입력 볼륨 전 신호의 최근 numSamples 개.
+        // 튜너 피치 분석용 (UI 스레드): 입력 채널의 입력 볼륨 전 신호의 최근 numSamples 개.
         // 데이터가 부족하거나 복사 중에 덮어쓰였으면 false
         bool copyLatestInput (float* dest, int numSamples) const noexcept { return inputRing.copyLatest (dest, numSamples); }
 
@@ -133,8 +119,7 @@ namespace rig
         {
             Program program;               // 새 프로그램. 페이드가 없거나 끝나면 이것만 처리한다
             std::vector<Step> steps;       // 페이드 중 처리 순서 (crossfade 일 때만)
-            Routing oldRouting, newRouting;
-            bool crossfade = false;   // false 면 steps, oldRouting 은 쓰지 않는다
+            bool crossfade = false;   // false 면 steps 는 쓰지 않는다
             juce::uint64 id = 0;      // settled 비교용 (주소 재사용과 헷갈리지 않도록)
 
             template <typename Fn> void forEachBlock (Fn&& fn) const;
@@ -145,14 +130,6 @@ namespace rig
 
         static void storeMax (std::atomic<float>& target, float value) noexcept;
 
-        // 장치에 없는 채널이면 기본 채널로. 입력이 하나도 없으면 input = -1, 출력이 없으면 출력 채널 수 0
-        struct Channels
-        {
-            int input = -1, firstOutput = 0, numOutputs = 0;
-            bool hasOutput (int ch) const noexcept { return ch >= firstOutput && ch < firstOutput + numOutputs; }
-        };
-
-        static Channels resolve (const Routing&, int numInputs, int numOutputs) noexcept;
         // 결과는 항상 a. free = 아직 쓰지 않은 첫 버퍼 쌍 (병렬 아래 갈래, gap 의 옛 구간이 차례로 가져간다)
         void processProgram (const Program&, float*& a, float*& b, int free, int n) noexcept;
         void processSteps (const std::vector<Step>&, float*& a, float*& b, int free, int n) noexcept;
@@ -167,7 +144,6 @@ namespace rig
         juce::uint64 nextTransitionId = 1;
 
         Program wanted;                           // 가장 최근 setProgram() 값
-        Routing wantedRouting;
         bool hasWanted = false;
 
         struct Retired

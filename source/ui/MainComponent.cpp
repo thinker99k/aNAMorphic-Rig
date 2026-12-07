@@ -2,6 +2,8 @@
 
 #include "AppPaths.h"
 #include "library/LibraryImport.h"
+#include "ui/PresetBrowser.h"
+#include "ui/PresetSaveDialog.h"
 #include "ui/SettingsDialog.h"
 
 namespace rig
@@ -10,48 +12,28 @@ namespace rig
         : deviceManager (dm),
           engine (e),
           model (m),
-          topBar (RigModel::numPatches),
+          topBar (m),
           editView (m, dm),
-          liveView (m, e, dm)
+          liveView (m, e)
     {
-        topBar.setPatchNumber (model.getPatchNumber());
-        topBar.setPatchName (model.getPatchName());
-        topBar.onPatchNameChanged = [this] (const juce::String& name)
+        topBar.onUndo = [this] { model.undo(); };
+        topBar.onRedo = [this] { model.redo(); };
+        topBar.onPresetStep = [this] (int delta) { stepPreset (delta); };
+        topBar.onBrowser = [this]
         {
-            model.setPatchName (name);
-            topBar.setPatchName (model.getPatchName());
-            updateUndoButtons();   // 이름 바꾸기는 변경 알림을 보내지 않는다
+            // Ignore 면 모달이 뜨기 전에 편집을 버린다 (안 고르고 닫아도 돌아오지 않는다)
+            runGuarded ([this] { PresetBrowser::show (model, this); }, true);
         };
-
-        // 되돌리면 패치 이름도 돌아올 수 있다 (이름은 TopBar 가 들고 있으므로 다시 넣는다)
-        // Undo / Redo: 되돌아간 패치 이름 강조 (나머지 강조는 각 화면이 모델에서 읽는다)
-        const auto stepped = [this]
-        {
-            topBar.setPatchName (model.getPatchName());
-            topBar.highlightPatchName (model.getHighlight().patchName ? model.getHighlightStart() : 0);
-            updateUndoButtons();
-        };
-        topBar.onUndo = [this, stepped] { model.undo(); stepped(); };
-        topBar.onRedo = [this, stepped] { model.redo(); stepped(); };
-        topBar.onPatchChanged = [this] (int number)
-        {
-            model.loadPatch (number);
-            topBar.setPatchName (model.getPatchName());
-
-            // 알림 없이 값만 바꾼다 (알림이 가면 새 패치 파일을 다시 저장하게 됨)
-            // 뮤트는 패치를 바꿔도 유지되므로, 뮤트 중이면 출력 노브는 최솟값에 둔다
-            statusBar.inputKnob.setValueDb (model.getInputGainDb());
-            statusBar.outputKnob.setValueDb (model.isOutputMuted() ? AudioEngine::outputMinDb
-                                                                   : model.getOutputGainDb());
-            updateMuteButton();
-        };
-        topBar.onPatchReset = [this]
-        {
-            model.resetPatch();
-            topBar.setPatchName (model.getPatchName());
-        };
+        topBar.onSave = [this] { openSaveDialog(); };
+        topBar.onPresetReset = [this] { model.resetPreset(); };
         topBar.onSettingsClicked = [this] { openSettings(); };
-        topBar.onTunerClicked = [this] { toggleTuner(); };
+
+        editView.onTunerClicked = [this] { toggleTuner(); };
+        editView.onRefresh = [this]
+        {
+            editView.refreshLibrary();
+            showNotice (*this, "Library Refresh", "Library refreshed.");
+        };
 
         // [SPECTRUM] begin (테스트용) 실행 인자 --spectrum 을 줬을 때만 패치맵 오른쪽 위에 버튼
         if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--spectrum"))
@@ -65,8 +47,6 @@ namespace rig
             updateMuteButton();
         };
 
-        model.onPatchSaved = [this] (bool ok, const juce::File& file) { reportWriteResult (*this, ok, file); };
-
         // 볼륨 저장은 드래그가 끝났을 때 한 번만
         statusBar.inputKnob.onDragEnded  = [this] { model.saveAppSettings(); };
         statusBar.outputKnob.onDragEnded = [this] { model.saveAppSettings(); };
@@ -79,10 +59,10 @@ namespace rig
             updateMuteButton();
         };
 
-        // 화면 전환: Live 의 이전 / 다음은 TopBar ◀▶ 와 같은 경로 (onPatchChanged, TopBar 는 숨겨져 있어도 동작)
-        editView.onLiveClicked = [this] { model.setView (RigModel::View::live); };
+        // 화면 전환: Live 는 늘 저장된 상태로만 들어간다 (Ignore 면 편집을 버리고). Live 의 이전 / 다음은 TopBar ◀ ▶ 와 같은 경로
+        editView.onLiveClicked = [this] { runGuarded ([this] { model.setView (RigModel::View::live); }, true); };
         liveView.onLiveOff     = [this] { model.setView (RigModel::View::edit); };
-        liveView.onPatchStep   = [this] (int delta) { topBar.selectAdjacentPatch (delta); };
+        liveView.onPresetStep  = [this] (int delta) { stepPreset (delta); };
 
         addAndMakeVisible (topBar);
         addAndMakeVisible (editView);
@@ -95,7 +75,6 @@ namespace rig
         updateMuteButton();
 
         model.addChangeListener (this);
-        updateUndoButtons();
 
         startTimerHz (30);
         setSize (minWidth, minHeight);
@@ -105,18 +84,58 @@ namespace rig
     {
         libraryImports.removeAllJobs (true, 10000);   // 대기 작업 취소, 진행 중 복사는 버퍼 경계에서 정리 (RigModel 로더와 같게 최대 10초)
         model.removeChangeListener (this);
-        model.onPatchSaved = nullptr;
     }
 
     void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
     {
-        updateUndoButtons();
         showView (model.getMode().view);
     }
 
-    void MainComponent::updateUndoButtons()
+    //==============================================================================
+    void MainComponent::runGuarded (std::function<void()> action, bool discard)
     {
-        topBar.setUndoRedoEnabled (model.canUndo(), model.canRedo());
+        if (! model.isModified())
+            return action();
+
+        juce::Component::SafePointer<MainComponent> safeThis (this);
+
+        showAlert (*this, "Unsaved Changes",
+                   "Preset \"" + model.getPresetName() + "\" has unsaved changes.",
+                   { { "Save", 1 }, { "Ignore", 2 }, { "Cancel", 0 } },
+                   [safeThis, run = std::move (action), discard] (int result)
+                   {
+                       if (safeThis == nullptr || result == 0)
+                           return;
+
+                       if (result == 1)
+                           return safeThis->openSaveDialog (run);
+
+                       if (discard)
+                           safeThis->model.discardEdits();
+
+                       run();
+                   });
+    }
+
+    void MainComponent::openSaveDialog (std::function<void()> afterSave)
+    {
+        PresetSaveDialog::show (model, this, [then = std::move (afterSave)] (bool saved)
+        {
+            if (saved && then != nullptr)
+                then();
+        });
+    }
+
+    // 목적지는 지금(경고가 뜨기 전) 목록의 이웃으로 정한다. 다른 프리셋을 여니 Ignore 여도 따로 버릴 것이 없다
+    void MainComponent::stepPreset (int delta)
+    {
+        if (const auto target = model.neighbourPreset (delta))
+            runGuarded ([this, name = *target] { model.loadPreset (name); }, false);
+    }
+
+    void MainComponent::requestQuit()
+    {
+        runGuarded ([] { juce::JUCEApplication::quit(); }, false);
     }
 
     // [SPECTRUM] begin (테스트용)
@@ -152,10 +171,6 @@ namespace rig
         {
             if (safeThis != nullptr && saved)
                 safeThis->model.deviceChanged();
-        }, [safeThis]
-        {
-            if (safeThis != nullptr)
-                safeThis->editView.refreshLibrary();
         });
     }
 
@@ -258,11 +273,11 @@ namespace rig
         {
             closeTuner();               // Live 는 아래 줄에 자기 튜너가 있다
             editView.cancelEditing();   // 열려 있던 Copy/Swap 모드, 이름 편집을 끝낸다
-            liveView.enter();           // 지금 패치의 채널로 시작, 튜너 꺼짐
+            liveView.enter();           // 튜너 꺼짐
         }
         else
         {
-            liveView.leave();           // 튜너 끄기 (무음 해제), 패치의 채널로
+            liveView.leave();           // 튜너 끄기 (무음 해제)
         }
 
         topBar.setVisible (! live);
@@ -276,8 +291,8 @@ namespace rig
             return closeTuner();
 
         // 튜너가 열려 있는 동안 출력은 엔진이 무음으로 한다 (MUTE 버튼·출력 노브는 그대로)
-        topBar.setTunerActive (true);
-        tunerWindow = std::make_unique<TunerWindow> (engine, model, this, [this] { topBar.setTunerActive (false); });   // X / ESC 로 닫혀도
+        editView.setTunerActive (true);
+        tunerWindow = std::make_unique<TunerWindow> (engine, model, this, [this] { editView.setTunerActive (false); });   // X / ESC 로 닫혀도
     }
 
     void MainComponent::closeTuner()

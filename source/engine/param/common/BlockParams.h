@@ -11,7 +11,7 @@ namespace rig
     // 블록 파라미터 하나의 정의. 스위치는 0 = 끔, 1 = 켬
     struct ParamSpec
     {
-        const char* key;   // 패치 파일의 이름
+        const char* key;   // 프리셋 파일의 이름
         float minValue, maxValue, defaultValue;
         int decimals = 0;  // 값 단위 (steps::dbDecimals / hzDecimals). 노브 조작과 저장 모두
         bool isSwitch = false;
@@ -23,7 +23,7 @@ namespace rig
     // 모든 블록 종류에 붙는 공용 파라미터: Output (블록 소리 맨 끝의 레벨). 각 종류 파라미터 뒤에 붙는다 (번호 = outputIndex)
     struct CommonParams
     {
-        static constexpr double outputMinDb = -12.0, outputMaxDb = 12.0, outputDefaultDb = 0.0;
+        static constexpr double outputMinDb = -18.0, outputMaxDb = 18.0, outputDefaultDb = 0.0;
 
         static const ParamSpec& outputSpec();
     };

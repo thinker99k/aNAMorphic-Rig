@@ -21,14 +21,9 @@ namespace rig::paths
         return root().getChildFile ("ir");
     }
 
-    juce::File patchDir()
+    juce::File presetDir()
     {
-        return root().getChildFile ("patch");
-    }
-
-    juce::File patchFile (int number)
-    {
-        return patchDir().getChildFile ("config" + juce::String (number).paddedLeft ('0', 2));
+        return root().getChildFile ("preset");
     }
 
     juce::File deviceSettingsFile()
@@ -60,6 +55,16 @@ namespace rig::paths
         }
 
         return temp.overwriteTargetFileWithTemporary();
+    }
+
+    juce::String toRelative (const juce::File& file)
+    {
+        return file.getRelativePathFrom (root()).replaceCharacter ('\\', '/');
+    }
+
+    juce::File fromRelative (const juce::String& path)
+    {
+        return root().getChildFile (path);   // Windows 에서는 JUCE 가 '/' 를 '\\' 로 바꿔 읽는다
     }
 
     std::filesystem::path toStdPath (const juce::File& file)

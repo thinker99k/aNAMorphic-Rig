@@ -3,6 +3,7 @@
 #include "engine/AudioEngine.h"
 #include "engine/Block.h"
 #include "engine/param/common/BlockParams.h"
+#include "library/PresetLibrary.h"
 
 #include <juce_events/juce_events.h>
 
@@ -20,17 +21,18 @@ namespace rig
     // 체인 = IN → 직렬/병렬 트리 → OUT. 본 줄은 블록과 병렬이 섞인 목록, 병렬은 위/아래 두 갈래(각각 블록 1개 이상)와
     // 합류(Merge). 병렬은 한 단계만 (갈래 안에 병렬 없음), 갈래는 반드시 다시 합쳐진다.
     //
-    // 씬: 패치마다 8개. 씬은 블록별 On/Off·파라미터, 병렬 갈래별 On/Off·레벨, 이름을 가진다.
+    // 씬: 프리셋마다 8개. 씬은 블록별 On/Off·파라미터, 병렬 갈래별 On/Off·레벨, 이름을 가진다.
     //
-    // Stomp: 패치마다 8칸. 칸마다 블록 하나를 묶는다 (Bind, 패치에 저장). 한 블록이 여러 칸에 묶일 수 있다 (Copy).
+    // Stomp: 프리셋마다 8칸. 칸마다 블록 하나를 묶는다 (Bind, 프리셋에 저장). 한 블록이 여러 칸에 묶일 수 있다 (Copy).
     //  Stomp 모드에서 묶인 블록의 On/Off 는 씬 값과 무관한 Stomp 상태 (저장하지 않음, Stomp 모드에 들어갈 때·묶을 때 지금 씬 값으로 시작)
-    //  - 현재 씬 번호는 저장하지 않는다 (패치는 항상 씬 1 로 열린다). 씬 전환은 디스크에 쓰지 않는다
-    //  - 씬 편집(On/Off, 복사/교환/초기화/이름)은 패치에 저장한다
+    //  - 현재 씬 번호는 프리셋에 저장한다 (Save 한 때의 씬으로 열린다). 씬만 바꾼 것은 편집이 아니다 (* 아님)
+    //  - 씬 편집(On/Off, 복사/교환/초기화/이름)은 편집이다
     //
     // 블록 파라미터(NAM EQ / IR 컷)는 블록마다, 씬별 값(On/Off 와 같다). 블록을 옮기면 따라가고, 교체하면 기본값
     //
+    // 작업본은 메모리에만 있다. 디스크(preset/{이름}.json)에는 savePreset 으로만 쓴다 (자동 저장 없음).
     // UI 는 RigModel 만 보고 편집하고, RigModel 은 변경될 때마다
-    //  1) 현재 패치를 ~/Documents/aNAMorphic-Rig/patch/config<NN> 에 자동 저장하고
+    //  1) 저장 안 한 편집이 있다고 표시하고 (isModified, 화면의 *)
     //  2) 오디오 엔진에 새 Chain 을 넘기고
     //  3) ChangeBroadcaster 로 UI 에 알린다.
     class RigModel final : public juce::ChangeBroadcaster
@@ -89,24 +91,46 @@ namespace rig
             int index = 0;
         };
 
-        static constexpr int numPatches = 32;
-        static constexpr int maxPatchNameLength = 32;   // 글자(코드 포인트) 수
-
-        // 패치 파일의 "name" 값 검증: 문자열이 아니거나 공백뿐이면 fallback, 길면 앞 32자만
-        static juce::String sanitizePatchName (const juce::var& value, const juce::String& fallback);
-
         explicit RigModel (AudioEngine& engine);
         ~RigModel() override;
 
-        // 패치
-        int getPatchNumber() const noexcept { return patchNumber; }
-        const juce::String& getPatchName() const noexcept { return patchName; }
-        void setPatchName (const juce::String& name);
-        void loadPatch (int number);
-        void resetPatch();   // 지금 패치를 기본 패치로 (블록 없음, 기본 씬, 이름 = 파일명). 번호 유지, 저장, 크로스페이드
+        // 프리셋. 이름이 프리셋을 가리키는 유일한 값이고 파일명에만 있다 (PresetLibrary).
+        // 내장 프리셋 = 코드에 든 프리셋 (파일이 아니라 목록에 없다. 같은 이름의 파일이 있어도 다른 프리셋)
+        static constexpr const char* builtInPresetName = "Default";
+
+        const PresetLibrary& getPresets() const noexcept { return presets; }
+        void refreshPreset();   // 디스크의 preset/ 를 다시 읽는다 (Preset Browser 의 Refresh). 작업본은 건드리지 않는다
+
+        bool isBuiltInPreset() const noexcept { return presetBuiltIn; }
+        int getPresetSerial() const noexcept { return presetSerial; }   // 프리셋을 열 때마다 달라진다 (같은 프리셋을 다시 열어도)
+        const juce::String& getPresetName() const noexcept { return presetName; }
+        const juce::String& getPresetCharacter() const noexcept { return presetCharacter; }
+        const juce::String& getPresetInstrument() const noexcept { return presetInstrument; }
+        bool isModified() const noexcept { return modified; }   // 저장 안 한 편집이 있다 (씬만 바꾼 것은 편집이 아니다)
+
+        void loadPreset (const juce::String& name);   // 메모리의 목록에서 연다. 목록에 없는 이름이면 내장 프리셋
+        void loadBuiltInPreset();
+        void loadStartPreset();          // 앱 시작: settings.json 의 마지막 프리셋. 목록에 없으면 이름순 첫 프리셋, 프리셋이 없으면 내장
+        void discardEdits();             // 저장 안 한 편집 버리기 (* 와 Undo 가 사라진다)
+
+        // ◀ ▶ 가 갈 프리셋 (이름순 이웃, 끝에서 돌지 않는다). 내장 프리셋에서는 ▶ = 첫 프리셋, ◀ 없음
+        std::optional<juce::String> neighbourPreset (int delta) const;
+
+        // 저장할 때 그 이름이 다른 프리셋의 것인가 (지금 열려 있는 프리셋의 이름은 자기 것)
+        bool isNameOfOtherPreset (const juce::String& name) const;
+
+        // 작업본을 그 이름에 쓴다. 지금 이름 그대로 = 덮어쓰기, 새 이름 = 새 프리셋 (옛 것은 남는다).
+        // 써지면 작업본이 그 프리셋이 되고 * 와 Undo 를 비운다. 못 쓰면 false, 아무것도 바뀌지 않는다
+        bool savePreset (const juce::String& name, const juce::String& character, const juce::String& instrument);
+
+        // 프리셋 파일을 휴지통으로 보낸다. 열려 있는 프리셋이면 이름순 다음 -> 없으면 이전 -> 없으면 내장 프리셋을 연다.
+        // 못 보내면 false, 아무것도 바뀌지 않는다
+        bool deletePreset (const juce::String& name);
+
+        void resetPreset();   // 블록 없음, 기본 씬으로 (이름·Character·Instrument 는 그대로). 크로스페이드
 
         // 모드 = 화면 {Edit, Live} x 연주 {Scene, Stomp} 네 가지. 둘은 따로 바뀐다.
-        // 저장하지 않고 앱 시작 때 (Edit, Scene). 패치를 바꾸거나 Patch Reset 해도 그대로
+        // 저장하지 않고 앱 시작 때 (Edit, Scene). 프리셋을 바꾸거나 Preset Reset 해도 그대로
         enum class View { edit, live };
         enum class PlayMode { scene, stomp };
 
@@ -122,9 +146,6 @@ namespace rig
         void setView (View);              // 알림만 (화면 전환은 MainComponent 가 알림을 받아서)
         void setPlayMode (PlayMode);      // Stomp 로 들어가면 묶인 블록의 Stomp 상태를 지금 씬 값으로
 
-        // 패치 파일을 저장할 때마다 결과 (ok = 써짐). UI 가 쓰기 실패 경고를 띄운다
-        std::function<void (bool ok, const juce::File& file)> onPatchSaved;
-
         // 입력/출력 볼륨 (dB, 앱 전역, settings.json 에 저장). UI 재구성을 막기 위해 변경 알림은 보내지 않는다
         float getInputGainDb() const noexcept  { return inputGainDb; }
         float getOutputGainDb() const noexcept { return outputGainDb; }
@@ -132,7 +153,7 @@ namespace rig
         void setOutputGainDb (float db);   // 뮤트도 함께 해제한다
         void saveAppSettings();             // 볼륨 노브·튜너 기준음 끌기가 끝났을 때, 기준음 입력 적용 때 settings.json 에 저장
 
-        // 출력 뮤트: settings.json 에 저장하지 않고 패치를 바꿔도 유지된다. 뮤트 중에도 outputGainDb 는 원래 값
+        // 출력 뮤트: settings.json 에 저장하지 않고 프리셋을 바꿔도 유지된다. 뮤트 중에도 outputGainDb 는 원래 값
         bool isOutputMuted() const noexcept { return outputMuted; }
         void setOutputMuted (bool shouldBeMuted);
 
@@ -147,17 +168,14 @@ namespace rig
         const Parallel* findParallel (juce::uint64 id) const;
         std::optional<Place> findPlace (juce::uint64 slotId) const;   // 블록의 자리
 
-        // 선택은 블록 하나, 병렬(합류) 하나, IN / OUT 노드 하나 중 하나. 하나를 고르면 나머지는 풀린다
-        enum class Endpoint { none, input, output };
+        // 선택은 블록 하나 또는 병렬(합류) 하나. 하나를 고르면 다른 쪽은 풀린다 (IN / OUT 은 표시만, 고를 수 없다)
         juce::uint64 getSelectedSlotId() const noexcept { return selectedSlotId; }
         const Slot* getSelectedSlot() const { return findSlot (selectedSlotId); }
         juce::uint64 getSelectedParallelId() const noexcept { return selectedParallelId; }
-        Endpoint getSelectedEndpoint() const noexcept { return selectedEndpoint; }
         void selectSlot (juce::uint64 id);   // 0 = 미선택 (패치맵 빈 바탕 클릭)
         void selectParallel (juce::uint64 id);
-        void selectEndpoint (Endpoint);
 
-        // 편집 (모두 저장 + 크로스페이드 + 알림). 자리가 바뀌는 블록은 새 인스턴스로 다시 로딩하고, 준비될 때까지 옛 소리 유지
+        // 편집 (모두 * 표시 + 크로스페이드 + 알림). 자리가 바뀌는 블록은 새 인스턴스로 다시 로딩하고, 준비될 때까지 옛 소리 유지
         void insertBlock (Place where, BlockType type, const juce::File& file);   // where 에 새 블록을 넣고 선택한다
         void addParallel (juce::uint64 belowSlotId, BlockType type, const juce::File& file);   // 본 줄 블록 아래에 새 블록 → 병렬
         void moveBlock (juce::uint64 slotId, Place where);   // where 는 옮기기 전 트리 기준 (먼저 넣고 나중에 지운다)
@@ -181,7 +199,7 @@ namespace rig
         // 씬 (index 0~7). 범위를 벗어나면 무시
         int getCurrentScene() const noexcept { return currentScene; }
         const juce::String& getSceneName (int scene) const { return sceneNames[(size_t) scene]; }
-        void selectScene (int scene);                  // 저장하지 않는다
+        void selectScene (int scene);                  // 편집이 아니다 (* 아님, Undo 없음)
         void copyScene (int source, int destination);  // 이름까지 모두 복사
         void swapScene (int source, int destination);  // 이름과 On/Off 를 맞바꾼다
         void resetScene (int scene);                   // 모두 On, 기본 이름
@@ -191,7 +209,7 @@ namespace rig
         // 블록을 짧게 부르는 이름 (Stomp 칸): 파일명 (확장자 없이), 미지정 블록은 "Empty"
         static juce::String shortName (const Slot& slot) { return slot.type == BlockType::None ? juce::String ("Empty") : slot.file.getFileNameWithoutExtension(); }
 
-        // Stomp 칸 (index 0~7). 범위를 벗어나면 무시. 편집(Bind / Unbind / Copy / Swap / Reset)은 저장 + Undo
+        // Stomp 칸 (index 0~7). 범위를 벗어나면 무시. 편집(Bind / Unbind / Copy / Swap / Reset)은 * 표시 + Undo
         const Slot* getStompSlot (int stomp) const;            // 그 칸에 묶인 블록 (없으면 nullptr)
         bool isStompOn (int stomp) const;                      // 묶인 블록의 지금 On/Off (묶인 게 없으면 false)
         void toggleStomp (int stomp);                          // 묶인 블록을 켜고 끈다 (같은 블록이 묶인 칸은 같이). Stomp 모드에서만
@@ -201,25 +219,8 @@ namespace rig
         void swapStomp (int source, int destination);
         void resetStomps();                                    // Stomp Reset: 8칸 모두 풀기
 
-        // 입출력 채널 (패치별, 0부터). 장치에 없는 채널이어도 그대로 저장하고, 소리는 엔진이 기본 채널로 낸다
-        const AudioEngine::Routing& getRouting() const noexcept { return routing; }
-        void setInputChannel (int channel);
-        void setOutputChannel (int firstChannel, bool stereo);
-
-        // Live 전용 입출력 채널: 있으면 엔진은 패치의 채널 대신 이것을 쓴다. 패치 파일·Undo 와 무관하고 저장하지 않는다.
-        // Live 에 들어갈 때 패치의 채널로 시작하고 (setLiveRouting (getRouting())), 나갈 때 비운다 (nullopt = 패치의 채널로)
-        const std::optional<AudioEngine::Routing>& getLiveRouting() const noexcept { return liveRouting; }
-        void setLiveRouting (std::optional<AudioEngine::Routing>);
-
-        // IN / OUT 의 채널이 지금 장치에 없는지 (장치는 모든 채널을 열어 둔다. 장치가 없으면 둘 다 없음)
-        bool isChannelMissing (Endpoint, const juce::AudioIODevice* device) const;
-
         // 지금 장치의 샘플레이트 (NAM 모델 레이트와 다르면 파라미터 바에 경고)
         double getDeviceSampleRate() const noexcept { return engine.getSampleRate(); }
-
-        // 이 패치에서 except 말고 다른 곳(지금은 IN / OUT, 나중에 FX Loop 블록)이 쓰는 장치 채널. 선택 목록에서 막는 데 쓴다
-        juce::BigInteger getUsedInputChannels (Endpoint except) const;
-        juce::BigInteger getUsedOutputChannels (Endpoint except) const;
 
         // 블록에 장치를 지정한다. None 이면 file 은 무시되고 비워진다. 블록별 값(on)은 그대로
         void assignBlock (juce::uint64 slotId, BlockType type, const juce::File& file);
@@ -232,8 +233,8 @@ namespace rig
         bool isBranchOn (const Parallel& p, int branch) const noexcept { return p.branchOn[(size_t) branch][(size_t) currentScene]; }
         float getBranchLevel (const Parallel& p, int branch) const noexcept { return p.levelDb[(size_t) branch][(size_t) currentScene]; }
 
-        // 되돌리기 / 다시 하기 (패치마다 메모리에만, 패치를 바꾸면 비운다. 최대 maxUndoSteps 단계).
-        // 대상: 블록·병렬·합류·채널·On/Off·씬 편집·패치 이름/리셋. 제외: 패치 전환, 볼륨 / MUTE, 씬 전환, 선택.
+        // 되돌리기 / 다시 하기 (프리셋마다 메모리에만, 프리셋을 바꾸면 비운다. 최대 maxUndoSteps 단계).
+        // 대상: 블록·병렬·합류·On/Off·씬 편집·프리셋 리셋. 제외: 프리셋 전환, 볼륨 / MUTE, 씬 전환, 선택. Save 하면 비운다.
         // Undo = 그 편집 직전 상태와 직전 화면(씬·선택), Redo = 그 편집 직후 상태와 직후 화면. 사이에 고른 선택은 무관.
         // 소리는 다른 편집과 같이 크로스페이드
         static constexpr int maxUndoSteps = 100;
@@ -246,8 +247,6 @@ namespace rig
             std::vector<int> branchPower {}, branchLevel {};    // 선택된 합류의 갈래 전원 / 레벨 (파라미터 바)
             std::vector<int> scenes {};                         // 씬 버튼
             std::vector<int> stomps {};                         // Stomp 칸 버튼
-            bool patchName = false;                       // 패치 이름 칸
-            Endpoint endpoint = Endpoint::none;           // IN / OUT 노드
         };
 
         const Touched& getHighlight() const noexcept { return highlight; }
@@ -262,7 +261,7 @@ namespace rig
         void deviceChanged();
 
         // 라이브러리 파일의 내용이 바뀐 뒤 호출 (드롭 가져오기가 같은 이름을 덮어씀): 그 파일을 쓰는 블록을 새 내용으로 다시 로딩.
-        // 경로는 그대로라 패치 편집이 아니다 (Undo·저장 없음, 파라미터 유지). 되돌리기 이력도 파일 경로 단위로 새 내용을 쓴다
+        // 경로는 그대로라 프리셋 편집이 아니다 (Undo·* 없음, 파라미터 유지). 되돌리기 이력도 파일 경로 단위로 새 내용을 쓴다
         void reloadFile (const juce::File& file);
 
         // 블록 파라미터 (현재 씬의 값). index 는 BlockParams::specs (slot.type) 순서, 스위치는 0 / 1
@@ -285,7 +284,7 @@ namespace rig
         bool wrapInParallel (juce::uint64 belowSlotId, Slot lower);   // 본 줄 블록을 위 갈래, lower 를 아래 갈래로 하는 병렬로 바꾼다
         void eraseSlot (juce::uint64 slotId);   // 갈래가 비면 병렬 해제 (남은 갈래 블록은 본 줄로 옮겨 다시 로딩)
         void applyMerge (Parallel&, bool immediately = false);   // 현재 씬의 갈래 On/Off·레벨을 Merge 게인으로
-        void mergeEdited (Parallel&);   // 합류 값 편집 후: DSP 반영, 저장, UI 알림
+        void mergeEdited (Parallel&);   // 합류 값 편집 후: DSP 반영, 이력, UI 알림
 
         // 씬별 값의 초기화·복사·교환 (값만 바꾼다. Undo·저장·DSP 반영·알림은 부르는 쪽이 한 번).
         // Level Reset, 씬 Reset / Copy / Swap, Scene Reset(씬 8개) 이 모두 이것을 쓴다. 씬별 값을 더하면 여기에만 더한다
@@ -307,7 +306,6 @@ namespace rig
         struct Selection
         {
             juce::uint64 slot = 0, parallel = 0;
-            Endpoint endpoint = Endpoint::none;
         };
 
         // 되돌리기 한 단계 = 돌아갈 상태 (Undo 쪽이면 편집 직전, Redo 쪽이면 편집 직후).
@@ -315,9 +313,7 @@ namespace rig
         struct Snapshot
         {
             std::vector<Item> chain;
-            AudioEngine::Routing routing;
             std::array<juce::String, numScenes> sceneNames;
-            juce::String patchName;
             Selection selection, otherSelection;
             Touched touched, otherTouched;
             int scene = 0;   // 그 편집을 한 씬 (Undo / Redo 모두 이 씬으로)
@@ -327,51 +323,54 @@ namespace rig
         // 되돌리기 원칙: 값을 바꾸려는 조작을 했으면 값이 그대로여도 이력에 한 칸 (값을 비교하지 않는다).
         //  조작이 아닌 것(노브를 누르고 떼기만, 이름 편집 취소, 끌어서 자기 자리에 놓기 = src == dst)은 UI 가 편집 함수를 부르지 않는다
         //  - remember()   : 편집 함수가 바꾸기 직전에 부른다. 직전 상태를 잡아 두기만 한다 (이미 잡혀 있으면 = 드래그 중이면 그대로)
-        //  - saveEdit()   : 편집이 끝나 저장할 때. 잡아 둔 상태를 Undo 에 넣고 Redo 를 비운 뒤 저장
+        //  - saveEdit()   : 편집이 끝났을 때. 잡아 둔 상태를 Undo 에 넣고 Redo 를 비운 뒤 * 표시 (디스크에는 쓰지 않는다)
         //  - 슬라이더·노브 드래그는 첫 값에서 잡고 끝(save)에서 닫으므로 한 번 끌기 = 한 단계 (제자리로 돌아와도 한 단계)
         void remember();
         void touch (Touched before, Touched after);                 // 편집 함수가 바꾼 대상 (편집 직전 상태 / 직후 상태의 id)
         void touch (const Touched& both) { touch (both, both); }
         void forgetEdit();                                           // 잡아 둔 편집을 버린다 (편집 함수가 조작을 할 수 없었던 경우)
         void saveEdit();
-        Selection currentSelection() const { return { selectedSlotId, selectedParallelId, selectedEndpoint }; }
+        Selection currentSelection() const { return { selectedSlotId, selectedParallelId }; }
         void step (std::vector<Snapshot>& from, std::vector<Snapshot>& to);
 
         void startLoading (Slot& slot);
         void onLoaded (juce::uint64 slotId, int generation, std::shared_ptr<Block> block, juce::String error);
         void rebuildChain();
-        void savePatch() const;
+        juce::var presetToJson() const;            // 작업본 -> 프리셋 파일 내용
+        void applyPresetJson (const juce::var&);   // 프리셋 파일 내용 -> 작업본 (빈 값이면 블록 없는 기본 프리셋)
         void loadSettings();
         void saveSettings() const;
-        void changed();   // 저장 + 체인 재구성 + UI 알림
+        void changed();   // 이력 + 체인 재구성 + UI 알림
         void applyCurrentScene();   // 모든 DSP 의 On/Off 와 Merge 게인을 현재 씬 값으로
-        void sceneEdited (int scene);   // 씬 편집 후: 현재 씬이면 DSP 반영, 저장, UI 알림
-        void stompEdited();             // Stomp 편집 후: DSP 반영, 저장, UI 알림
+        void sceneEdited (int scene);   // 씬 편집 후: 현재 씬이면 DSP 반영, 이력, UI 알림
+        void stompEdited();             // Stomp 편집 후: DSP 반영, 이력, UI 알림
         Slot* editStompSlot (int stomp);
         void syncStompStates();         // 묶인 칸의 Stomp 상태를 지금 씬 값으로
 
         static juce::String defaultSceneName (int scene) { return "Scene " + juce::String (scene + 1); }
         static juce::String sanitizeSceneName (const juce::var& value, int scene);
-        static AudioEngine::Routing readRouting (const juce::var& io);   // 패치 파일의 "io" 값 검증
 
         AudioEngine& engine;
         juce::ThreadPool loader { 1 };          // 모델/IR 로딩 전용 스레드
 
-        int patchNumber = 1;
-        juce::String patchName { "config01" };
+        PresetLibrary presets;
+        void openPreset (const PresetLibrary::Entry* entry);   // nullptr = 내장 프리셋
+        bool presetBuiltIn = true;
+        int presetSerial = 0;
+        juce::String presetName { builtInPresetName };
+        juce::String presetCharacter, presetInstrument;
+        bool modified = false;
+        juce::String startPreset;               // settings.json 에서 읽은 마지막 프리셋 이름 (빈 글 = 내장)
         float inputGainDb = 0.0f, outputGainDb = 0.0f;
-        bool outputMuted = false;               // loadPatch() 에서 초기화하지 않는다
+        bool outputMuted = false;               // loadPreset() 에서 초기화하지 않는다
         int tunerPitchHz = tunerPitchDefaultHz;
         std::vector<Item> chain;
         juce::uint64 selectedSlotId = 0, selectedParallelId = 0;   // 0 = 선택 없음
-        Endpoint selectedEndpoint = Endpoint::none;
-        AudioEngine::Routing routing;
-        std::optional<AudioEngine::Routing> liveRouting;   // Live 전용 채널 (저장하지 않는다)
-        int currentScene = 0;                   // 저장하지 않는다
+        int currentScene = 0;
         Mode mode;                              // 저장하지 않는다
         std::array<bool, numStomps> stompOn {};   // Stomp 모드의 칸별 On/Off (저장하지 않는다)
         std::array<juce::String, numScenes> sceneNames;
-        bool waitingForLoads = false;           // 로딩을 시작한 블록(패치 전환, 추가, 이동 등)이 다 준비될 때까지 옛 소리 유지
+        bool waitingForLoads = false;           // 로딩을 시작한 블록(프리셋 전환, 추가, 이동 등)이 다 준비될 때까지 옛 소리 유지
         juce::uint64 nextId = 1;                // 슬롯과 병렬의 id (0 = 없음)
         std::vector<Snapshot> undoStack, redoStack;
         std::optional<Snapshot> pendingUndo;    // remember() 로 잡아 둔 편집 직전 상태 (saveEdit 에서 닫는다)

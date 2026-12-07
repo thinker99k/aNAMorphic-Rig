@@ -1,6 +1,7 @@
 #pragma once
 
 #include "model/RigModel.h"
+#include "tuner/TunerButton.h"
 #include "ui/SceneStompSwitch.h"
 #include "ui/Widgets.h"
 
@@ -13,8 +14,9 @@
 namespace rig
 {
     // 화면 아래 ssbar (Scene 모드 = 씬 바, Stomp 모드 = Stomp 바. 같은 자리 8칸이 모드를 따라 바뀐다)
-    //   Scene: [Scene Reset...] [ ] [Rename / Reset] [1] ... [8] [ ] [Scene|Stomp] [Live]
-    //   Stomp: [Stomp Reset...] [ ] [ ]              [1] ... [8] [ ] [Scene|Stomp] [Live]
+    //   Scene: [Scene Reset...] [ ] [Rename / Reset] [1] ... [8] [Tuner] [Scene|Stomp] [Live]
+    //   Stomp: [Stomp Reset...] [ ] [ ]              [1] ... [8] [Tuner] [Scene|Stomp] [Live]
+    //  - Tuner: 튜너 창을 열고 닫는다 (Live 아래 줄 튜너 스위치와 같은 모양·같은 칸). 창이 열려 있는 동안 켜짐 표시
     //  - 버튼은 모두 14칸 격자의 한 칸 (bottomBarCell, Live statbar 와 같음). 바깥 여백과 버튼 사이 모두 6 px
     //  - 컨텍스트 메뉴 없음 (모바일 대비). 왼쪽 클릭만 (Widgets.h LeftClickOnly / isLeftClick)
     //  - 칸 클릭은 끌지 않고 뗐을 때 (끌기와 구분, Live 패드는 누르는 순간): Scene = 그 씬으로 전환, Stomp = 묶인 블록 켜고 끄기
@@ -45,6 +47,8 @@ namespace rig
         ~SceneBar() override;
 
         std::function<void()> onLiveClicked;   // Live 버튼
+        std::function<void()> onTunerClicked;  // Tuner 버튼
+        void setTunerActive (bool active) { tunerButton.setActive (active); }   // 튜너 창이 열려 있는 동안 true
 
         void cancelEditing();   // 씬 이름 편집을 끝낸다
 
@@ -126,6 +130,7 @@ namespace rig
         static_assert (RigModel::numScenes == RigModel::numStomps);
         LeftClickOnly<juce::TextButton> liveButton { "Live" };
         SceneStompSwitch modeSwitch;
+        TunerButton tunerButton;
         LeftClickOnly<juce::TextButton> renameButton { "Rename" }, sceneResetButton { "Reset" };   // Scene 모드 [3]
         LeftClickOnly<juce::TextButton> resetAllButton { "Scene\nReset..." };   // 큰 리셋: 말줄임표 (경고창이 뜬다). Stomp 모드면 "Stomp\nReset..."
 
@@ -142,7 +147,7 @@ namespace rig
         int renamingScene = -1;                 // 입력칸이 덮고 있는 씬 (-1 = 편집 중 아님)
         int nameTargetScene = -1;               // 입력칸 내용을 저장할 씬. 편집기가 닫힌 뒤에 저장 알림이 오므로 따로 둔다
 
-        int shownPatch = 0;                     // 패치가 바뀌면 이름 편집을 취소한다
+        int shownPreset = 0;                     // 프리셋이 바뀌면 이름 편집을 취소한다
         bool shownStomp = false;                // Scene / Stomp 가 바뀌어도 취소한다
         HighlightRepaint highlightRepaint { *this, [this] { return model.getHighlightStart(); } };   // Undo / Redo 강조가 사라지는 동안
 

@@ -434,8 +434,8 @@ namespace rig
                                    public juce::DragAndDropTarget
     {
     public:
-        Strip (RigModel& m, bool inFailed, bool outFailed, const juce::uint32& startMs, const StompDrag& stomp)
-            : model (m), inputFailed (inFailed), outputFailed (outFailed), marqueeStart (startMs), stompDrag (stomp)
+        Strip (RigModel& m, const juce::String& inText, const juce::String& outText, const juce::uint32& startMs, const StompDrag& stomp)
+            : model (m), inputText (inText), outputText (outText), marqueeStart (startMs), stompDrag (stomp)
         {
             // 넣을 자리의 순서 = resized() 에서 연결선을 배치하는 순서
             const auto& chain = model.getChain();
@@ -526,7 +526,7 @@ namespace rig
                 t->repaint (t->nameArea());
         }
 
-        // IN / OUT 노드 클릭 = 선택 (파라미터 바에 채널 선택이 나온다). 빈 바탕 클릭 = 선택 해제 (mouseUp).
+        // 빈 바탕 클릭 = 선택 해제 (mouseUp). IN / OUT 은 표시만이라 빈 바탕과 같다.
         // 병렬 갈래의 블록→블록 화살표를 눌러 같은 병렬의 다른 줄 블록→블록 화살표로 끌어 놓으면 그 자리에서 병렬을 둘로 나눈다
         void mouseDown (const juce::MouseEvent& e) override
         {
@@ -535,11 +535,6 @@ namespace rig
 
             splitFrom = splitEdgeAt (e.getPosition());
             splitTo.reset();
-
-            if (inNode().contains (e.getPosition()))
-                model.selectEndpoint (RigModel::Endpoint::input);
-            else if (outNode().contains (e.getPosition()))
-                model.selectEndpoint (RigModel::Endpoint::output);
         }
 
         void mouseDrag (const juce::MouseEvent& e) override
@@ -564,12 +559,10 @@ namespace rig
             if (! isLeftClick (e))
                 return;
 
-            // 빈 바탕 클릭 (연결선을 끌지 않고 뗀 것 포함) = 선택 해제. IN / OUT 은 누를 때 이미 골랐다
+            // 빈 바탕 클릭 (연결선을 끌지 않고 뗀 것, IN / OUT 위 포함) = 선택 해제
             if (! e.mouseWasDraggedSinceMouseDown())
             {
-                if (! inNode().contains (e.getPosition()) && ! outNode().contains (e.getPosition()))
-                    model.selectSlot (0);
-
+                model.selectSlot (0);
                 return;
             }
 
@@ -583,12 +576,9 @@ namespace rig
 
         void paint (juce::Graphics& g) override
         {
-            const auto selected = model.getSelectedEndpoint();
-            const auto& routing = model.getRouting();
-            drawEndNode (g, inNode(), "IN", channelText (routing.input, 1),
-                         selected == RigModel::Endpoint::input, inputFailed);
-            drawEndNode (g, outNode(), "OUT", channelText (routing.output, routing.stereoOutput ? 2 : 1),
-                         selected == RigModel::Endpoint::output, outputFailed);
+            // 열린 채널이 없으면 (글자가 비면) 블록의 로딩 실패와 같은 오류 표시
+            drawEndNode (g, inNode(), "IN", inputText, inputText.isEmpty());
+            drawEndNode (g, outNode(), "OUT", outputText, outputText.isEmpty());
 
             // 연결선: 켜진 선 = 흰 실선, 꺼진 갈래의 선 = 어두운 회색 점선. 블록 / OUT 으로 들어가는 선에만 화살표
             for (const auto& line : lines)
@@ -772,7 +762,7 @@ namespace rig
                 model.swapBlocks (drag->slotId, zone->slotId);
         }
 
-        // 놓을 자리 / 옮길 합류 지점 미리보기 (블록 위에), Undo / Redo 로 되돌아간 블록·합류 버튼·IN / OUT 강조
+        // 놓을 자리 / 옮길 합류 지점 미리보기 (블록 위에), Undo / Redo 로 되돌아간 블록·합류 버튼 강조
         void paintOverChildren (juce::Graphics& g) override
         {
             if (const auto alpha = highlightAlpha (model.getHighlightStart()); alpha > 0.0f)
@@ -787,9 +777,6 @@ namespace rig
                 for (const auto& view : parallels)
                     if (has (touched.parallels, view.id))
                         drawHighlight (g, juce::Rectangle<float> (mergeSize, mergeSize).withCentre (view.button->getBounds().toFloat().getCentre()), alpha);
-
-                if (touched.endpoint != RigModel::Endpoint::none)
-                    drawHighlight (g, (touched.endpoint == RigModel::Endpoint::input ? inNode() : outNode()).toFloat(), alpha);
             }
 
             paintDropHints (g);
@@ -1250,20 +1237,20 @@ namespace rig
         juce::Rectangle<int> inNode() const  { return { margin, rowY (0), endWidth, tileHeight }; }
         juce::Rectangle<int> outNode() const { return { idealWidth() - margin - endWidth, rowY (0), endWidth, tileHeight }; }
 
-        // 블록 양식 그대로: 머리띠 "IN" / "OUT" (가운데), 본문 = 채널 번호 하나를 가로·세로 가운데에. 장치에 없는 채널 = 블록의 로딩 실패와 같은 오류 표시
+        // 블록 양식 그대로: 머리띠 "IN" / "OUT" (가운데), 본문 = 채널 글자를 가로·세로 가운데에. 표시만 (고를 수 없다)
         static void drawEndNode (juce::Graphics& g, juce::Rectangle<int> area, const juce::String& title,
-                                 const juce::String& channels, bool selected, bool failed)
+                                 const juce::String& channels, bool failed)
         {
             drawBlockBackground (g, area, block::endpointFill);
             drawBlockHeader (g, area, title, block::endpointBand, juce::Colours::white, juce::Justification::centred);
             g.setColour (juce::Colours::white);
             g.setFont (block::nameFont());
             g.drawText (channels, block::body (area), juce::Justification::centred, true);   // 넘치면 말줄임
-            drawBlockFrame (g, area, block::endpointBand, selected, failed);
+            drawBlockFrame (g, area, block::endpointBand, false, failed);
         }
 
         RigModel& model;
-        const bool inputFailed, outputFailed;
+        const juce::String inputText, outputText;   // IN / OUT 본문 (비면 열린 채널 없음)
         const juce::uint32& marqueeStart;   // ChainView 소유 (타일에 넘긴다)
         const StompDrag& stompDrag;         // ChainView 소유 (타일에 넘긴다)
         bool hasParallel = false;
@@ -1301,7 +1288,7 @@ namespace rig
             label->setJustificationType (juce::Justification::topLeft);
             label->setBorderSize ({});
             label->setMinimumHorizontalScale (1.0f);   // 찌그러뜨리지 않고 말줄임
-            label->setInterceptsMouseClicks (false, false);   // 아래 패치 맵 조작을 막지 않는다
+            label->setInterceptsMouseClicks (false, false);   // 아래 패치맵 조작을 막지 않는다
             addChildComponent (label);   // viewport 다음에 넣어 위에 그린다
         }
         model.addChangeListener (this);
@@ -1348,15 +1335,21 @@ namespace rig
         // 블록 수가 작으므로 변경 때마다 통째로 다시 만든다 (단순함 우선)
         const auto scroll = viewport.getViewPosition();
 
-        // 패치의 채널이 지금 장치에 없으면 빗금
-        const auto* device = deviceManager.getCurrentAudioDevice();
-        const bool inputFailed = model.isChannelMissing (RigModel::Endpoint::input, device);
-        const bool outputFailed = model.isChannelMissing (RigModel::Endpoint::output, device);
+        // IN / OUT = Settings 에서 골라 지금 열려 있는 장치 채널 번호 (입력 하나, 출력 하나 또는 스테레오 쌍)
+        const auto channels = [] (const juce::BigInteger& active)
+        {
+            const int first = active.findNextSetBit (0);
+            return first < 0 ? juce::String() : channelText (first, juce::jmin (2, active.countNumberOfSetBits()));
+        };
 
-        // 흘러가는 파일명: 선택 블록, 그 파일, 패치, 씬이 바뀌면 처음 위치로 (그 외 알림으로는 이어서 흐른다)
+        const auto* device = deviceManager.getCurrentAudioDevice();
+        const auto inputText = device != nullptr ? channels (device->getActiveInputChannels()) : juce::String();
+        const auto outputText = device != nullptr ? channels (device->getActiveOutputChannels()) : juce::String();
+
+        // 흘러가는 파일명: 선택 블록, 그 파일, 프리셋, 씬이 바뀌면 처음 위치로 (그 외 알림으로는 이어서 흐른다)
         const auto* current = model.getSelectedSlot();
         const MarqueeKey key { current != nullptr ? current->id : 0, current != nullptr ? current->file : juce::File(),
-                               model.getPatchNumber(), model.getCurrentScene() };
+                               model.getPresetSerial(), model.getCurrentScene() };
 
         if (! (key == marqueeKey))
         {
@@ -1364,7 +1357,7 @@ namespace rig
             marqueeStartMs = juce::Time::getMillisecondCounter();
         }
 
-        strip = std::make_unique<Strip> (model, inputFailed, outputFailed, marqueeStartMs, stompDrag);
+        strip = std::make_unique<Strip> (model, inputText, outputText, marqueeStartMs, stompDrag);
         viewport.setViewedComponent (strip.get(), false);
         resized();
         viewport.setViewPosition (scroll);
@@ -1380,14 +1373,8 @@ namespace rig
             stopTimer();
         }
 
-        // 오류: 선택된 블록의 로딩 실패, 선택된 IN / OUT 의 채널이 지금 장치에 없음
-        juce::String error;
-        const auto endpoint = model.getSelectedEndpoint();
-
-        if (current != nullptr)
-            error = current->error;
-        else if (endpoint == RigModel::Endpoint::input ? inputFailed : endpoint == RigModel::Endpoint::output && outputFailed)
-            error = "Channel not available on the current device";
+        // 오류: 선택된 블록의 로딩 실패
+        const auto error = current != nullptr ? current->error : juce::String();
 
         errorLabel.setText (error, juce::dontSendNotification);
         errorLabel.setVisible (error.isNotEmpty());

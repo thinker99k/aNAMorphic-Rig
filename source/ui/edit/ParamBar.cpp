@@ -36,15 +36,10 @@ namespace rig
         }
     }
 
-    ParamBar::ParamBar (RigModel& m, juce::AudioDeviceManager& dm) : model (m), deviceManager (dm)
+    ParamBar::ParamBar (RigModel& m) : model (m)
     {
         powerButton.onClick = [this] { model.setOn (model.getSelectedSlotId(), powerButton.getToggleState()); };
         addAndMakeVisible (powerButton);
-
-        channelLabel.setJustificationType (juce::Justification::centredRight);
-        addChildComponent (channelLabel);
-        channelBox.onChange = [this] { channelChosen(); };
-        addChildComponent (channelBox);
 
 
         for (int b = 0; b < 2; ++b)
@@ -105,13 +100,11 @@ namespace rig
         addChildComponent (outputKnob);
 
         model.addChangeListener (this);
-        deviceManager.addChangeListener (this);
         updateFromModel();
     }
 
     ParamBar::~ParamBar()
     {
-        deviceManager.removeChangeListener (this);
         model.removeChangeListener (this);
     }
 
@@ -122,17 +115,13 @@ namespace rig
 
     void ParamBar::updateFromModel()
     {
-        const auto endpoint = model.getSelectedEndpoint();
-        const bool isEndpoint = endpoint != RigModel::Endpoint::none;
         const auto* parallel = model.findParallel (model.getSelectedParallelId());
         const bool isMerge = parallel != nullptr;
 
-        powerButton.setVisible (! isEndpoint && ! isMerge && model.getSelectedSlot() != nullptr);   // 미선택이면 빈 바
-        channelLabel.setVisible (isEndpoint);
-        channelBox.setVisible (isEndpoint);
+        powerButton.setVisible (! isMerge && model.getSelectedSlot() != nullptr);   // 미선택이면 빈 바
 
         if (panel != nullptr)
-            panel->setVisible (! isEndpoint && ! isMerge);   // IN / OUT, 합류를 고르면 숨긴다
+            panel->setVisible (! isMerge);   // 합류를 고르면 숨긴다
 
         for (int b = 0; b < 2; ++b)
             for (auto* c : std::initializer_list<juce::Component*> { &branchPower[(size_t) b], &branchLabel[(size_t) b],
@@ -150,19 +139,13 @@ namespace rig
             return;
         }
 
-        if (isEndpoint)
-        {
-            fillChannelBox (endpoint);
-            return;
-        }
-
         const auto* slot = model.getSelectedSlot();
 
         // 미지정 블록은 지정할 때까지 끌 수 없다
         powerButton.setEnabled (slot != nullptr && slot->type != BlockType::None);
         powerButton.setToggleState (slot == nullptr || model.isOn (*slot), juce::dontSendNotification);
 
-        // 블록 종류가 바뀌면 패널을 다시 만들고, 같으면 값만 갱신 (패치가 바뀐 경우 포함)
+        // 블록 종류가 바뀌면 패널을 다시 만들고, 같으면 값만 갱신 (프리셋이 바뀐 경우 포함)
         const auto type = slot != nullptr ? slot->type : BlockType::None;
 
         if (type != panelType || (panel == nullptr && type != BlockType::None))
@@ -197,37 +180,6 @@ namespace rig
             levelSlider[(size_t) b].setValue (level, juce::dontSendNotification);
             levelValue[(size_t) b].setText (levelText (level), juce::dontSendNotification);
         }
-    }
-
-    void ParamBar::fillChannelBox (RigModel::Endpoint endpoint)
-    {
-        const bool isInput = endpoint == RigModel::Endpoint::input;
-        const auto& routing = model.getRouting();
-
-        channelLabel.setText (isInput ? "Input channel" : "Output channel", juce::dontSendNotification);
-
-        juce::StringArray names;
-
-        if (auto* device = deviceManager.getCurrentAudioDevice())
-            names = isInput ? device->getInputChannelNames() : device->getOutputChannelNames();
-
-        // 패치의 다른 곳이 쓰는 채널은 보이되 고를 수 없다. 장치에 없는 채널이면 IN / OUT 노드에는 빗금
-        fillChannelList (channelBox, names, isInput,
-                         isInput ? routing.input : routing.output, routing.stereoOutput,
-                         isInput ? model.getUsedInputChannels (endpoint) : model.getUsedOutputChannels (endpoint));
-    }
-
-    void ParamBar::channelChosen()
-    {
-        const auto chosen = chosenChannel (channelBox);
-
-        if (! chosen)
-            return;
-
-        if (model.getSelectedEndpoint() == RigModel::Endpoint::input)
-            model.setInputChannel (chosen->first);
-        else
-            model.setOutputChannel (chosen->first, chosen->second);
     }
 
     void ParamBar::FaderLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height, float sliderPos,
@@ -294,7 +246,6 @@ namespace rig
     {
         // 14칸 격자 (bottomBarCell, 아래 씬 바와 같은 격자). 바깥 여백 6 px
         //   블록 : [Param Reset 0] [ 1 ] [패널: 종류별 칸 2 ~ 11] | [공용 Output 12] [전원 13]
-        //   IN / OUT : [채널 0 ~ 5]
         //   합류 : [Level Reset 0] [ 1 ] [위 갈래 2 ~ 5] [ 6 ] [아래 갈래 7 ~ 10] [ 11 ~ 13 ]
         // 리셋은 왼쪽 끝 (리셋은 왼쪽). 중간 리셋이라 높이 = 큰 리셋(씬 바 Scene Reset, 같은 0번 칸)의 2/3, 세로 가운데
         const auto grid = getLocalBounds().reduced (bottomBarGap);
@@ -312,12 +263,6 @@ namespace rig
 
         outputKnob.setBounds (bottomBarCell (grid, outputCell));
 
-        // IN / OUT 선택 시: 0 ~ 5 칸에 [이름표 channelLabelWidth] 8 [채널 목록 = 나머지], 높이 28 (Live 아래 줄 채널과 같다)
-        auto row = bottomBarCell (grid, 0, channelCells);
-        row = row.withSizeKeepingCentre (row.getWidth(), channelRowHeight);
-        channelLabel.setBounds (row.removeFromLeft (channelLabelWidth));
-        row.removeFromLeft (channelLabelGap);
-        channelBox.setBounds (row);
 
         // 합류 선택 시: 갈래마다 4칸 [빨간 전원 40] 8 [나머지: 윗줄 = 이름(왼쪽) + dB(오른쪽) 18, 아랫줄 = 슬라이더 24]
         constexpr int branchCells = 4, textHeight = 18, sliderHeight = FaderLookAndFeel::capHeight;

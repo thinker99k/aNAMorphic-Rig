@@ -64,7 +64,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 ├── source/                             <- 모든 소스
 │   ├── Main.cpp                        앱 시작, 메인 창, 오디오 장치 초기화
 │   ├── AppPaths.*                      사용자 데이터(~/Documents/aNAMorphic-Rig) 경로 모음
-│   ├── Defaults.*                      처음 실행 시 기본 폴더/패치/설정 파일 생성, 깨진 파일 복구
+│   ├── Defaults.*                      처음 실행 시 기본 폴더/설정 파일 생성, 깨진 설정 파일 복구
 │   ├── ValueSteps.h                    값 단위 (dB 소수 1자리, Hz 정수, Q 소수 2자리): 노브 조작과 저장
 │   ├── engine/                         오디오 처리 (UI 모름)
 │   │   ├── Block.h                     블록 공통 인터페이스, 블록 종류 (None / NAM / IR), 전환 시간 20 ms
@@ -79,27 +79,30 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   │       └── ir/                     IrParams (L. Cut / H. Cut), CutStage (Butterworth 24 dB/oct)
 │   ├── library/
 │   │   ├── NamMetadata.*               .nam 파일의 메타데이터(이름, 장비 종류 등)만 읽기
+│   │   ├── PresetLibrary.*             preset/ 의 프리셋 파일 목록(이름순), 이웃 찾기, Save, 삭제(휴지통)
 │   │   └── LibraryImport.*             외부 NAM / WAV 파일을 라이브러리로 복사(같은 이름은 덮어쓰기), 성공 / 실패 집계
 │   ├── model/
-│   │   └── RigModel.*                  체인(직렬/병렬 트리) 편집 상태, 패치·씬, 자동 저장, 백그라운드 로딩
+│   │   └── RigModel.*                  체인(직렬/병렬 트리) 편집 상태(작업본은 메모리에만), 프리셋 열기·Save, 씬, 백그라운드 로딩
 │   ├── tuner/                          튜너 (모달 창)
 │   │   ├── PitchDetector.*             YIN 피치 검출, 주파수 → 음 이름·cents
 │   │   ├── TunerDialog.*               튜너 창 (게이지 + 기준음 값 상자), 20 Hz 로 엔진 입력 분석
 │   │   ├── TunerGauge.*                반원 게이지
-│   │   └── TunerButton.*               상단 바 Tuner 버튼
+│   │   └── TunerButton.*               Tuner 버튼 (Edit 씬 바, Live 아래 줄 공용)
 │   └── ui/                             화면
-│       ├── MainComponent.*             전체 배치, Edit / Live 모드 전환, 외부 파일 드롭과 가져오기 큐
-│       ├── TopBar.*                    패치 콤보박스, 이전/다음, Undo / Redo, 패치 이름(Rename / Patch Reset), Tuner / 설정 버튼
+│       ├── MainComponent.*             전체 배치, Edit / Live 모드 전환, 저장 안 한 편집 경고(Save / Ignore / Cancel), 외부 파일 드롭과 가져오기 큐
+│       ├── TopBar.*                    Preset Browser, 이전/다음, Undo / Redo, 프리셋 이름(`*` = 저장 안 한 편집), Save, Reset..., 설정 버튼
+│       ├── PresetSaveDialog.*          Save 모달 (이름, Character, Instrument)
+│       ├── PresetBrowser.*             프리셋 목록 모달 (정렬, 검색, 더블클릭으로 열기)
 │       ├── StatusBar.*                 입출력 볼륨 노브, IN / OUT 미터, CPU, 출력 뮤트
 │       ├── GainKnob.*                  볼륨 노브
 │       ├── ParamKnob.*                 블록 파라미터 노브 ([노브][이름 / 값])
-│       ├── SettingsDialog.*            설정 모달 (오디오 장치·형식, 저장/취소, Refresh Library)
+│       ├── SettingsDialog.*            설정 모달 (오디오 장치·입출력 채널·형식, 저장/취소)
 │       ├── SpectrumWindow.*            출력 주파수 분석 창 (실행 인자 --spectrum 일 때만, 테스트용)
 │       ├── Widgets.h                   공용 위젯, 마우스 규칙, 기본 LookAndFeel, 노브 외형, 전원 버튼, 경고창(버튼으로만 닫힘) / 알림창(Esc·Enter도)
 │       ├── edit/                       Edit 모드 화면
 │       │   ├── EditView.*              Edit 화면 배치
-│       │   ├── ChainView.*             패치 맵 (직렬/병렬 체인, 합류 버튼), 왼쪽 위 오류·경고 문구
-│       │   ├── ParamBar.*              선택 블록 / 합류 / IN·OUT 파라미터, Param Reset / Level Reset
+│       │   ├── ChainView.*             패치맵 (직렬/병렬 체인, 합류 버튼), 왼쪽 위 오류·경고 문구
+│       │   ├── ParamBar.*              선택 블록 / 합류 파라미터, Param Reset / Level Reset
 │       │   ├── ParamPanel.h            블록 종류별 파라미터 패널 틀, 영역 묶음(ParamGroup)
 │       │   ├── NamParamPanel.*         NAM 파라미터 패널
 │       │   ├── IrParamPanel.*          IR 파라미터 패널
@@ -108,7 +111,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │       └── live/                       Live 모드 화면
 │           ├── LiveView.*              Live 화면 배치
 │           ├── ScenePads.*             씬 패드 4 x 2
-│           └── PatchBar.*              이전/다음 패치, Live
+│           └── PresetBar.*             이전/다음 프리셋, 프리셋 이름
 ├── build.*                             <- 각 플랫폼용 빌드 스크립트 (Windows - ps1, macOS - zsh, Linux - bash)
 ├── build2.*                            <- 클린 빌드 스크립트
 ├── CMakeLists.txt
@@ -123,17 +126,17 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 
 ```
 ~/Documents/aNAMorphic-Rig/             (Windows: C:\Users\<user>\Documents\aNAMorphic-Rig)
-├── settings.json                       앱 전역 설정: 입력/출력 볼륨 dB(소수 1자리), 튜너 기준음 Hz(정수, 410~470, 기본 440) (없거나 깨지면 기본값으로 생성, 볼륨 노브·튜너 기준음 드래그 끝, 기준음 입력 적용, 종료 시 저장)
+├── settings.json                       앱 전역 설정: 입력/출력 볼륨 dB(소수 1자리), 튜너 기준음 Hz(정수, 410~470, 기본 440), 마지막으로 열려 있던 프리셋 이름 `preset` (없거나 깨지면 기본값으로 생성, 볼륨 노브·튜너 기준음 드래그 끝, 기준음 입력 적용, 종료 시 저장)
 ├── settings.json.bak                   깨진 settings.json 을 다시 만들 때 남기는 백업
-├── audio-device.xml                    오디오 장치 설정 (처음 실행 시 기본 장치로 생성, Settings 에서 Save 하거나 종료할 때 저장). 채널은 항상 전부 열고, 쓸 채널은 패치가 정함
+├── audio-device.xml                    오디오 장치 설정 (처음 실행 시 기본 장치로 생성, Settings 에서 Save 하거나 종료할 때 저장). 입력 채널 하나, 출력 채널 하나 또는 스테레오 쌍도 여기에 (JUCE 형식, 고른 채널만 연다)
 ├── nam/                                *.nam 캡처를 여기에 넣으면 블록 선택기 NAM 목록에 표시
 ├── ir/                                 *.wav IR 을 여기에 넣으면 블록 선택기 IR 목록에 표시
-└── patch/
-    ├── config01 ~ config32             패치별 체인 (JSON). 없거나 비었거나 깨지면 기본 패치(블록 없음, 씬 8개)로 다시 만듦
-    └── configNN.bak                    깨진 파일을 다시 만들 때 남기는 백업
+└── preset/
+    ├── {이름}.json                     프리셋 (JSON). 이름 32자까지, 대소문자 구분 없음. Save 를 누를 때만 씀
+    └── *.json.bak                      JSON 객체로 읽히지 않는(깨진) 프리셋 파일은 이 이름으로 바꿔 두고 목록에서 뺌
 ```
 
-출력 뮤트는 저장하지 않습니다 (패치를 바꿔도 유지, 앱을 다시 켜면 해제).
+출력 뮤트는 저장하지 않습니다 (프리셋을 바꿔도 유지, 앱을 다시 켜면 해제).
 
 라이브러리 가져오기와 갱신
 
@@ -141,38 +144,49 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 - 드롭한 항목마다 성공 / 실패만 있습니다. `.nam` / `.wav`는 대소문자 구분 없이 받아 `nam/` / `ir/` 바로 아래에 같은 이름으로 저장하고(확장자는 소문자), 같은 이름이 있으면 덮어씁니다. 라이브러리 안의 파일도 예외 없이 다시 씁니다. 폴더, 다른 확장자, 복사 오류는 실패입니다(이유는 따로 보여 주지 않음).
 - `LibraryImport`는 UI·모델·오디오를 참조하지 않습니다. 단일 `ThreadPool`에서 드롭 순서대로 복사합니다. 같은 폴더의 숨은 임시 파일에 다 쓴 뒤 교체하므로(`paths::writeText`와 같은 방식) 실패·취소해도 기존 파일은 그대로이고, 자기 자신을 다시 드롭해도 안전합니다.
 - 종료 시 대기 작업을 취소하고 진행 중 작업은 버퍼 단위로 중단합니다(최대 10초, `RigModel` 로더와 같음). 완료 콜백은 메시지 스레드에서 `SafePointer`를 확인한 뒤 드롭당 한 번 결과 알림(`showNotice`: `x imported` / `y failed` + 실패 이름 목록)을 띄웁니다.
-- 드롭 뒤 목록은 전체 스캔(`refresh()`) 대신 `EditView::addLibraryFiles()` → `BlockEditor::addFiles()`로 저장한 파일만 메타데이터를 읽어 캐시에 넣습니다(같은 경로면 교체). 검색어만 지웁니다(탭·강조는 그대로).
-- 같은 이름을 덮어써 지금 패치가 그 파일을 쓰고 있으면 `RigModel::reloadFile()`이 그 블록을 다시 로딩합니다(옛 소리 유지 → 준비되면 20 ms 크로스페이드, 파라미터 유지, Undo·저장 없음). 되돌리기 이력은 파일 경로 단위라, 이력 안의 같은 파일 블록에 로딩 표시를 해 두어 되돌릴 때 `step()`이 새 내용으로 다시 로딩합니다.
-- 설정창 Refresh Library는 `SettingsDialog::show()`의 `onRefreshLibrary` → `EditView::refreshLibrary()` → `BlockEditor::refresh()`로 NAM / IR 하위 폴더를 재귀 스캔한 뒤 설정창 위에 "Library refreshed." 알림을 띄웁니다. 선택기는 블록을 다시 고른 것처럼 맞춥니다(검색어 지움, 정렬·열 폭 유지). Refresh는 오디오 설정 Save/Cancel과 독립적입니다.
-- 블록 선택기의 `Open Folder`는 `paths::root().startAsProcess()`로 사용자 데이터 폴더를 엽니다(Linux xdg-open, macOS Finder, Windows 탐색기). 선택기와 같이 IN/OUT·합류 버튼 선택 중에는 비활성입니다. 파일 관리자가 뜨지 않아도 경고는 띄우지 않습니다. 파일 이동 추적이나 패치 경로 마이그레이션은 하지 않으므로, 사용 중인 파일을 옮겼다면 블록에 새 경로를 다시 지정해야 합니다.
+- 드롭 뒤 목록은 전체 스캔(`refreshLibrary()`) 대신 `EditView::addLibraryFiles()` → `BlockEditor::addFiles()`로 저장한 파일만 메타데이터를 읽어 캐시에 넣습니다(같은 경로면 교체). 검색어만 지웁니다(탭·강조는 그대로).
+- 같은 이름을 덮어써 지금 프리셋이 그 파일을 쓰고 있으면 `RigModel::reloadFile()`이 그 블록을 다시 로딩합니다(옛 소리 유지 → 준비되면 20 ms 크로스페이드, 파라미터 유지, Undo·저장 없음). 되돌리기 이력은 파일 경로 단위라, 이력 안의 같은 파일 블록에 로딩 표시를 해 두어 되돌릴 때 `step()`이 새 내용으로 다시 로딩합니다.
+- 블록 선택기 오른쪽 Refresh는 `EditView::refreshLibrary()` → `BlockEditor::refreshLibrary()`(NAM / IR 하위 폴더 재귀)로 다시 읽은 뒤 "Library refreshed." 알림을 띄웁니다. 선택기는 블록을 다시 고른 것처럼 맞춥니다(검색어 지움, 정렬·열 폭 유지). 스캔은 심볼릭 링크를 따라가지 않습니다. 프리셋 목록은 Preset Browser 의 Refresh(`RigModel::refreshPreset()`, `preset/` 바로 아래만)가 따로 읽습니다.
+- 블록 선택기의 `Folder`는 `paths::root().startAsProcess()`로 사용자 데이터 폴더를 엽니다(Linux xdg-open, macOS Finder, Windows 탐색기). 선택기와 같이 IN/OUT·합류 버튼 선택 중에는 비활성입니다. 파일 관리자가 뜨지 않아도 경고는 띄우지 않습니다. 파일 이동 추적이나 프리셋 경로 마이그레이션은 하지 않으므로, 사용 중인 파일을 옮겼다면 블록에 새 경로를 다시 지정해야 합니다.
 
-패치 파일 형식
+프리셋
+
+- 디스크는 시작할 때와 Preset Browser 의 Refresh 때만 읽습니다(`PresetLibrary::refresh()`). 읽은 프리셋은 이름순 map(대소문자 무시, 숫자는 크기순)에 두고, ◀ ▶ 와 Preset Browser 가 같은 순서를 씁니다(끝에서 돌지 않음).
+- 작업본은 메모리에만 있고 Save 로만 파일에 씁니다(`RigModel::savePreset()` → `PresetLibrary::save()`). 지금 이름 그대로면 덮어쓰고 새 이름이면 새 프리셋입니다(옛 것은 남음). 다른 프리셋이 쓰는 이름은 Save 모달이 막습니다. Save 하면 Undo 이력을 비웁니다. 씬만 바꾼 것은 편집이 아닙니다.
+- 내장 프리셋 `Default` 는 코드에 든 빈 프리셋이고 파일이 아닙니다(목록에 없음, ◀ 없음, ▶ = 이름순 첫 프리셋). 시작할 때 `settings.json` 의 `preset` 이름이 목록에 없으면 이름순 첫 프리셋, 프리셋이 하나도 없으면 내장 프리셋으로 엽니다.
+- 이름은 파일명에만 있습니다(`Lead Boost.json`). 이름에는 `/ : \ * ? " < > |` 를 쓸 수 없습니다. 삭제는 Preset Browser 의 Delete...(`RigModel::deletePreset()`, 파일을 휴지통으로)이고, 열려 있는 프리셋을 지우면 이름순 다음 → 이전 → 내장 프리셋을 엽니다.
+
+프리셋 파일 형식
 
 ```json
 {
   "version": 1,
-  "name": "Clean Chorus",
-  "scenes": [ { "name": "Scene 1" }, ... 8개 ],
-  "io": { "in": 0, "out": [0, 1] },
+  "character": "Clean",
+  "instrument": "Electric Guitar",
+  "scene": 1,
+  "sceneNames": [ "Scene 1", ... 8개 ],
   "blocks": [
-    { "type": "nam", "file": "/home/<user>/Documents/aNAMorphic-Rig/nam/drive.nam", "on": [true, true, false, ...8개],
+    { "type": "nam", "file": "nam/pack/drive.nam", "on": [true, true, false, ...8개],
       "params": { "bassDb": [0.0, ...8개], "bassHz": [100, ...8개], ... } },
     { "type": "parallel",
       "branches": [
         { "on": [true, ...8개], "level": [-3.0, ...8개],
-          "blocks": [ { "type": "nam", "file": ".../nam/clean.nam", "on": [true, ...8개] } ] },
+          "blocks": [ { "type": "nam", "file": "nam/clean.nam", "on": [true, ...8개] } ] },
         { "on": [true, false, ...8개], "level": [-3.0, ...8개],
-          "blocks": [ { "type": "nam", "file": ".../nam/lead.nam", "on": [true, ...8개] } ] }
+          "blocks": [ { "type": "nam", "file": "nam/lead.nam", "on": [true, ...8개] } ] }
       ] },
-    { "type": "ir",  "file": "/home/<user>/Documents/aNAMorphic-Rig/ir/cab.wav",  "on": [true, ...8개],
+    { "type": "ir",  "file": "ir/cab.wav",  "on": [true, ...8개],
       "params": { "lowCutOn": [false, ...8개], "lowCutHz": [100, ...8개], "highCutOn": [false, ...8개], "highCutHz": [5000, ...8개] } }
   ]
 }
 ```
 
+- `character` : `Clean` / `Drive` / `Hi-Gain` / `Fuzzy` / `Other`, `instrument` : `Electric Guitar` / `Acoustic Guitar` / `Electric Bass` / `Acoustic Bass` / `Other`. 목록에 없는 값은 `Other`
+- `scene` : 열 때의 씬 1~8 (화면에 보이는 번호 그대로). 이상한 값은 1
+- `sceneNames` : 씬 1~8 의 이름. 이상한 값은 `Scene n`
 - `blocks` : IN 에서 OUT 까지의 본 줄. 블록 또는 병렬
 - `type` : `nam` / `ir` / `none`(미지정 블록, 소리 그대로 통과) / `parallel`(병렬)
-- `file` : 절대 경로. 파일이 필요한 종류인데 경로가 비어 있으면 미지정 블록으로 읽음
+- `file` : 사용자 데이터 폴더 기준 경로(`nam/...`, `ir/...`), 구분 글자는 OS 와 상관없이 `/`. 폴더 밖을 가리키면 로딩 실패(빨간 빗금). 파일이 필요한 종류인데 경로가 비어 있으면 미지정 블록으로 읽음
 - `on` : 씬 1~8 에서 이 블록의 On/Off (Off = 바이패스)
 - `params` : NAM / IR 블록의 파라미터. 이름마다 씬 1~8 의 값. 스위치는 true / false, dB 는 소수 1자리, Hz 는 정수, Q 는 소수 2자리.
   없거나 이상한 값은 기본값, 범위 밖은 범위 안으로
@@ -180,14 +194,14 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 
     | 이름 | 범위 | 기본 |
     |---|---|---|
-    | `gainDb` | -12 ~ 12 dB (모델 앞 입력 게인) | 0 |
-    | `bassDb` / `middleDb` / `trebleDb` | -12 ~ 12 dB | 0 |
+    | `gainDb` | -18 ~ 18 dB (모델 앞 입력 게인) | 0 |
+    | `bassDb` / `middleDb` / `trebleDb` | -18 ~ 18 dB | 0 |
     | `bassHz` | 25 ~ 400 Hz | 100 |
     | `middleHz` | 400 ~ 2500 Hz | 1000 |
     | `middleQ` | 0.2 ~ 3.2 (Middle 폭, Bass / Treble 은 0.8 고정) | 0.8 |
     | `trebleHz` | 2500 ~ 10000 Hz | 5000 |
-    | `presenceDb` | -12 ~ 12 dB (high shelf 4 kHz) | 0 |
-    | `resonanceDb` | -12 ~ 12 dB (low shelf + peak 80 Hz) | 0 |
+    | `presenceDb` | -18 ~ 18 dB (high shelf 4 kHz) | 0 |
+    | `resonanceDb` | -18 ~ 18 dB (low shelf + peak 80 Hz) | 0 |
 
   - IR (블록 뒤 L. Cut / H. Cut, 24 dB/oct)
 
@@ -201,10 +215,9 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 
     | 이름 | 범위 | 기본 |
     |---|---|---|
-    | `outputDb` | -12 ~ 12 dB | 0 |
+    | `outputDb` | -18 ~ 18 dB | 0 |
 
 - `branches` : 병렬의 위 / 아래 두 갈래. 갈래 안에는 블록만 (병렬은 한 단계). 두 갈래는 합류에서 다시 합쳐짐
   - `on` : 씬 1~8 에서 이 갈래의 On/Off (Off = 그 갈래 무음)
   - `level` : 씬 1~8 에서 이 갈래의 레벨 dB, 소수 1자리 (-60 = -inf ~ 0, 기본 -3)
   - 갈래가 두 개가 아니면 병렬을 버리고, 블록이 없는 갈래가 있으면 남은 갈래의 블록만 본 줄에 둠
-- `io` : 장치 채널 번호(0부터). `in` 은 입력 채널 하나, `out` 은 스테레오 쌍 `[짝수, 짝수+1]` 또는 단일 `[n]`. 이상한 값이면 기본값(`in` 0, `out` [0, 1]). 지금 장치에 없는 번호는 그대로 두고 소리는 기본 채널로 내며, 패치 맵의 IN / OUT 노드에 빨간 빗금
