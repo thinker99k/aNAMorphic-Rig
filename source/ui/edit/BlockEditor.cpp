@@ -77,9 +77,14 @@ namespace rig
         };
         addAndMakeVisible (searchBox);
 
-        // 사용자 데이터 폴더(nam/, ir/, preset/, settings.json 이 보이는 곳)를 OS 파일 관리자로 연다.
-        // 폴더는 paths::root() 가 늘 만들어 둔다. 파일 관리자가 안 뜨면 그뿐, 경고는 띄우지 않는다
-        openFolderButton.onClick = [] { paths::root().startAsProcess(); };
+        // 보고 있는 카테고리의 폴더(nam/ 또는 ir/)를 OS 파일 관리자로 연다. 파일이 없는 카테고리(Built-in)에서는 꺼져 있다.
+        // 파일 관리자가 안 뜨면 그뿐, 경고는 띄우지 않는다
+        openFolderButton.setWantsKeyboardFocus (false);
+        openFolderButton.onClick = [this]
+        {
+            if (shownCategory().usesFiles)
+                (shownCategory().fileType == BlockType::Nam ? paths::namDir() : paths::irDir()).startAsProcess();
+        };
         addAndMakeVisible (openFolderButton);
 
         // 더블클릭(왼쪽)해야 블록에 지정된다
@@ -238,11 +243,13 @@ namespace rig
         // 블록을 고르지 않아도 끌어올 라이브러리로 쓴다. 합류 버튼을 고른 동안만 비활성
         const bool enabled = model.getSelectedParallelId() == 0;
 
-        for (auto* c : std::initializer_list<juce::Component*> { &categoryList, &namList, &irList, &builtInList, &searchBox, &openFolderButton })
+        for (auto* c : std::initializer_list<juce::Component*> { &categoryList, &namList, &irList, &builtInList, &searchBox })
         {
             c->setEnabled (enabled);
             c->setAlpha (enabled ? 1.0f : 0.4f);
         }
+
+        updateFolderButton();
 
         // 고른 블록이 없으면(미선택, 합류 버튼, 빈 프리셋) 둘러보던 탭과 강조는 그대로 두고 검색은 끝
         if (slot == nullptr)
@@ -298,6 +305,7 @@ namespace rig
         namList.setVisible (category.usesFiles && category.fileType == BlockType::Nam);
         irList.setVisible (category.usesFiles && category.fileType == BlockType::Ir);
         builtInList.setVisible (! category.usesFiles);
+        updateFolderButton();
 
         if (! category.usesFiles)
         {
@@ -321,6 +329,14 @@ namespace rig
 
         sortRows();
         applyFilter (highlight);
+    }
+
+    // Folder 는 선택기가 켜져 있고 (합류 버튼을 고른 동안이 아님) 보고 있는 카테고리에 폴더가 있을 때만
+    void BlockEditor::updateFolderButton()
+    {
+        const bool enabled = model.getSelectedParallelId() == 0 && shownCategory().usesFiles;
+        openFolderButton.setEnabled (enabled);
+        openFolderButton.setAlpha (enabled ? 1.0f : 0.4f);
     }
 
     BlockEditor::Highlight BlockEditor::currentHighlight()
@@ -591,20 +607,19 @@ namespace rig
     void BlockEditor::resized()
     {
         // 가로는 아래 ssbar 와 같은 14칸 격자 (바깥 여백·칸 사이 6 px): 카테고리 열 [0] : 목록 [1 ~ 12] : 버튼 줄 [13].
-        // 세로는 위 12 (구분선 1 + 빈 공간 11), 아래 12. 왼쪽 열의 카테고리 / Folder / 검색 사이는 14
-        constexpr int topGap = 12, bottomGap = 12, leftColumnGap = 14;
+        // 세로는 위 12 (구분선 1 + 빈 공간 11), 아래 12
+        constexpr int topGap = 12, bottomGap = 12;
         const auto grid = getLocalBounds().withTrimmedTop (topGap).withTrimmedBottom (bottomGap).reduced (bottomBarGap, 0);
 
-        // 오른쪽 버튼 줄: 버튼은 위에서부터 검색창과 같은 높이
-        refreshButton.setBounds (bottomBarCell (grid, bottomBarCells - 1).withHeight (rowHeight));
+        // 오른쪽 버튼 줄: 위에서부터 한 행 높이씩 검색 / Folder / 한 칸 띄고 / Refresh (Preset Browser 버튼 줄과 같은 순서)
+        auto buttons = bottomBarCell (grid, bottomBarCells - 1);
+        searchBox.setBounds (buttons.removeFromTop (rowHeight));
+        openFolderButton.setBounds (buttons.removeFromTop (rowHeight));
+        buttons.removeFromTop (rowHeight);
+        refreshButton.setBounds (buttons.removeFromTop (rowHeight));
 
-        // 왼쪽 열: 아래부터 검색, Folder, 나머지는 카테고리
-        auto leftColumn = bottomBarCell (grid, 0);
-        searchBox.setBounds (leftColumn.removeFromBottom (rowHeight));
-        leftColumn.removeFromBottom (leftColumnGap);
-        openFolderButton.setBounds (leftColumn.removeFromBottom (rowHeight));
-        leftColumn.removeFromBottom (leftColumnGap);
-        categoryList.setBounds (leftColumn);
+        // 왼쪽 열: 카테고리 (가운데 목록과 같은 높이)
+        categoryList.setBounds (bottomBarCell (grid, 0));
         categoryList.scrollToEnsureRowIsOnscreen (shownCategoryIndex);
 
         const auto area = bottomBarCell (grid, 1, bottomBarCells - 2);

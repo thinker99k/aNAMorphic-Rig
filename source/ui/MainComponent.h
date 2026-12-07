@@ -71,8 +71,7 @@ namespace rig
         void openSpectrum();   // [SPECTRUM]
         void updateMuteButton();   // 뮤트 상태(RigModel 소유)를 버튼 색으로 보여준다
         void changeListenerCallback (juce::ChangeBroadcaster*) override;   // 모델이 바뀌면 화면 모드
-        void toggleTuner();        // 튜너 창 열기 / 닫기 (모달 아님). 열려 있는 동안 출력 무음 (AudioEngine::setTunerActive)
-        void closeTuner();
+        void openTuner();          // 튜너 모달 열기 (닫기는 모달의 X / ESC). 열려 있는 동안 출력 무음 (AudioEngine::setTunerActive)
         void libraryImported (const LibraryImportResult&);   // 드롭 가져오기가 끝난 뒤 (메시지 스레드)
 
         juce::AudioDeviceManager& deviceManager;

@@ -1,10 +1,12 @@
 #include "PresetBrowser.h"
 
+#include "AppPaths.h"
+
 namespace rig
 {
     namespace
     {
-        constexpr int searchWidth = 200, buttonWidth = 90, buttonHeight = 28, columnGap = 8;
+        constexpr int buttonWidth = 90, buttonHeight = 28, columnGap = 8;
     }
 
     const juce::String& PresetBrowser::Row::get (int columnId) const
@@ -43,7 +45,6 @@ namespace rig
         };
 
         searchBox.setMultiLine (false);
-        searchBox.setFont (juce::FontOptions (table::rowFontSize));
         searchBox.setTextToShowWhenEmpty ("Search", findColour (juce::TextEditor::textColourId).withAlpha (0.5f));
         searchBox.setPopupMenuEnabled (false);
         searchBox.onTextChange = [this]
@@ -60,6 +61,8 @@ namespace rig
         };
         addAndMakeVisible (searchBox);
 
+        // 프리셋 폴더를 OS 파일 관리자로 연다 (선택기 Folder 와 같다: 안 떠도 경고 없음)
+        folderButton.onClick = [] { paths::presetDir().startAsProcess(); };
         refreshButton.onClick = [this]
         {
             model.refreshPreset();   // 작업본은 그대로 (변경 알림으로 목록을 다시 만든다)
@@ -68,7 +71,7 @@ namespace rig
         deleteButton.onClick = [this] { deleteSelected(); };
         closeButton.onClick = [this] { ModalWindow::close (*this); };
 
-        for (auto* b : { &refreshButton, &deleteButton, &closeButton })
+        for (auto* b : { &folderButton, &refreshButton, &deleteButton, &closeButton })
         {
             b->setWantsKeyboardFocus (false);
             addAndMakeVisible (b);
@@ -241,22 +244,25 @@ namespace rig
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
     }
 
-    // [목록] 8 [버튼 줄 90: Refresh / 한 칸 띄고 / Delete...]  /  아래 줄: [검색] ... [Close]
+    // [목록] 8 [버튼 줄 90: 검색 / Folder / 한 칸 띄고 / Refresh / 한 칸 띄고 / Delete... / ... / 맨 아래 Close]
     void PresetBrowser::resized()
     {
         auto area = getLocalBounds().reduced (16);
-        auto bottom = area.removeFromBottom (buttonHeight);
-        area.removeFromBottom (12);
 
         auto buttons = area.removeFromRight (buttonWidth);
         area.removeFromRight (columnGap);
+        searchBox.setBounds (buttons.removeFromTop (buttonHeight));
+        folderButton.setBounds (buttons.removeFromTop (buttonHeight));
+        buttons.removeFromTop (buttonHeight);
         refreshButton.setBounds (buttons.removeFromTop (buttonHeight));
         buttons.removeFromTop (buttonHeight);
         deleteButton.setBounds (buttons.removeFromTop (buttonHeight));
+        closeButton.setBounds (buttons.removeFromBottom (buttonHeight));
+
+        // 검색칸 글자는 같은 줄 버튼 글자와 같은 글꼴 (버튼 높이로 정해진다)
+        searchBox.applyFontToAllText (getLookAndFeel().getTextButtonFont (folderButton, buttonHeight));
 
         list.setBounds (area);
         list.scrollToEnsureRowIsOnscreen (list.getSelectedRow (0));   // 열 때 고른 행(열려 있는 프리셋)이 보이게
-        searchBox.setBounds (bottom.removeFromLeft (searchWidth));
-        closeButton.setBounds (bottom.removeFromRight (buttonWidth));
     }
 }

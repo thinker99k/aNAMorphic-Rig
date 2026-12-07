@@ -11,11 +11,11 @@
 
 namespace rig
 {
-    // 튜너 창 내용물 (420 x 270, 제목 표시줄 22 를 더해 창 420 x 292). 창은 아래 TunerWindow (모달 아님)
+    // 튜너 창 내용물 (420 x 270, 제목 표시줄 22 를 더해 창 420 x 292). 창은 아래 TunerWindow (모달)
     //  - 게이지 패널 404 x 254 하나. 아래 줄 [440 Hz] [음 이름] [오차 cents] (Logic 튜너 배치)
     //  - 440 Hz = 기준음 값 상자 (게이지 위에 겹침. 클릭 = 직접 입력, 위아래로 끌기 = 조절, 1 Hz 단위)
     //  - 열려 있는 동안 엔진을 튜너 모드로 (출력 무음), 엔진이 기록한 입력(Settings 에서 고른 입력 채널)을 20 Hz 로 분석한다
-    //  - 닫기: 창의 X, ESC (튜너 창에 포커스가 있을 때), 메인 창 Tuner 버튼. 기준음은 RigModel 에 바로 넣고, 저장은 끌기 끝·입력 적용·앱 종료 때
+    //  - 닫기: 창의 X, ESC. 기준음은 RigModel 에 바로 넣고, 저장은 끌기 끝·입력 적용·앱 종료 때
     class TunerDialog final : public juce::Component,
                               private juce::Timer
     {
@@ -52,15 +52,16 @@ namespace rig
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TunerDialog)
     };
 
-    // 튜너 창 (모달 아님): 열려 있는 동안에도 메인 창을 조작할 수 있다. 만들 때 메인 창 가운데에 띄우고 포커스를 가져온다
-    //  - X 나 ESC 를 누르면 튜너를 끄고 숨는다 (창 객체는 주인이 다음에 열 때 새로 만들거나 함께 지운다)
+    // 튜너 창 (모달): 열려 있는 동안 메인 창은 조작할 수 없다. 만들 때 메인 창 가운데에 띄우고 포커스를 가져온다
+    //  - 다른 모달과 달리 X 와 ESC 로 닫는다: 튜너를 끄고 숨는다 (창 객체는 주인이 다음에 열 때 새로 만들거나 함께 지운다)
+    //  - 모바일로 옮길 때는 모달 대신 전체 화면 모드로 (Live 처럼)
     //  - 제목 표시줄 끌기도 왼쪽 클릭만 (SettingsDialog 와 같은 방식)
     class TunerWindow final : public LeftClickOnly<juce::DialogWindow>
     {
     public:
         TunerWindow (AudioEngine& engine, RigModel& model, juce::Component* parent, std::function<void()> onClosed);
 
-        void close();   // 메인 창 Tuner 버튼, X, ESC
+        void close();   // X, ESC
 
         void closeButtonPressed() override;
         bool escapeKeyPressed() override;

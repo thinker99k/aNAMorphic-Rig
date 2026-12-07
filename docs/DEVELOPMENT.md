@@ -147,7 +147,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 - 드롭 뒤 목록은 전체 스캔(`refreshLibrary()`) 대신 `EditView::addLibraryFiles()` → `BlockEditor::addFiles()`로 저장한 파일만 메타데이터를 읽어 캐시에 넣습니다(같은 경로면 교체). 검색어만 지웁니다(탭·강조는 그대로).
 - 같은 이름을 덮어써 지금 프리셋이 그 파일을 쓰고 있으면 `RigModel::reloadFile()`이 그 블록을 다시 로딩합니다(옛 소리 유지 → 준비되면 20 ms 크로스페이드, 파라미터 유지, Undo·저장 없음). 되돌리기 이력은 파일 경로 단위라, 이력 안의 같은 파일 블록에 로딩 표시를 해 두어 되돌릴 때 `step()`이 새 내용으로 다시 로딩합니다.
 - 블록 선택기 오른쪽 Refresh는 `EditView::refreshLibrary()` → `BlockEditor::refreshLibrary()`(NAM / IR 하위 폴더 재귀)로 다시 읽은 뒤 "Library refreshed." 알림을 띄웁니다. 선택기는 블록을 다시 고른 것처럼 맞춥니다(검색어 지움, 정렬·열 폭 유지). 스캔은 심볼릭 링크를 따라가지 않습니다. 프리셋 목록은 Preset Browser 의 Refresh(`RigModel::refreshPreset()`, `preset/` 바로 아래만)가 따로 읽습니다.
-- 블록 선택기의 `Folder`는 `paths::root().startAsProcess()`로 사용자 데이터 폴더를 엽니다(Linux xdg-open, macOS Finder, Windows 탐색기). 선택기와 같이 IN/OUT·합류 버튼 선택 중에는 비활성입니다. 파일 관리자가 뜨지 않아도 경고는 띄우지 않습니다. 파일 이동 추적이나 프리셋 경로 마이그레이션은 하지 않으므로, 사용 중인 파일을 옮겼다면 블록에 새 경로를 다시 지정해야 합니다.
+- 블록 선택기의 `Folder`는 보고 있는 카테고리의 폴더(`paths::namDir()` / `paths::irDir()`)를, Preset Browser 의 `Folder`는 `paths::presetDir()`를 `startAsProcess()`로 엽니다(Linux xdg-open, macOS Finder, Windows 탐색기). 선택기 것은 합류 버튼 선택 중과 Built-in 카테고리에서 비활성입니다. 파일 관리자가 뜨지 않아도 경고는 띄우지 않습니다. 파일 이동 추적이나 프리셋 경로 마이그레이션은 하지 않으므로, 사용 중인 파일을 옮겼다면 블록에 새 경로를 다시 지정해야 합니다.
 
 프리셋
 

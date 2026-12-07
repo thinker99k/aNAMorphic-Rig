@@ -27,9 +27,9 @@ namespace rig
     //   - 파일 없는 카테고리(Built-in 등) : 내장 블록 목록. 새 카테고리는 categories 에 탭 이름과 내장 블록 목록만 추가하면 된다
     //   - 클릭한 행 = 강조 바탕 (둘러보기), 선택한 블록이 지금 쓰는 파일 / 내장 블록의 행 = 굵은 글씨
     //   - 선택된 블록이 없어도 끌어올 라이브러리로 활성 (둘러보던 탭과 강조 유지, 더블클릭은 무동작). 합류 버튼을 고른 동안만 비활성
-    //   - 오른쪽 끝 버튼 줄 (ssbar Live 칸과 같은 가로 자리): 행 컨텍스트 메뉴 대신.
+    //   - 오른쪽 끝 버튼 줄 (ssbar Live 칸과 같은 가로 자리): 행 컨텍스트 메뉴 대신. 위에서부터 검색 / Folder / 한 칸 띄고 / Refresh
+    //       Folder: 보고 있는 카테고리의 폴더 (nam/ 또는 ir/) 를 OS 파일 관리자로 연다 (선택기와 같이 비활성, Built-in 에서도 비활성)
     //       Refresh: nam / ir 을 디스크에서 다시 읽는다 (onRefresh. 늘 활성)
-    //   - 검색창 위 Folder: ~/Documents/aNAMorphic-Rig 를 OS 파일 관리자로 연다 (선택기와 같이 비활성)
     class BlockEditor final : public juce::Component,
                               private juce::ChangeListener,
                               private juce::TableListBoxModel
@@ -87,6 +87,7 @@ namespace rig
         void changeListenerCallback (juce::ChangeBroadcaster*) override;
         void updateFromModel();
         void showCategory (bool resetHighlight);
+        void updateFolderButton();
         Highlight currentHighlight();
         void restoreHighlight (const Highlight&);
         void applyFilter (const Highlight&);
@@ -155,7 +156,7 @@ namespace rig
         BuiltInListModel builtInListModel { *this };
         juce::TableListBox builtInList;
         LeftClickOnly<juce::TextEditor> searchBox;
-        LeftClickOnly<juce::TextButton> openFolderButton { "Folder" };    // 사용자 데이터 폴더를 파일 관리자로 연다
+        LeftClickOnly<juce::TextButton> openFolderButton { "Folder" };    // 보고 있는 카테고리의 폴더를 파일 관리자로 연다
         LeftClickOnly<juce::TextButton> refreshButton { "Refresh" };      // 오른쪽 버튼 줄 (행 메뉴 대신)
 
         std::vector<Entry> namEntries, irEntries;   // refreshLibrary() 의 스캔 결과 (+ addFiles() 로 가져온 파일)

@@ -28,7 +28,7 @@ namespace rig
         topBar.onPresetReset = [this] { model.resetPreset(); };
         topBar.onSettingsClicked = [this] { openSettings(); };
 
-        editView.onTunerClicked = [this] { toggleTuner(); };
+        editView.onTunerClicked = [this] { openTuner(); };
         editView.onRefresh = [this]
         {
             editView.refreshLibrary();
@@ -271,7 +271,6 @@ namespace rig
 
         if (live)
         {
-            closeTuner();               // Live 는 아래 줄에 자기 튜너가 있다
             editView.cancelEditing();   // 열려 있던 Copy/Swap 모드, 이름 편집을 끝낸다
             liveView.enter();           // 튜너 꺼짐
         }
@@ -285,19 +284,10 @@ namespace rig
         liveView.setVisible (live);
     }
 
-    void MainComponent::toggleTuner()
+    void MainComponent::openTuner()
     {
-        if (tunerWindow != nullptr && tunerWindow->isVisible())
-            return closeTuner();
-
         // 튜너가 열려 있는 동안 출력은 엔진이 무음으로 한다 (MUTE 버튼·출력 노브는 그대로)
         editView.setTunerActive (true);
         tunerWindow = std::make_unique<TunerWindow> (engine, model, this, [this] { editView.setTunerActive (false); });   // X / ESC 로 닫혀도
-    }
-
-    void MainComponent::closeTuner()
-    {
-        if (tunerWindow != nullptr)
-            tunerWindow->close();   // onClosed 가 Tuner 버튼을 끈다
     }
 }

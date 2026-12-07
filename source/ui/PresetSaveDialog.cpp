@@ -149,6 +149,9 @@ namespace rig
         field (second, instrumentLabel, instrumentBox);
         area.removeFromTop (rowGap);
 
+        // 이름 칸에 치는 글자는 아래 두 상자의 글자와 같은 글꼴 (상자 높이로 정해진다)
+        nameBox.applyFontToAllText (getLookAndFeel().getComboBoxFont (characterBox));
+
         auto buttons = area.removeFromBottom (rowHeight);
         cancelButton.setBounds (buttons.removeFromRight (90));
         buttons.removeFromRight (8);
