@@ -114,7 +114,7 @@ namespace rig
         }
 
         juce::AudioDeviceManager deviceManager;
-        RigProcessor processor;
+        RigProcessor processor { Host::standalone };
         DeviceBridge deviceBridge { processor };
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainWindow)

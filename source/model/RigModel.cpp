@@ -6,7 +6,7 @@
 
 namespace rig
 {
-    RigModel::RigModel (AudioEngine& e) : engine (e)
+    RigModel::RigModel (AudioEngine& e, Host h) : engine (e), host (h)
     {
         for (int i = 0; i < numScenes; ++i)
             sceneNames[(size_t) i] = defaultSceneName (i);
@@ -22,7 +22,7 @@ namespace rig
     }
 
     //==============================================================================
-    // 앱 전역 설정 : ~/Documents/aNAMorphic-Rig/settings.json  (JSON)
+    // 앱 전역 설정 : ~/Documents/aNAMorphic-Rig/settings.json  (JSON). Standalone 만 (플러그인은 읽지도 쓰지도 않는다)
     //
     //  { "version": 1, "inputGainDb": 0.0, "outputGainDb": -3.5, "tunerPitch": 440, "preset": "Lead" }
     //  tunerPitch 가 숫자가 아니면 440, 범위 밖은 410 ~ 470 으로 자른다
@@ -30,22 +30,10 @@ namespace rig
 
     void RigModel::loadSettings()
     {
-        const auto file = paths::settingsFile();
-
-        if (file.existsAsFile())
+        if (const auto file = paths::settingsFile(); host == Host::standalone && file.existsAsFile())
         {
             const auto json = juce::JSON::parse (file);
-
-            inputGainDb  = juce::jlimit (AudioEngine::inputMinDb, AudioEngine::inputMaxDb,
-                                         (float) json.getProperty ("inputGainDb", 0.0));
-            outputGainDb = juce::jlimit (AudioEngine::outputMinDb, AudioEngine::outputMaxDb,
-                                         (float) json.getProperty ("outputGainDb", 0.0));
-
-            const auto pitch = json.getProperty ("tunerPitch", {});
-
-            if (pitch.isInt() || pitch.isDouble())
-                setTunerPitchHz ((int) std::lround ((double) pitch));
-
+            applySettingsJson (json);
             startPreset = json.getProperty ("preset", {}).toString();
         }
 
@@ -53,8 +41,24 @@ namespace rig
         engine.setOutputGainDb (outputGainDb);
     }
 
+    void RigModel::applySettingsJson (const juce::var& json)
+    {
+        inputGainDb  = juce::jlimit (AudioEngine::inputMinDb, AudioEngine::inputMaxDb,
+                                     (float) json.getProperty ("inputGainDb", 0.0));
+        outputGainDb = juce::jlimit (AudioEngine::outputMinDb, AudioEngine::outputMaxDb,
+                                     (float) json.getProperty ("outputGainDb", 0.0));
+
+        const auto pitch = json.getProperty ("tunerPitch", {});
+
+        if (pitch.isInt() || pitch.isDouble())
+            setTunerPitchHz ((int) std::lround ((double) pitch));
+    }
+
     void RigModel::saveSettings() const
     {
+        if (host == Host::plugin)
+            return;
+
         auto root = std::make_unique<juce::DynamicObject>();
         root->setProperty ("version", 1);
         root->setProperty ("inputGainDb", steps::roundTo (inputGainDb, steps::dbDecimals));    // float 꼬리 없이
@@ -146,19 +150,62 @@ namespace rig
         return presets.find (name) != nullptr && (presetBuiltIn || ! name.equalsIgnoreCase (presetName));
     }
 
+    //==============================================================================
+    // 플러그인 상태 덩어리 (호스트 프로젝트에 들어간다. JSON)
+    //
+    //  { "version": 1, "name": "Lead", "modified": true, "inputGainDb": 0.0, "outputGainDb": -3.5, "tunerPitch": 440,
+    //    "preset": { 프리셋 파일과 같은 내용 } }
+    //  name     = 열려 있던 프리셋 이름 (내장 프리셋이면 빈 글. settings.json 의 "preset" 과 같다)
+    //  modified = 저장 안 한 편집이 있었다 (화면의 *)
+    //  볼륨·튜너 기준음은 settings.json 과 같은 칸 이름, 같은 범위
+    //  그 밖 (MUTE, Stomp On/Off, 모드, 선택, Undo) 은 넣지 않는다
+
+    juce::var RigModel::getState() const
+    {
+        auto root = std::make_unique<juce::DynamicObject>();
+        root->setProperty ("version", 1);
+        root->setProperty ("name", presetBuiltIn ? juce::String() : presetName);
+        root->setProperty ("modified", modified);
+        root->setProperty ("inputGainDb", steps::roundTo (inputGainDb, steps::dbDecimals));
+        root->setProperty ("outputGainDb", steps::roundTo (outputGainDb, steps::dbDecimals));
+        root->setProperty ("tunerPitch", tunerPitchHz);
+        root->setProperty ("preset", presetToJson());
+        return juce::var (root.release());
+    }
+
+    void RigModel::setState (const juce::var& state)
+    {
+        if (state.getDynamicObject() == nullptr)
+            return;
+
+        applySettingsJson (state);
+
+        const auto name = state.getProperty ("name", {}).toString();
+        const auto wasModified = state.getProperty ("modified", {});
+        open (name.isEmpty(), name, state.getProperty ("preset", {}), wasModified.isBool() && (bool) wasModified);
+    }
+
     void RigModel::openPreset (const PresetLibrary::Entry* entry)
     {
-        presetBuiltIn = entry == nullptr;
+        if (entry != nullptr)
+            open (false, entry->name, entry->json, false);
+        else
+            open (true, {}, {}, false);
+    }
+
+    void RigModel::open (bool builtIn, const juce::String& name, const juce::var& json, bool isModified)
+    {
+        presetBuiltIn = builtIn;
         ++presetSerial;
-        presetName = entry != nullptr ? entry->name : juce::String (builtInPresetName);
-        modified = false;
+        presetName = builtIn ? juce::String (builtInPresetName) : name;
+        modified = isModified;
         undoStack.clear();   // 되돌리기 이력은 프리셋마다 (프리셋을 바꾸면 비운다)
         redoStack.clear();
         forgetEdit();
         highlightStart = 0;
         selectedSlotId = selectedParallelId = 0;   // 프리셋은 미선택으로 연다
 
-        applyPresetJson (entry != nullptr ? entry->json : juce::var());
+        applyPresetJson (json);
 
         syncStompStates();   // Stomp 모드면 묶인 블록은 여는 씬 값으로 시작 (로딩 전에: 새 DSP 가 isOn 을 읽는다)
 

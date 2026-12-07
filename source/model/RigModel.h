@@ -16,6 +16,10 @@
 
 namespace rig
 {
+    // 어디서 도는가. Standalone = 우리 앱, plugin = 호스트 안.
+    // 플러그인은 settings.json 을 읽지도 쓰지도 않는다: 볼륨·튜너 기준음·작업본은 호스트가 달라 할 때 덩어리로 넘긴다 (getState / setState)
+    enum class Host { standalone, plugin };
+
     // 체인 편집 상태 (메시지 스레드 전용).
     //
     // 체인 = IN → 직렬/병렬 트리 → OUT. 본 줄은 블록과 병렬이 섞인 목록, 병렬은 위/아래 두 갈래(각각 블록 1개 이상)와
@@ -91,8 +95,15 @@ namespace rig
             int index = 0;
         };
 
-        explicit RigModel (AudioEngine& engine);
+        RigModel (AudioEngine& engine, Host host);
         ~RigModel() override;
+
+        bool isPlugin() const noexcept { return host == Host::plugin; }
+
+        // 플러그인 상태 덩어리 (호스트 프로젝트에 들어간다): 프리셋 이름, *, 볼륨, 튜너 기준음, 작업본 내용.
+        // setState 는 덩어리의 이름과 * 를 그대로 믿는다 (라이브러리와 비교하지 않는다). JSON 객체가 아니면 아무것도 바꾸지 않는다
+        juce::var getState() const;
+        void setState (const juce::var& state);
 
         // 프리셋. 이름이 프리셋을 가리키는 유일한 값이고 파일명에만 있다 (PresetLibrary).
         // 내장 프리셋 = 코드에 든 프리셋 (파일이 아니라 목록에 없다. 같은 이름의 파일이 있어도 다른 프리셋)
@@ -146,18 +157,18 @@ namespace rig
         void setView (View);              // 알림만 (화면 전환은 MainComponent 가 알림을 받아서)
         void setPlayMode (PlayMode);      // Stomp 로 들어가면 묶인 블록의 Stomp 상태를 지금 씬 값으로
 
-        // 입력/출력 볼륨 (dB, 앱 전역, settings.json 에 저장). UI 재구성을 막기 위해 변경 알림은 보내지 않는다
+        // 입력/출력 볼륨 (dB, 프리셋과 무관. Standalone 은 settings.json, 플러그인은 덩어리에 저장). UI 재구성을 막기 위해 변경 알림은 보내지 않는다
         float getInputGainDb() const noexcept  { return inputGainDb; }
         float getOutputGainDb() const noexcept { return outputGainDb; }
         void setInputGainDb (float db);
         void setOutputGainDb (float db);   // 뮤트도 함께 해제한다
-        void saveAppSettings();             // 볼륨 노브·튜너 기준음 끌기가 끝났을 때, 기준음 입력 적용 때 settings.json 에 저장
+        void saveAppSettings();             // 볼륨 노브·튜너 기준음 끌기가 끝났을 때, 기준음 입력 적용 때 settings.json 에 저장 (플러그인은 아무것도 안 한다)
 
         // 출력 뮤트: settings.json 에 저장하지 않고 프리셋을 바꿔도 유지된다. 뮤트 중에도 outputGainDb 는 원래 값
         bool isOutputMuted() const noexcept { return outputMuted; }
         void setOutputMuted (bool shouldBeMuted);
 
-        // 튜너 A4 기준음 (Hz 정수, 앱 전역, settings.json 에 저장). 저장 시점은 볼륨과 같다 (노브 드래그 끝, 앱 종료)
+        // 튜너 A4 기준음 (Hz 정수, 볼륨과 같은 곳에 저장). settings.json 저장 시점은 볼륨과 같다 (노브 드래그 끝, 앱 종료)
         static constexpr int tunerPitchMinHz = 410, tunerPitchMaxHz = 470, tunerPitchDefaultHz = 440;
         int getTunerPitchHz() const noexcept { return tunerPitchHz; }
         void setTunerPitchHz (int hz);   // 범위 밖은 끝 값으로
@@ -340,6 +351,7 @@ namespace rig
         void applyPresetJson (const juce::var&);   // 프리셋 파일 내용 -> 작업본 (빈 값이면 블록 없는 기본 프리셋)
         void loadSettings();
         void saveSettings() const;
+        void applySettingsJson (const juce::var&);   // 볼륨·튜너 기준음 (settings.json 과 덩어리가 같은 칸 이름)
         void changed();   // 이력 + 체인 재구성 + UI 알림
         void applyCurrentScene();   // 모든 DSP 의 On/Off 와 Merge 게인을 현재 씬 값으로
         void sceneEdited (int scene);   // 씬 편집 후: 현재 씬이면 DSP 반영, 이력, UI 알림
@@ -351,10 +363,12 @@ namespace rig
         static juce::String sanitizeSceneName (const juce::var& value, int scene);
 
         AudioEngine& engine;
+        const Host host;
         juce::ThreadPool loader { 1 };          // 모델/IR 로딩 전용 스레드
 
         PresetLibrary presets;
         void openPreset (const PresetLibrary::Entry* entry);   // nullptr = 내장 프리셋
+        void open (bool builtIn, const juce::String& name, const juce::var& json, bool isModified);   // 작업본을 통째로 바꾼다
         bool presetBuiltIn = true;
         int presetSerial = 0;
         juce::String presetName { builtInPresetName };

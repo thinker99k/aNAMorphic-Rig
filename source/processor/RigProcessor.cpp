@@ -3,9 +3,10 @@
 namespace rig
 {
     // 버스: 입력 모노 / 출력 스테레오가 기본. 허용하는 모양은 isBusesLayoutSupported
-    RigProcessor::RigProcessor()
+    RigProcessor::RigProcessor (Host host)
         : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::mono(), true)
-                                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true))
+                                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+          model (engine, host)
     {
         startTimerHz (housekeepingHz);
     }
@@ -66,6 +67,43 @@ namespace rig
         const auto mono = juce::AudioChannelSet::mono(), stereo = juce::AudioChannelSet::stereo();
 
         return (in == mono && (out == mono || out == stereo)) || (in == stereo && out == stereo);
+    }
+
+    //==============================================================================
+    // 상태. RigModel 은 메시지 스레드 전용이라, 호스트가 다른 스레드에서 부르면 메시지 스레드에 넘기고 끝날 때까지 기다린다
+    namespace
+    {
+        template <typename Fn>
+        void onMessageThread (Fn&& fn)
+        {
+            if (juce::MessageManager::getInstance()->isThisTheMessageThread())
+            {
+                fn();
+                return;
+            }
+
+            juce::MessageManager::getInstance()->callFunctionOnMessageThread ([] (void* f) -> void*
+            {
+                (*static_cast<Fn*> (f))();
+                return nullptr;
+            }, &fn);
+        }
+    }
+
+    void RigProcessor::getStateInformation (juce::MemoryBlock& destData)
+    {
+        onMessageThread ([&]
+        {
+            // 소수 자릿수 0 = 필요한 만큼 (프리셋 파일과 같다)
+            const auto text = juce::JSON::toString (model.getState(), true, 0);
+            destData.replaceAll (text.toRawUTF8(), text.getNumBytesAsUTF8());
+        });
+    }
+
+    void RigProcessor::setStateInformation (const void* data, int sizeInBytes)
+    {
+        const auto text = juce::String::fromUTF8 (static_cast<const char*> (data), sizeInBytes);
+        onMessageThread ([&] { model.setState (juce::JSON::parse (text)); });
     }
 
     void RigProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)

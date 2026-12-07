@@ -224,3 +224,15 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
   - `on` : 씬 1~8 에서 이 갈래의 On/Off (Off = 그 갈래 무음)
   - `level` : 씬 1~8 에서 이 갈래의 레벨 dB, 소수 1자리 (-60 = -inf ~ 0, 기본 -3)
   - 갈래가 두 개가 아니면 병렬을 버리고, 블록이 없는 갈래가 있으면 남은 갈래의 블록만 본 줄에 둠
+
+플러그인 (AUv3) 의 상태
+
+- 플러그인은 `settings.json` 과 `audio-device.xml` 을 읽지도 쓰지도 않습니다(`RigModel` 의 `Host::plugin`). 새 인스턴스는 내장 프리셋, 볼륨 0 dB, 튜너 기준음 440 Hz 로 시작합니다.
+- 상태는 호스트가 달라 할 때 덩어리(JSON 글, UTF-8)로 넘기고 호스트 프로젝트에 들어갑니다(`RigProcessor::getStateInformation()` / `setStateInformation()` → `RigModel::getState()` / `setState()`).
+- 덩어리에는 프리셋 이름(내장이면 빈 글), 저장 안 한 편집 표시(`*`), 볼륨, 튜너 기준음, 작업본 내용(프리셋 파일과 같은 내용)이 들어갑니다. MUTE, Stomp On/Off, 모드, 선택, Undo 는 넣지 않습니다.
+- 다시 열 때 이름과 `*` 는 덩어리의 것을 그대로 씁니다(라이브러리와 비교하지 않음: 그사이 라이브러리가 바뀌어도 프로젝트의 소리는 그대로).
+
+```json
+{ "version": 1, "name": "Lead", "modified": true, "inputGainDb": 0.0, "outputGainDb": -3.5, "tunerPitch": 440,
+  "preset": { 프리셋 파일과 같은 내용 } }
+```

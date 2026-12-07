@@ -18,7 +18,7 @@ namespace rig
                                private juce::Timer
     {
     public:
-        RigProcessor();
+        explicit RigProcessor (Host);   // Standalone = Main.cpp, 플러그인 = PluginEntry.cpp
         ~RigProcessor() override;
 
         AudioEngine& getEngine() noexcept { return engine; }
@@ -58,8 +58,9 @@ namespace rig
         const juce::String getProgramName (int) override          { return {}; }
         void changeProgramName (int, const juce::String&) override {}
 
-        void getStateInformation (juce::MemoryBlock&) override     {}
-        void setStateInformation (const void*, int) override       {}
+        // 호스트 프로젝트에 넣는 상태 = RigModel 의 덩어리를 JSON 글로 (UTF-8). 호스트가 어느 스레드에서 부르든 메시지 스레드에서 처리한다
+        void getStateInformation (juce::MemoryBlock&) override;
+        void setStateInformation (const void*, int) override;
 
     private:
         void timerCallback() override;
@@ -67,7 +68,7 @@ namespace rig
         static constexpr int housekeepingHz = 30;   // 옛 Transition 해제 + 기다리던 프로그램 적용 주기
 
         AudioEngine engine;
-        RigModel model { engine };   // 엔진보다 먼저 소멸한다
+        RigModel model;              // 엔진보다 먼저 소멸한다
 
         juce::AudioProcessLoadMeasurer loadMeasurer;
 
