@@ -2,6 +2,7 @@
 
 #include "engine/Block.h"
 
+#include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <algorithm>
@@ -717,6 +718,19 @@ namespace rig
         }
     }
 
+    // 프로그램 화면의 맨 위 컴포넌트: Standalone = 메인 창, 플러그인 = Editor.
+    // 모달, 콤보박스 목록, 노브 값 팝업처럼 화면 위에 덮는 것은 여기에 붙인다.
+    // 플러그인에서 getTopLevelComponent() 는 Editor 가 아니라 포맷 래퍼의 컴포넌트다 (AU 는 화면을 닫을 때 그 자식을 전부 delete 한다):
+    // 거기에 붙이면 우리가 주인인 컴포넌트가 두 번 지워진다
+    inline juce::Component* screenRoot (juce::Component& component)
+    {
+        for (auto* c = &component; c != nullptr; c = c->getParentComponent())
+            if (dynamic_cast<juce::AudioProcessorEditor*> (c) != nullptr)
+                return c;
+
+        return component.getTopLevelComponent();
+    }
+
     // 앱 기본 LookAndFeel (V4 그대로). TextButton 글자는 자르지도 찌그러뜨리지도 않고 글꼴 크기만 줄여 맞춘다 (drawShrunkText)
     struct AppLookAndFeel : public juce::LookAndFeel_V4
     {
@@ -856,7 +870,7 @@ namespace rig
                 return parent;
 
             if (auto* target = options.getTargetComponent())
-                return target->getTopLevelComponent();
+                return screenRoot (*target);
 
             return nullptr;
         }
@@ -886,7 +900,7 @@ namespace rig
             return;
 
         window.removeFromDesktop();
-        parent->getTopLevelComponent()->addChildComponent (window);
+        screenRoot (*parent)->addChildComponent (window);
     }
 
     // 모달 창이 가운데를 맞출 기준: origin 이 든 창 (설정창 안이면 설정창, 그 밖에는 프로그램 화면)
@@ -895,7 +909,7 @@ namespace rig
         if (auto* window = origin.findParentComponentOfClass<juce::TopLevelWindow>())
             return window;
 
-        return origin.getTopLevelComponent();
+        return screenRoot (origin);
     }
 
     // AlertWindow 와 같은 모양의 경고창 / 알림창. 버튼만 LeftClickOnly 로 직접 만든다 (AlertWindow::addButton 은 JUCE TextButton 을 만든다).
