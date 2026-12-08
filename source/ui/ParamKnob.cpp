@@ -129,8 +129,8 @@ namespace rig
     void ParamKnob::updatePopup()
     {
         // 노브 위에 마우스가 있거나 끄는 중, 뗀 뒤 popupHoldMs 동안, 팝업 위에 마우스가 있거나 팝업에서 고치는 중.
-        // 띄울 곳 = 창 맨 위 컴포넌트 (처음 보일 때 붙인다)
-        auto* top = getTopLevelComponent();
+        // 띄울 곳 = 프로그램 화면 맨 위 컴포넌트 (처음 보일 때 붙인다)
+        auto* top = screenRoot (*this);
         const bool show = isEnabled() && isShowing() && top != this
                           && (slider.isMouseOver() || slider.isMouseButtonDown() || isTimerRunning()
                               || popup.isMouseOver (true) || popup.isEditing());

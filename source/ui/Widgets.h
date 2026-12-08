@@ -2,6 +2,7 @@
 
 #include "engine/Block.h"
 
+#include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <algorithm>
@@ -717,6 +718,19 @@ namespace rig
         }
     }
 
+    // 프로그램 화면의 맨 위 컴포넌트: Standalone = 메인 창, 플러그인 = Editor.
+    // 모달, 콤보박스 목록, 노브 값 팝업처럼 화면 위에 덮는 것은 여기에 붙인다.
+    // 플러그인에서 getTopLevelComponent() 는 Editor 가 아니라 포맷 래퍼의 컴포넌트다 (AU 는 화면을 닫을 때 그 자식을 전부 delete 한다):
+    // 거기에 붙이면 우리가 주인인 컴포넌트가 두 번 지워진다
+    inline juce::Component* screenRoot (juce::Component& component)
+    {
+        for (auto* c = &component; c != nullptr; c = c->getParentComponent())
+            if (dynamic_cast<juce::AudioProcessorEditor*> (c) != nullptr)
+                return c;
+
+        return component.getTopLevelComponent();
+    }
+
     // 앱 기본 LookAndFeel (V4 그대로). TextButton 글자는 자르지도 찌그러뜨리지도 않고 글꼴 크기만 줄여 맞춘다 (drawShrunkText)
     struct AppLookAndFeel : public juce::LookAndFeel_V4
     {
@@ -848,6 +862,19 @@ namespace rig
             juce::LookAndFeel_V4::drawTooltip (g, text, width, height);
         }
 
+        // 팝업 메뉴 (콤보박스 목록)도 모달 창처럼 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 (embedModal 과 같은 이유:
+        // 플러그인에서 별도 창은 호스트와 다른 프로세스의 창이라 보이지 않는다)
+        juce::Component* getParentComponentForMenuOptions (const juce::PopupMenu::Options& options) override
+        {
+            if (auto* parent = options.getParentComponent())
+                return parent;
+
+            if (auto* target = options.getTargetComponent())
+                return screenRoot (*target);
+
+            return nullptr;
+        }
+
         void drawButtonText (juce::Graphics& g, juce::TextButton& button, bool, bool) override
         {
             const auto maxHeight = juce::LookAndFeel_V4::getTextButtonFont (button, button.getHeight()).getHeight();
@@ -863,6 +890,28 @@ namespace rig
         }
     };
 
+    // 모달 창 (경고창, 알림창, ModalWindow, 튜너)은 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 띄운다
+    // (Standalone = 메인 창, 플러그인 = Editor). 별도 창이면 플러그인에서 호스트와 다른 프로세스의 창이 되어
+    // 호스트의 플러그인 창을 누르면 그 뒤로 숨는다.
+    // 가운데 맞추기(centreAroundComponent)는 부모가 있으면 부모 안 좌표로 계산하므로 이 뒤에 부른다
+    inline void embedModal (juce::Component& window, juce::Component* parent)
+    {
+        if (parent == nullptr)
+            return;
+
+        window.removeFromDesktop();
+        screenRoot (*parent)->addChildComponent (window);
+    }
+
+    // 모달 창이 가운데를 맞출 기준: origin 이 든 창 (설정창 안이면 설정창, 그 밖에는 프로그램 화면)
+    inline juce::Component* modalAnchor (juce::Component& origin)
+    {
+        if (auto* window = origin.findParentComponentOfClass<juce::TopLevelWindow>())
+            return window;
+
+        return screenRoot (origin);
+    }
+
     // AlertWindow 와 같은 모양의 경고창 / 알림창. 버튼만 LeftClickOnly 로 직접 만든다 (AlertWindow::addButton 은 JUCE TextButton 을 만든다).
     // 버튼 자리는 AlertWindow::updateLayout 과 같다: 버튼 높이만큼 빈 칸(spacer)을 넣어 창 크기를 맞추고, 아래 95 % 선에 가운데 정렬
     //  content 가 있으면 글과 버튼 사이에 넣는다. closeWithKeys 면 Esc / Enter 도 첫 버튼 값으로 닫는다 (알림창)
@@ -877,6 +926,8 @@ namespace rig
               content (std::move (contentToOwn)),
               keyResult (closeWithKeys && ! buttonList.empty() ? std::optional<int> (buttonList.front().second) : std::nullopt)
         {
+            embedModal (*this, associatedComponent);
+
             if (content != nullptr)
                 addCustomComponent (content.get());
 
@@ -944,7 +995,7 @@ namespace rig
                            const std::vector<std::pair<juce::String, int>>& buttons,
                            std::function<void (int)> onResult = nullptr)
     {
-        auto* alert = new LeftClickAlertWindow (title, message, origin.getTopLevelComponent(), buttons);
+        auto* alert = new LeftClickAlertWindow (title, message, modalAnchor (origin), buttons);
         alert->setEscapeKeyCancels (false);
         alert->enterModalState (true, juce::ModalCallbackFunction::create ([onResult] (int result)
         {
@@ -988,41 +1039,50 @@ namespace rig
             content = std::move (box);
         }
 
-        auto* alert = new LeftClickAlertWindow (title, message, origin.getTopLevelComponent(), { { "OK", 0 } },
+        auto* alert = new LeftClickAlertWindow (title, message, modalAnchor (origin), { { "OK", 0 } },
                                                 icon, std::move (content), true);
         alert->enterModalState (true, nullptr, true);
     }
 
-    // 모달 창 (설정, Save, Preset Browser): 내용물의 버튼으로만 닫는다 (제목 표시줄 X 와 ESC 없음). 제목 표시줄 끌기도 왼쪽 클릭만.
+    // 모달 창 (설정, Save, Preset Browser). 제목 표시줄 끌기는 왼쪽 클릭만.
+    //  - 기본: 내용물의 버튼으로만 닫는다 (제목 표시줄 X 와 ESC 없음)
+    //  - closable (Preset Browser): 튜너처럼 X 와 ESC 로도 닫는다 (결과 0)
     // parent 가운데에 뜨고, 내용물이 창을 찾아 exitModalState 를 부르면 닫히면서 스스로 삭제된다
     struct ModalWindow final : public LeftClickOnly<juce::DialogWindow>
     {
-        ModalWindow (const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component* parent)
+        ModalWindow (const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component* parent, bool canClose)
             : LeftClickOnly (title,
                              parent != nullptr ? parent->getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId)
                                                : juce::Colours::darkgrey,
-                             false,   // ESC 로 빠져나가지 못하게
-                             true,
-                             parent != nullptr ? juce::Component::getApproximateScaleFactorForComponent (parent) : 1.0f)
+                             false,   // ESC 는 escapeKeyPressed 가 받는다 (닫기 버튼 단축키로 걸면 입력칸의 Esc 취소에도 닫힌다)
+                             false,   // 별도 창이 아니다 (embedModal)
+                             parent != nullptr ? juce::Component::getApproximateScaleFactorForComponent (parent) : 1.0f),
+              closable (canClose)
         {
             setContentOwned (content.release(), true);
+            embedModal (*this, parent);
             centreAroundComponent (parent, getWidth(), getHeight());
             setResizable (false, false);
             setUsingNativeTitleBar (false);   // JUCE 타이틀바를 써야 닫기 버튼을 없앨 수 있음
+            setTitleBarButtonsRequired (closable ? juce::DocumentWindow::closeButton : 0, false);
+            setWantsKeyboardFocus (closable);   // 자식 컴포넌트라 직접 포커스를 받아야 ESC 가 온다
         }
 
-        void closeButtonPressed() override { setVisible (false); }
+        void closeButtonPressed() override { exitModalState (0); }
 
-        static void show (const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component* parent)
+        bool escapeKeyPressed() override
         {
-            auto* window = new ModalWindow (title, std::move (content), parent);
+            if (closable)
+                exitModalState (0);
 
-            // X(닫기) 버튼 제거. 주의: 이 호출은 창(peer)을 다시 만들기 때문에 반드시 모달로 만들기 "전에" 해야 한다.
-            //       모달이 된 뒤에 호출하면 모달 상태가 풀리고 창이 바로 삭제된다.
-            window->setTitleBarButtonsRequired (0, false);
+            return closable;
+        }
 
-            // 이 창이 닫히기 전에는 아래 창을 조작할 수 없음 (닫히면 창은 스스로 삭제)
-            window->enterModalState (true, nullptr, true);
+        static void show (const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component* parent,
+                          bool closable = false)
+        {
+            // 이 창이 닫히기 전에는 아래 화면을 조작할 수 없음 (닫히면 창은 스스로 삭제)
+            (new ModalWindow (title, std::move (content), parent, closable))->enterModalState (true, nullptr, true);
         }
 
         // 내용물 안에서: 자기가 든 모달 창을 닫는다
@@ -1031,6 +1091,9 @@ namespace rig
             if (auto* window = content.findParentComponentOfClass<juce::DialogWindow>())
                 window->exitModalState (result);
         }
+
+    private:
+        const bool closable;
     };
 
     // 파일 쓰기 결과 알림 (설정창 Save 의 audio-device.xml). 앱 전체에 상태 하나:

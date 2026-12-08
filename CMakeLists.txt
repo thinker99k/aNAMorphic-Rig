@@ -5,7 +5,13 @@
 #         -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++    (Windows: clang-cl)
 #   cmake --build build
 #
-# 결과물: build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig(.exe / .app)
+# 결과물:
+#   Windows / Linux : build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig(.exe)
+#   macOS           : build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_amd64.app
+#                     build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_arm64.app
+#                     build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_amd64.component   (AU 플러그인)
+#                     build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_arm64.component
+#                     이 맥의 아키텍처에 맞는 플러그인은 빌드가 ~/Library/Audio/Plug-Ins/Components/ 에 설치한다
 
 cmake_minimum_required(VERSION 3.22)
 
@@ -19,6 +25,9 @@ if(NOT CMAKE_CXX_COMPILER)
         set(CMAKE_CXX_COMPILER clang++)
     endif()
 endif()
+
+# macOS: 지원 하한 13.0 (project() 보다 앞이어야 한다)
+set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "macOS deployment target")
 
 project(aNAMorphic-Rig VERSION 0.0.1 LANGUAGES C CXX)
 
@@ -48,7 +57,73 @@ endif()
 # ---------------------------------------------------------------------------
 option(AR_X86_AVX2_FMA "x86-64 에서 AVX2 + FMA 로 컴파일" ON)
 
-if(AR_X86_AVX2_FMA AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+# ---------------------------------------------------------------------------
+# macOS: 한 번 빌드하면 x86_64 용 / arm64 용 앱과 AU 플러그인이 따로 하나씩 나온다 (Universal 하나로 묶지 않는다)
+#   아키텍처를 지정하지 않은 바깥 빌드는 아래 내용을 아키텍처마다 한 번씩 (build/x86_64, build/arm64) 돌리고,
+#   다 된 앱과 플러그인을 결과물 자리에 이름 뒤 _amd64 / _arm64 를 붙여 복사한다 (묶음 안의 이름은 그대로 aNAMorphic-Rig)
+#   안쪽 빌드는 Xcode 생성기: 묶음의 ad-hoc 서명까지 빌드에서 끝낸다 (Xcode 설치 필요)
+#   이 맥의 아키텍처에 맞는 플러그인은 호스트가 찾는 자리에도 복사한다 (다른 쪽은 이 맥에서 돌지 않는다)
+#   -DCMAKE_OSX_ARCHITECTURES=<하나> 를 직접 주면 그 아키텍처만 이 폴더에 바로 빌드한다
+# ---------------------------------------------------------------------------
+if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
+    include(ExternalProject)
+
+    set(_products "${CMAKE_BINARY_DIR}/aNAMorphic-Rig_artefacts/Release")
+    set(_components "$ENV{HOME}/Library/Audio/Plug-Ins/Components")
+
+    foreach(_arch x86_64 arm64)
+        if(_arch STREQUAL "x86_64")
+            set(_suffix amd64)
+        else()
+            set(_suffix ${_arch})
+        endif()
+
+        # 이 맥에서 도는 쪽만 설치
+        if(_arch STREQUAL CMAKE_HOST_SYSTEM_PROCESSOR)
+            set(_install_plugin
+                COMMAND "${CMAKE_COMMAND}" -E make_directory "${_components}"
+                COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_components}/aNAMorphic-Rig.component"
+                COMMAND ditto "<BINARY_DIR>/aNAMorphic-Rig_artefacts/Release/AU/aNAMorphic-Rig.component"
+                              "${_components}/aNAMorphic-Rig.component")
+        else()
+            set(_install_plugin "")
+        endif()
+
+        ExternalProject_Add(aNAMorphic-Rig-${_arch}
+            SOURCE_DIR "${CMAKE_SOURCE_DIR}"
+            BINARY_DIR "${CMAKE_BINARY_DIR}/${_arch}"
+            CMAKE_GENERATOR Xcode
+            CMAKE_ARGS
+                -DCMAKE_OSX_ARCHITECTURES=${_arch}
+                -DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}
+                -DAR_X86_AVX2_FMA=${AR_X86_AVX2_FMA}
+            # ZERO_CHECK 먼저: CMakeLists.txt 가 바뀌었으면 Xcode 프로젝트를 다시 만든 뒤에 빌드한다
+            # (한 번에 하면 Xcode 가 다시 만들기 전의 프로젝트로 빌드해서, 소스 파일을 추가한 첫 빌드가 링크에서 실패한다)
+            BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release --target ZERO_CHECK
+                  COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release
+            BUILD_ALWAYS TRUE
+            USES_TERMINAL_BUILD TRUE
+            # ditto: 번들 안의 심볼릭 링크·서명을 그대로 복사
+            INSTALL_COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_products}/aNAMorphic-Rig_${_suffix}.app"
+                    COMMAND ditto "<BINARY_DIR>/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig.app"
+                                  "${_products}/aNAMorphic-Rig_${_suffix}.app"
+                    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_products}/aNAMorphic-Rig_${_suffix}.component"
+                    COMMAND ditto "<BINARY_DIR>/aNAMorphic-Rig_artefacts/Release/AU/aNAMorphic-Rig.component"
+                                  "${_products}/aNAMorphic-Rig_${_suffix}.component"
+                    ${_install_plugin})
+    endforeach()
+
+    return()
+endif()
+
+# 빌드 대상 아키텍처 (macOS 는 위에서 정해 준 것, 그 밖에는 이 컴퓨터)
+if(APPLE)
+    set(AR_TARGET_ARCH "${CMAKE_OSX_ARCHITECTURES}")
+else()
+    set(AR_TARGET_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
+endif()
+
+if(AR_X86_AVX2_FMA AND AR_TARGET_ARCH MATCHES "^(x86_64|AMD64|amd64)$")
     if(MSVC)   # clang-cl. /arch:AVX2 는 FMA 도 켠다
         add_compile_options(/arch:AVX2)
     else()
@@ -102,12 +177,23 @@ message(STATUS "NAM  : ${AR_NAMCORE_DIR}")
 add_subdirectory("${AR_JUCE_DIR}" "${CMAKE_BINARY_DIR}/JUCE")
 
 # ---------------------------------------------------------------------------
+# macOS (Xcode 생성기): 로컬 빌드는 ad-hoc 서명. 배포용 서명·공증은 따로
+# ---------------------------------------------------------------------------
+if(CMAKE_GENERATOR STREQUAL "Xcode")
+    set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "-")
+    set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Manual")
+    set(CMAKE_XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "")
+endif()
+
+# ---------------------------------------------------------------------------
 # namcore : NAM Core에는 라이브러리 타깃이 없어서 직접 묶음
 #
-# 주의: STATIC 이 아니라 OBJECT 라이브러리여야 한다.
+# 주의: STATIC 이 아니라 OBJECT 라이브러리여야 하고, .o 가 최종 실행 파일에 직접 링크되어야 한다.
 # NAM은 WaveNet/LSTM 등 아키텍처를 전역 static 객체로 "자가 등록"하는데,
 # 정적 라이브러리(.a/.lib)로 만들면 링커가 아무도 참조하지 않는 .o 를 버려서
 # 실행 시 "No config parser registered for architecture: WaveNet" 오류가 난다.
+# 우리 코드는 정적 라이브러리(플러그인 공용 코드)에 들어가므로, 최종 타깃마다 .o 를 따로 넣는다 (아래 TARGET_OBJECTS).
+# (STATIC + 통째 링크(WHOLE_ARCHIVE)는 동작은 하지만 느리다: 같은 프리셋에서 프로세스 CPU 약 36 % -> 40 %, 2026-12-08 인텔 맥 실측)
 # ---------------------------------------------------------------------------
 file(GLOB NAMCORE_SOURCES CONFIGURE_DEPENDS
     "${AR_NAMCORE_DIR}/NAM/*.cpp"
@@ -130,20 +216,23 @@ target_compile_definitions(namcore
 
 set_target_properties(namcore PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-# ---------------------------------------------------------------------------
-# 앱
-# ---------------------------------------------------------------------------
-juce_add_gui_app(aNAMorphic-Rig
-    VERSION "${PROJECT_VERSION}"
-    PRODUCT_NAME "aNAMorphic-Rig"
-    COMPANY_NAME "thinker99k"
-    BUNDLE_ID "com.thinker99k.anamorphic-rig"
-    MICROPHONE_PERMISSION_ENABLED TRUE   # macOS: 없으면 입력이 무음
-    MICROPHONE_PERMISSION_TEXT "Guitar input is needed to process audio."
-    NEEDS_WEB_BROWSER FALSE
-    NEEDS_CURL FALSE)
+# Xcode 는 기본으로 경고를 더 켠다 (-Wshorten-64-to-32 등). 외부 코드라 고치지 않고 끈다
+if(CMAKE_GENERATOR STREQUAL "Xcode")
+    target_compile_options(namcore PRIVATE -w)
+endif()
 
-target_sources(aNAMorphic-Rig PRIVATE
+# ---------------------------------------------------------------------------
+# 앱 : 세 OS 모두 플러그인 타깃 (juce_add_plugin)
+#   Standalone = 우리 앱 그대로 (Main.cpp. JUCE 기본 Standalone 창을 쓰지 않는다)
+#   AU (macOS) = 호스트 프로세스 안에서 도는 플러그인 (.component)
+#   다른 포맷은 AR_FORMATS 에 추가
+# ---------------------------------------------------------------------------
+set(AR_FORMATS Standalone)
+if(APPLE)
+    list(APPEND AR_FORMATS AU)
+endif()
+
+set(AR_SOURCES
         source/Main.cpp
         source/AppPaths.cpp
         source/Defaults.cpp
@@ -155,6 +244,7 @@ target_sources(aNAMorphic-Rig PRIVATE
         source/engine/param/nam/EqStage.cpp
         source/engine/param/ir/CutStage.cpp
         source/model/RigModel.cpp
+        source/processor/RigProcessor.cpp
         source/library/NamMetadata.cpp
         source/library/LibraryImport.cpp
         source/library/PresetLibrary.cpp
@@ -165,6 +255,7 @@ target_sources(aNAMorphic-Rig PRIVATE
         source/tuner/TunerAnalyzer.cpp
         source/tuner/TunerStrip.cpp
         source/ui/MainComponent.cpp
+        source/ui/PluginEditor.cpp
         source/ui/TopBar.cpp
         source/ui/SettingsDialog.cpp
         source/ui/PresetSaveDialog.cpp
@@ -188,9 +279,44 @@ target_sources(aNAMorphic-Rig PRIVATE
         source/ui/SpectrumWindow.cpp   # [SPECTRUM] 테스트용
 )
 
+juce_add_plugin(aNAMorphic-Rig
+    VERSION "${PROJECT_VERSION}"
+    PRODUCT_NAME "aNAMorphic-Rig"
+    COMPANY_NAME "thinker99k"
+    BUNDLE_ID "com.thinker99k.anamorphic-rig"
+    FORMATS ${AR_FORMATS}
+    PLUGIN_MANUFACTURER_CODE T99k
+    PLUGIN_CODE Arig
+    AU_MAIN_TYPE kAudioUnitType_Effect
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    MICROPHONE_PERMISSION_ENABLED TRUE   # macOS: 없으면 입력이 무음
+    MICROPHONE_PERMISSION_TEXT "Guitar input is needed to process audio."
+    NEEDS_WEB_BROWSER FALSE
+    NEEDS_CURL FALSE)
+
+target_sources(aNAMorphic-Rig PRIVATE
+    ${AR_SOURCES}
+    source/processor/PluginEntry.cpp)
+
+# NAM 의 .o 를 최종 타깃마다 직접 링크 (위 namcore 주석)
+foreach(_final aNAMorphic-Rig_Standalone aNAMorphic-Rig_AU)
+    if(TARGET ${_final})
+        target_sources(${_final} PRIVATE $<TARGET_OBJECTS:namcore>)
+    endif()
+endforeach()
+
+# Standalone 결과물 자리는 앱 하나만 만들던 때와 같게 (JUCE 기본은 한 단계 아래 Standalone/)
+set_target_properties(aNAMorphic-Rig_Standalone PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/aNAMorphic-Rig_artefacts/$<CONFIG>")
+
 target_include_directories(aNAMorphic-Rig PRIVATE source)
 
-target_compile_definitions(aNAMorphic-Rig PRIVATE
+# PUBLIC: 포맷별 래퍼 타깃도 JUCE 모듈을 같은 설정으로 봐야 한다
+target_compile_definitions(aNAMorphic-Rig PUBLIC
+    JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1   # Standalone 은 Main.cpp 의 앱
+    JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:aNAMorphic-Rig,JUCE_PRODUCT_NAME>"

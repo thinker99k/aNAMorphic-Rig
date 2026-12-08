@@ -2,8 +2,8 @@
 
 namespace rig
 {
-    EditView::EditView (RigModel& m, juce::AudioDeviceManager& dm)
-        : chainView (m, dm),
+    EditView::EditView (RigModel& m, juce::AudioDeviceManager* dm, const juce::AudioProcessor& p)
+        : chainView (m, dm, p),
           paramBar (m),
           blockEditor (m),
           sceneBar (m)
@@ -38,6 +38,20 @@ namespace rig
         paramBar.setBounds (area.removeFromTop (unit));
         sceneBar.setBounds (area.removeFromBottom (unit));
         blockEditor.setBounds (area);
+    }
+
+    juce::var EditView::getViewState() const
+    {
+        auto obj = std::make_unique<juce::DynamicObject>();
+        obj->setProperty ("map", chainView.getViewState());
+        obj->setProperty ("selector", blockEditor.getViewState());
+        return juce::var (obj.release());
+    }
+
+    void EditView::setViewState (const juce::var& state)
+    {
+        chainView.setViewState (state.getProperty ("map", {}));
+        blockEditor.setViewState (state.getProperty ("selector", {}));
     }
 
     void EditView::dragOperationStarted (const juce::DragAndDropTarget::SourceDetails& details)

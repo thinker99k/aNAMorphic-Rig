@@ -3,7 +3,7 @@
 #include "Block.h"
 #include "Merge.h"
 
-#include <juce_audio_devices/juce_audio_devices.h>
+#include <juce_audio_basics/juce_audio_basics.h>
 
 #include <array>
 #include <atomic>
@@ -12,7 +12,7 @@
 
 namespace rig
 {
-    // 오디오 장치 콜백 + 직렬/병렬 체인 처리기.
+    // 직렬/병렬 체인 처리기 (처리 핵심). 장치 콜백도 플러그인 호스트도 모른다: RigProcessor 가 prepare / process / release 를 부른다.
     //
     // 스레드 모델
     //  - 메시지(UI) 스레드가 처리할 블록 트리(프로그램)를 setProgram() 으로 넘긴다.
@@ -31,9 +31,9 @@ namespace rig
     //  - 페이드 중에 온 새 프로그램은 페이드가 끝난 뒤 최신 것 하나만 적용한다.
     //
     // 입출력 채널
-    //  - 장치는 Settings 에서 고른 채널만 연다 (입력 1개, 출력 1개 또는 스테레오 쌍. audio-device.xml 에 JUCE 가 저장).
-    //    엔진은 채널을 고르지 않는다: 열린 입력의 첫 채널을 읽고, 모노 결과를 열린 출력 채널 전부에 복사한다
-    class AudioEngine final : public juce::AudioIODeviceCallback
+    //  - 엔진은 채널을 고르지 않는다: 받은 입력의 첫 채널을 읽고, 모노 결과를 받은 출력 채널 전부에 복사한다.
+    //    (Standalone: 장치는 Settings 에서 고른 채널만 연다. 입력 1개, 출력 1개 또는 스테레오 쌍, audio-device.xml 에 JUCE 가 저장)
+    class AudioEngine final
     {
     public:
         // 프로그램의 노드 하나: 블록 하나, 또는 병렬(두 갈래 + 합류 Merge). 병렬은 한 단계만 (갈래 안에 병렬 없음)
@@ -58,7 +58,7 @@ namespace rig
         static constexpr float outputMaxDb =  18.0f;
 
         AudioEngine() = default;
-        ~AudioEngine() override;
+        ~AudioEngine();
 
         // --- 메시지 스레드 전용 ---
         void setProgram (Program program);
@@ -94,15 +94,18 @@ namespace rig
         void setScopeEnabled (bool shouldBeEnabled) noexcept { scopeEnabled.store (shouldBeEnabled, std::memory_order_relaxed); }
         // [SPECTRUM] end
 
-        // --- AudioIODeviceCallback ---
-        void audioDeviceIOCallbackWithContext (const float* const* inputChannelData,
-                                               int numInputChannels,
-                                               float* const* outputChannelData,
-                                               int numOutputChannels,
-                                               int numSamples,
-                                               const juce::AudioIODeviceCallbackContext& context) override;
-        void audioDeviceAboutToStart (juce::AudioIODevice* device) override;
-        void audioDeviceStopped() override;
+        // --- 처리 (RigProcessor 가 부른다) ---
+        // prepare / release: 오디오가 멈춘 상태에서 (할당·Reset 허용). 같은 값으로 다시 불러도 된다
+        void prepare (double sampleRate, int maxBlockSize);
+        void release();
+
+        // 오디오 스레드. 입력과 출력이 같은 버퍼여도 된다 (조각마다 입력을 먼저 복사한 뒤 출력에 쓴다).
+        // numSamples 가 prepare 의 블록 크기보다 크면 나눠서 처리한다
+        void process (const float* const* inputChannelData,
+                      int numInputChannels,
+                      float* const* outputChannelData,
+                      int numOutputChannels,
+                      int numSamples) noexcept;
 
     private:
         // 페이드 중 처리 순서의 한 칸: 양쪽에 남은 노드 하나, 또는 달라진 구간(gap) 하나
@@ -154,7 +157,7 @@ namespace rig
 
         std::vector<Retired> retired;
         std::atomic<juce::uint64> callbackCount { 0 };
-        std::atomic<bool> deviceRunning { false };
+        std::atomic<bool> running { false };   // prepare 와 release 사이
 
         std::atomic<double> sampleRate { 48000.0 };
         std::atomic<int> maxBlockSize { 512 };

@@ -4,9 +4,134 @@
 #include "ValueSteps.h"
 #include "engine/BlockFactory.h"
 
+#include <map>
+#include <tuple>
+
 namespace rig
 {
-    RigModel::RigModel (AudioEngine& e) : engine (e)
+    namespace
+    {
+        // 목록 (작업본, 이력의 한 칸) 안의 모든 블록
+        template <typename Fn>
+        void forEachSlotIn (std::vector<RigModel::Item>& items, Fn&& fn)
+        {
+            for (auto& item : items)
+            {
+                if (auto* slot = std::get_if<RigModel::Slot> (&item))
+                    fn (*slot);
+                else
+                    for (auto& branch : std::get<RigModel::Parallel> (item).branches)
+                        for (auto& s : branch)
+                            fn (s);
+            }
+        }
+
+        bool isWholeNumber (const juce::var& v) { return v.isInt() || v.isInt64(); }
+        bool isTrue (const juce::var& v)        { return v.isBool() && (bool) v; }
+
+        juce::var idPair (juce::uint64 slot, juce::uint64 parallel)
+        {
+            auto obj = std::make_unique<juce::DynamicObject>();
+            obj->setProperty ("slot", (juce::int64) slot);
+            obj->setProperty ("parallel", (juce::int64) parallel);
+            return juce::var (obj.release());
+        }
+
+        template <typename Values>
+        juce::var numberList (const Values& values)
+        {
+            juce::Array<juce::var> list;
+
+            for (const auto v : values)
+                list.add ((juce::int64) v);
+
+            return list;
+        }
+
+        juce::var writeTouched (const RigModel::Touched& t)
+        {
+            auto obj = std::make_unique<juce::DynamicObject>();
+            obj->setProperty ("slots", numberList (t.slots));
+            obj->setProperty ("parallels", numberList (t.parallels));
+            obj->setProperty ("params", numberList (t.params));
+            obj->setProperty ("power", t.power);
+            obj->setProperty ("branchPower", numberList (t.branchPower));
+            obj->setProperty ("branchLevel", numberList (t.branchLevel));
+            obj->setProperty ("scenes", numberList (t.scenes));
+            obj->setProperty ("stomps", numberList (t.stomps));
+            return juce::var (obj.release());
+        }
+
+        std::vector<int> readNumbers (const juce::var& list)
+        {
+            std::vector<int> numbers;
+
+            if (const auto* values = list.getArray())
+                for (const auto& v : *values)
+                    if (isWholeNumber (v))
+                        numbers.push_back ((int) v);
+
+            return numbers;
+        }
+    }
+
+    // 같은 객체 = 같은 번호 (1 부터. 0 = 없음)
+    struct RigModel::StateWriter
+    {
+        template <typename Map>
+        static int number (Map& map, const typename Map::key_type& key)
+        {
+            return map.try_emplace (key, (int) map.size() + 1).first->second;
+        }
+
+        // DSP 는 그 파일·파라미터 객체로 로딩한 것까지 같아야 같은 번호 (새 파일을 로딩하는 동안은 옛 DSP 를 들고 있다)
+        std::map<std::tuple<const Block*, const BlockParams*, juce::String>, int> loads;
+        std::map<const BlockParams*, int> params;
+        std::map<const Merge*, int> merges;
+    };
+
+    struct RigModel::StateReader
+    {
+        int& nextLoad;                                       // RigModel::nextSharedLoad
+        std::map<juce::int64, juce::uint64> ids {};          // 덩어리의 id -> 새 id
+        std::map<int, int> loads {};                         // 덩어리의 DSP 번호 -> Slot::sharedLoad
+        std::map<int, std::shared_ptr<BlockParams>> params {};
+        std::map<int, std::shared_ptr<Merge>> merges {};
+
+        juce::uint64 idOf (const juce::var& saved) const
+        {
+            const auto found = isWholeNumber (saved) ? ids.find ((juce::int64) saved) : ids.end();
+            return found != ids.end() ? found->second : 0;
+        }
+
+        std::vector<juce::uint64> idsOf (const juce::var& list) const
+        {
+            std::vector<juce::uint64> result;
+
+            if (const auto* values = list.getArray())
+                for (const auto& v : *values)
+                    if (const auto id = idOf (v); id != 0)
+                        result.push_back (id);
+
+            return result;
+        }
+
+        RigModel::Touched touched (const juce::var& json) const
+        {
+            RigModel::Touched t;
+            t.slots = idsOf (json.getProperty ("slots", {}));
+            t.parallels = idsOf (json.getProperty ("parallels", {}));
+            t.params = readNumbers (json.getProperty ("params", {}));
+            t.power = isTrue (json.getProperty ("power", {}));
+            t.branchPower = readNumbers (json.getProperty ("branchPower", {}));
+            t.branchLevel = readNumbers (json.getProperty ("branchLevel", {}));
+            t.scenes = readNumbers (json.getProperty ("scenes", {}));
+            t.stomps = readNumbers (json.getProperty ("stomps", {}));
+            return t;
+        }
+    };
+
+    RigModel::RigModel (AudioEngine& e, Host h) : engine (e), host (h)
     {
         for (int i = 0; i < numScenes; ++i)
             sceneNames[(size_t) i] = defaultSceneName (i);
@@ -22,7 +147,7 @@ namespace rig
     }
 
     //==============================================================================
-    // 앱 전역 설정 : ~/Documents/aNAMorphic-Rig/settings.json  (JSON)
+    // 앱 전역 설정 : ~/Documents/aNAMorphic-Rig/settings.json  (JSON). Standalone 만 (플러그인은 읽지도 쓰지도 않는다)
     //
     //  { "version": 1, "inputGainDb": 0.0, "outputGainDb": -3.5, "tunerPitch": 440, "preset": "Lead" }
     //  tunerPitch 가 숫자가 아니면 440, 범위 밖은 410 ~ 470 으로 자른다
@@ -30,22 +155,10 @@ namespace rig
 
     void RigModel::loadSettings()
     {
-        const auto file = paths::settingsFile();
-
-        if (file.existsAsFile())
+        if (const auto file = paths::settingsFile(); host == Host::standalone && file.existsAsFile())
         {
             const auto json = juce::JSON::parse (file);
-
-            inputGainDb  = juce::jlimit (AudioEngine::inputMinDb, AudioEngine::inputMaxDb,
-                                         (float) json.getProperty ("inputGainDb", 0.0));
-            outputGainDb = juce::jlimit (AudioEngine::outputMinDb, AudioEngine::outputMaxDb,
-                                         (float) json.getProperty ("outputGainDb", 0.0));
-
-            const auto pitch = json.getProperty ("tunerPitch", {});
-
-            if (pitch.isInt() || pitch.isDouble())
-                setTunerPitchHz ((int) std::lround ((double) pitch));
-
+            applySettingsJson (json);
             startPreset = json.getProperty ("preset", {}).toString();
         }
 
@@ -53,8 +166,24 @@ namespace rig
         engine.setOutputGainDb (outputGainDb);
     }
 
+    void RigModel::applySettingsJson (const juce::var& json)
+    {
+        inputGainDb  = juce::jlimit (AudioEngine::inputMinDb, AudioEngine::inputMaxDb,
+                                     (float) json.getProperty ("inputGainDb", 0.0));
+        outputGainDb = juce::jlimit (AudioEngine::outputMinDb, AudioEngine::outputMaxDb,
+                                     (float) json.getProperty ("outputGainDb", 0.0));
+
+        const auto pitch = json.getProperty ("tunerPitch", {});
+
+        if (pitch.isInt() || pitch.isDouble())
+            setTunerPitchHz ((int) std::lround ((double) pitch));
+    }
+
     void RigModel::saveSettings() const
     {
+        if (host == Host::plugin)
+            return;
+
         auto root = std::make_unique<juce::DynamicObject>();
         root->setProperty ("version", 1);
         root->setProperty ("inputGainDb", steps::roundTo (inputGainDb, steps::dbDecimals));    // float 꼬리 없이
@@ -146,27 +275,177 @@ namespace rig
         return presets.find (name) != nullptr && (presetBuiltIn || ! name.equalsIgnoreCase (presetName));
     }
 
+    //==============================================================================
+    // 플러그인 상태 덩어리의 "model" (호스트 프로젝트에 들어간다. JSON) = 모델이 가진 것 전부
+    //
+    //  { "name": "Lead", "modified": true, "inputGainDb": 0.0, "outputGainDb": -3.5, "muted": false, "tunerPitch": 440,
+    //    "view": "edit", "play": "scene", "stompOn": [8], "selection": { "slot": 3, "parallel": 0 },
+    //    "preset": { 프리셋 파일과 같은 내용 }, "undo": [ 이력 ], "redo": [ 이력 ] }
+    //  name     = 열려 있던 프리셋 이름 (내장 프리셋이면 빈 글. settings.json 의 "preset" 과 같다)
+    //  modified = 저장 안 한 편집이 있었다 (화면의 *)
+    //  볼륨·튜너 기준음은 settings.json 과 같은 칸 이름, 같은 범위
+    //  이력 한 칸 = { "blocks", "sceneNames", "scene", "selection", "otherSelection", "touched", "otherTouched" } (Snapshot)
+    //  덩어리 안의 블록·병렬에는 프리셋 파일에 없는 칸이 더 있다 (StateWriter):
+    //    id        = 선택·이력이 가리키는 번호
+    //    dspRef    = 같은 번호끼리 DSP 하나를 같이 쓴다 (0 = 혼자). 이력의 블록은 대부분 작업본과 같은 DSP 다
+    //    paramsRef = 같은 번호끼리 파라미터 객체 하나를,  mergeRef = 같은 번호끼리 합류 객체 하나를
+    //  넣지 않는 것: 조작 도중의 상태 (끌고 있는 노브의 되돌리기 칸), Undo / Redo 뒤 잠깐 보이는 강조
+
+    juce::var RigModel::getState() const
+    {
+        StateWriter writer;
+
+        juce::Array<juce::var> stomps;
+        for (const bool on : stompOn)
+            stomps.add (on);
+
+        auto root = std::make_unique<juce::DynamicObject>();
+        root->setProperty ("name", presetBuiltIn ? juce::String() : presetName);
+        root->setProperty ("modified", modified);
+        root->setProperty ("inputGainDb", steps::roundTo (inputGainDb, steps::dbDecimals));
+        root->setProperty ("outputGainDb", steps::roundTo (outputGainDb, steps::dbDecimals));
+        root->setProperty ("muted", outputMuted);
+        root->setProperty ("tunerPitch", tunerPitchHz);
+        root->setProperty ("view", mode.view == View::live ? "live" : "edit");
+        root->setProperty ("play", mode.play == PlayMode::stomp ? "stomp" : "scene");
+        root->setProperty ("stompOn", stomps);
+        root->setProperty ("selection", idPair (selectedSlotId, selectedParallelId));
+        root->setProperty ("preset", presetToJson (&writer));
+        root->setProperty ("undo", writeSnapshots (undoStack, writer));
+        root->setProperty ("redo", writeSnapshots (redoStack, writer));
+        return juce::var (root.release());
+    }
+
+    void RigModel::setState (const juce::var& state)
+    {
+        if (state.getDynamicObject() == nullptr)
+            return;
+
+        applySettingsJson (state);
+        outputMuted = isTrue (state.getProperty ("muted", {}));   // 엔진에는 open 이 넘긴다
+        mode.view = state.getProperty ("view", {}).toString() == "live" ? View::live : View::edit;
+        mode.play = state.getProperty ("play", {}).toString() == "stomp" ? PlayMode::stomp : PlayMode::scene;
+
+        const auto name = state.getProperty ("name", {}).toString();
+        open (name.isEmpty(), name, state.getProperty ("preset", {}), isTrue (state.getProperty ("modified", {})), &state);
+    }
+
+    juce::var RigModel::writeSnapshots (const std::vector<Snapshot>& stack, StateWriter& writer)
+    {
+        juce::Array<juce::var> list;
+
+        for (const auto& s : stack)
+        {
+            juce::Array<juce::var> names;
+            for (const auto& name : s.sceneNames)
+                names.add (name);
+
+            auto obj = std::make_unique<juce::DynamicObject>();
+            obj->setProperty ("blocks", writeItems (s.chain, &writer));
+            obj->setProperty ("sceneNames", names);
+            obj->setProperty ("scene", s.scene + 1);
+            obj->setProperty ("selection", idPair (s.selection.slot, s.selection.parallel));
+            obj->setProperty ("otherSelection", idPair (s.otherSelection.slot, s.otherSelection.parallel));
+            obj->setProperty ("touched", writeTouched (s.touched));
+            obj->setProperty ("otherTouched", writeTouched (s.otherTouched));
+            list.add (juce::var (obj.release()));
+        }
+
+        return list;
+    }
+
+    std::vector<RigModel::Snapshot> RigModel::readSnapshots (const juce::var& json, StateReader& reader)
+    {
+        std::vector<Snapshot> stack;
+        const auto* list = json.getArray();
+
+        if (list == nullptr)
+            return stack;
+
+        // 블록을 먼저 모두 읽는다: 선택·강조가 가리키는 id 가 다른 칸에만 있을 수 있다
+        for (const auto& entry : *list)
+        {
+            Snapshot s;
+            s.chain = readItems (entry.getProperty ("blocks", {}), &reader);
+            stack.push_back (std::move (s));
+        }
+
+        for (size_t k = 0; k < stack.size(); ++k)
+        {
+            const auto& entry = (*list)[(int) k];
+            auto& s = stack[k];
+            const auto* names = entry.getProperty ("sceneNames", {}).getArray();
+
+            for (int i = 0; i < numScenes; ++i)
+                s.sceneNames[(size_t) i] = sanitizeSceneName (names != nullptr ? (*names)[i] : juce::var(), i);
+
+            const auto scene = entry.getProperty ("scene", {});
+            s.scene = scene.isInt() && juce::isPositiveAndBelow ((int) scene - 1, numScenes) ? (int) scene - 1 : 0;
+
+            const auto selection = [&reader, &entry] (const char* key)
+            {
+                const auto pair = entry.getProperty (key, {});
+                return Selection { reader.idOf (pair.getProperty ("slot", {})), reader.idOf (pair.getProperty ("parallel", {})) };
+            };
+
+            s.selection = selection ("selection");
+            s.otherSelection = selection ("otherSelection");
+            s.touched = reader.touched (entry.getProperty ("touched", {}));
+            s.otherTouched = reader.touched (entry.getProperty ("otherTouched", {}));
+        }
+
+        return stack;
+    }
+
     void RigModel::openPreset (const PresetLibrary::Entry* entry)
     {
-        presetBuiltIn = entry == nullptr;
+        if (entry != nullptr)
+            open (false, entry->name, entry->json, false);
+        else
+            open (true, {}, {}, false);
+    }
+
+    void RigModel::open (bool builtIn, const juce::String& name, const juce::var& json, bool isModified, const juce::var* state)
+    {
+        presetBuiltIn = builtIn;
         ++presetSerial;
-        presetName = entry != nullptr ? entry->name : juce::String (builtInPresetName);
-        modified = false;
+        presetName = builtIn ? juce::String (builtInPresetName) : name;
+        modified = isModified;
         undoStack.clear();   // 되돌리기 이력은 프리셋마다 (프리셋을 바꾸면 비운다)
         redoStack.clear();
         forgetEdit();
         highlightStart = 0;
         selectedSlotId = selectedParallelId = 0;   // 프리셋은 미선택으로 연다
 
-        applyPresetJson (entry != nullptr ? entry->json : juce::var());
+        StateReader reader { nextSharedLoad };
+        applyPresetJson (json, state != nullptr ? &reader : nullptr);
 
         syncStompStates();   // Stomp 모드면 묶인 블록은 여는 씬 값으로 시작 (로딩 전에: 새 DSP 가 isOn 을 읽는다)
 
-        forEachSlot ([this] (Slot& slot)
+        if (state != nullptr)
         {
-            applyParams (slot);   // 로딩 전에: 새 DSP 가 준비할 때 이 값에서 시작한다
-            startLoading (slot);
-        });
+            // 덩어리: 닫기 전 그대로 (이력, 선택, Stomp On/Off)
+            undoStack = readSnapshots (state->getProperty ("undo", {}), reader);
+            redoStack = readSnapshots (state->getProperty ("redo", {}), reader);
+
+            const auto selection = state->getProperty ("selection", {});
+            const auto slotId = reader.idOf (selection.getProperty ("slot", {}));
+            const auto parallelId = reader.idOf (selection.getProperty ("parallel", {}));
+            selectedSlotId = findSlot (slotId) != nullptr ? slotId : 0;
+            selectedParallelId = selectedSlotId == 0 && findParallel (parallelId) != nullptr ? parallelId : 0;
+
+            if (const auto* stomps = state->getProperty ("stompOn", {}).getArray())
+                for (int k = 0; k < numStomps; ++k)
+                    if ((*stomps)[k].isBool())
+                        stompOn[(size_t) k] = (bool) (*stomps)[k];
+        }
+
+        forEachSlot ([this] (Slot& slot) { applyParams (slot); });   // 로딩 전에: 새 DSP 가 준비할 때 이 값에서 시작한다
+
+        if (state != nullptr)
+            startSharedLoads();   // 작업본과 이력의 블록을 같이 (같은 DSP 를 쓰던 블록끼리는 한 번만)
+        else
+            forEachSlot ([this] (Slot& slot) { startLoading (slot); });
 
         // 새 프리셋의 Merge 는 아직 오디오 스레드가 쓰지 않으므로 바로 맞춘다
         forEachParallel ([this] (Parallel& p) { applyMerge (p, true); });
@@ -181,9 +460,8 @@ namespace rig
         sendChangeMessage();
     }
 
-    void RigModel::applyPresetJson (const juce::var& json)
+    void RigModel::applyPresetJson (const juce::var& json, StateReader* reader)
     {
-        chain.clear();
         presetCharacter = PresetLibrary::characterOf (json);
         presetInstrument = PresetLibrary::instrumentOf (json);
 
@@ -195,16 +473,38 @@ namespace rig
         for (int i = 0; i < numScenes; ++i)
             sceneNames[(size_t) i] = sanitizeSceneName (names != nullptr ? (*names)[i] : juce::var(), i);
 
-        const auto* blocks = json.getProperty ("blocks", {}).getArray();
+        chain = readItems (json.getProperty ("blocks", {}), reader);
+    }
+
+    juce::uint64 RigModel::idFor (const juce::var& json, StateReader* reader)
+    {
+        const auto saved = json.getProperty ("id", {});
+
+        if (reader == nullptr || ! isWholeNumber (saved))
+            return nextId++;
+
+        const auto [found, isNew] = reader->ids.try_emplace ((juce::int64) saved, nextId);
+
+        if (isNew)
+            ++nextId;
+
+        return found->second;
+    }
+
+    // "blocks" 배열 -> 본 줄 (프리셋 파일, 덩어리의 작업본과 이력 한 칸이 같은 모양)
+    std::vector<RigModel::Item> RigModel::readItems (const juce::var& json, StateReader* reader)
+    {
+        std::vector<Item> items;
+        const auto* blocks = json.getArray();
 
         if (blocks == nullptr)
-            return;
+            return items;
 
         for (const auto& b : *blocks)
         {
             if (b.getProperty ("type", {}).toString() != "parallel")
             {
-                chain.emplace_back (readSlot (b, nextId++));
+                items.emplace_back (readSlot (b, idFor (b, reader), reader));
                 continue;
             }
 
@@ -213,6 +513,14 @@ namespace rig
                 continue;   // 갈래가 두 개가 아니면 버린다
 
             auto parallel = makeParallel();
+
+            if (reader != nullptr)
+            {
+                parallel.id = idFor (b, reader);
+
+                if (const auto ref = b.getProperty ("mergeRef", {}); isWholeNumber (ref) && (int) ref > 0)
+                    parallel.merge = reader->merges.try_emplace ((int) ref, parallel.merge).first->second;
+            }
 
             for (size_t k = 0; k < 2; ++k)
             {
@@ -233,7 +541,7 @@ namespace rig
                 if (auto* slots = branch.getProperty ("blocks", {}).getArray())
                     for (const auto& s : *slots)
                         if (s.getProperty ("type", {}).toString() != "parallel")   // 갈래 안 병렬은 버린다
-                            parallel.branches[k].push_back (readSlot (s, nextId++));
+                            parallel.branches[k].push_back (readSlot (s, idFor (s, reader), reader));
             }
 
             // 블록이 없는 갈래가 있으면 병렬이 아니다: 남은 갈래 블록만 본 줄에
@@ -241,13 +549,15 @@ namespace rig
             {
                 for (auto& branch : parallel.branches)
                     for (auto& slot : branch)
-                        chain.emplace_back (std::move (slot));
+                        items.emplace_back (std::move (slot));
 
                 continue;
             }
 
-            chain.emplace_back (std::move (parallel));
+            items.emplace_back (std::move (parallel));
         }
+
+        return items;
     }
 
     void RigModel::resetPreset()
@@ -294,7 +604,7 @@ namespace rig
         tunerPitchHz = juce::jlimit (tunerPitchMinHz, tunerPitchMaxHz, hz);
     }
 
-    RigModel::Slot RigModel::readSlot (const juce::var& json, juce::uint64 id)
+    RigModel::Slot RigModel::readSlot (const juce::var& json, juce::uint64 id, StateReader* reader)
     {
         Slot slot;
         slot.id = id;
@@ -335,10 +645,33 @@ namespace rig
             }
         }
 
+        if (reader != nullptr)
+        {
+            // 같은 번호끼리 파라미터 객체와 DSP 를 같이 쓴다 (DSP 는 startSharedLoads 가 번호마다 한 번 로딩)
+            if (const auto ref = json.getProperty ("paramsRef", {}); slot.params != nullptr && isWholeNumber (ref) && (int) ref > 0)
+                slot.params = reader->params.try_emplace ((int) ref, slot.params).first->second;
+
+            const auto ref = json.getProperty ("dspRef", {});
+
+            if (isWholeNumber (ref) && (int) ref > 0)
+            {
+                const auto [found, isNew] = reader->loads.try_emplace ((int) ref, reader->nextLoad);
+
+                if (isNew)
+                    ++reader->nextLoad;
+
+                slot.sharedLoad = found->second;
+            }
+            else
+            {
+                slot.sharedLoad = reader->nextLoad++;
+            }
+        }
+
         return slot;
     }
 
-    juce::var RigModel::writeSlot (const Slot& slot)
+    juce::var RigModel::writeSlot (const Slot& slot, StateWriter* writer)
     {
         auto obj = std::make_unique<juce::DynamicObject>();
         obj->setProperty ("type", toString (slot.type));
@@ -379,10 +712,19 @@ namespace rig
             obj->setProperty ("params", juce::var (params.release()));
         }
 
+        if (writer != nullptr)
+        {
+            obj->setProperty ("id", (juce::int64) slot.id);
+            obj->setProperty ("paramsRef", slot.params != nullptr ? StateWriter::number (writer->params, slot.params.get()) : 0);
+            obj->setProperty ("dspRef", slot.dsp != nullptr
+                                            ? StateWriter::number (writer->loads, { slot.dsp.get(), slot.params.get(), slot.file.getFullPathName() })
+                                            : 0);
+        }
+
         return juce::var (obj.release());
     }
 
-    juce::var RigModel::writeParallel (const Parallel& parallel)
+    juce::var RigModel::writeParallel (const Parallel& parallel, StateWriter* writer)
     {
         juce::Array<juce::var> branches;
 
@@ -397,7 +739,7 @@ namespace rig
             }
 
             for (const auto& slot : parallel.branches[k])
-                blocks.add (writeSlot (slot));
+                blocks.add (writeSlot (slot, writer));
 
             auto branch = std::make_unique<juce::DynamicObject>();
             branch->setProperty ("on", on);
@@ -409,21 +751,33 @@ namespace rig
         auto obj = std::make_unique<juce::DynamicObject>();
         obj->setProperty ("type", "parallel");
         obj->setProperty ("branches", branches);
+
+        if (writer != nullptr)
+        {
+            obj->setProperty ("id", (juce::int64) parallel.id);
+            obj->setProperty ("mergeRef", parallel.merge != nullptr ? StateWriter::number (writer->merges, parallel.merge.get()) : 0);
+        }
+
         return juce::var (obj.release());
     }
 
-    juce::var RigModel::presetToJson() const
+    juce::Array<juce::var> RigModel::writeItems (const std::vector<Item>& items, StateWriter* writer)
     {
         juce::Array<juce::var> blocks;
 
-        for (const auto& item : chain)
+        for (const auto& item : items)
         {
             if (const auto* slot = std::get_if<Slot> (&item))
-                blocks.add (writeSlot (*slot));
+                blocks.add (writeSlot (*slot, writer));
             else
-                blocks.add (writeParallel (std::get<Parallel> (item)));
+                blocks.add (writeParallel (std::get<Parallel> (item), writer));
         }
 
+        return blocks;
+    }
+
+    juce::var RigModel::presetToJson (StateWriter* writer) const
+    {
         juce::Array<juce::var> names;
 
         for (const auto& name : sceneNames)
@@ -435,7 +789,7 @@ namespace rig
         root->setProperty ("instrument", presetInstrument);
         root->setProperty ("scene", currentScene + 1);
         root->setProperty ("sceneNames", names);
-        root->setProperty ("blocks", blocks);
+        root->setProperty ("blocks", writeItems (chain, writer));
         return juce::var (root.release());
     }
 
@@ -1636,6 +1990,7 @@ namespace rig
         ++slot.loadGeneration;
         slot.error.clear();
         slot.loading = false;
+        slot.sharedLoad = 0;   // 덩어리의 같이 쓰는 로딩을 기다리던 블록이면 이제 따로 간다
 
         if (! usesFile (slot.type) || slot.file == juce::File())
         {
@@ -1647,6 +2002,7 @@ namespace rig
         // 로딩 중에는 체인 전체를 옛 소리로 둔다 (자리가 바뀐 블록의 옛 인스턴스를 새 자리에서 돌릴 수 없으므로)
         slot.loading = true;
         waitingForLoads = true;
+        loadPending.store (true, std::memory_order_release);
 
         const auto slotId = slot.id;
         const auto generation = slot.loadGeneration;
@@ -1677,6 +2033,102 @@ namespace rig
         });
     }
 
+    // 덩어리에서 되살린 블록: 작업본과 이력 (Undo / Redo) 을 통틀어 번호마다 한 번 로딩하고, 그 번호의 블록이 모두 같은 DSP 를 받는다.
+    // 닫기 전에 메모리에 있던 모양 그대로라 (이력의 블록은 대부분 작업본과 같은 DSP) 다시 열어도 Undo 가 바로 된다.
+    // 작업본의 로딩이 먼저다 (번호가 작다, 로더는 한 줄)
+    void RigModel::startSharedLoads()
+    {
+        struct Job
+        {
+            BlockType type;
+            juce::File file;
+            std::shared_ptr<BlockParams> params;
+        };
+
+        std::map<int, Job> jobs;
+
+        const auto collect = [&jobs] (Slot& slot)
+        {
+            if (! usesFile (slot.type) || slot.file == juce::File())
+                slot.sharedLoad = 0;
+
+            slot.loading = slot.sharedLoad != 0;
+
+            if (slot.loading)
+                jobs.try_emplace (slot.sharedLoad, Job { slot.type, slot.file, slot.params });
+        };
+
+        forEachSlotIn (chain, collect);
+
+        for (auto* stack : { &undoStack, &redoStack })
+            for (auto& past : *stack)
+                forEachSlotIn (past.chain, collect);
+
+        const auto sr = engine.getSampleRate();
+        const auto bs = engine.getMaxBlockSize();
+        juce::WeakReference<RigModel> weakThis (this);
+
+        for (const auto& entry : jobs)
+        {
+            loader.addJob ([weakThis, sharedLoad = entry.first, job = entry.second, sr, bs]
+            {
+                juce::String error;
+                auto block = loadBlock (job.type, job.file, error, job.params);
+
+                if (block != nullptr)
+                    block->prepare (sr, bs);
+
+                juce::MessageManager::callAsync ([weakThis, sharedLoad, block, error]
+                {
+                    if (auto* self = weakThis.get())
+                        self->onSharedLoaded (sharedLoad, block, error);
+                });
+            });
+        }
+    }
+
+    void RigModel::onSharedLoaded (int sharedLoad, std::shared_ptr<Block> block, juce::String error)
+    {
+        const auto take = [&] (Slot& slot)
+        {
+            if (slot.sharedLoad != sharedLoad)
+                return false;   // 그 사이 따로 로딩을 시작했거나 (startLoading) 다른 번호
+
+            slot.sharedLoad = 0;
+            slot.loading = false;
+            slot.dsp = block;
+            slot.error = error;
+            return true;
+        };
+
+        for (auto* stack : { &undoStack, &redoStack })
+            for (auto& past : *stack)
+                forEachSlotIn (past.chain, take);
+
+        if (pendingUndo.has_value())
+            forEachSlotIn (pendingUndo->chain, take);
+
+        bool inChain = false;
+
+        forEachSlotIn (chain, [&] (Slot& slot)
+        {
+            if (! take (slot))
+                return;
+
+            inChain = true;
+
+            // 아직 오디오 스레드가 쓰지 않는 새 블록이므로 On/Off 를 바로 맞춘다
+            if (block != nullptr)
+                block->setOn (isOn (slot), true);
+        });
+
+        if (inChain)
+        {
+            rebuildChain();
+            sendChangeMessage();
+        }
+    }
+
     void RigModel::onLoaded (juce::uint64 slotId, int generation, std::shared_ptr<Block> block, juce::String error)
     {
         auto* slot = editSlot (slotId);
@@ -1704,7 +2156,10 @@ namespace rig
             forEachSlot ([&] (const Slot& s) { loading = loading || s.loading; });
 
             if (loading)
+            {
+                loadPending.store (true, std::memory_order_release);
                 return;
+            }
 
             waitingForLoads = false;
         }
@@ -1738,6 +2193,7 @@ namespace rig
         }
 
         engine.setProgram (std::move (program));
+        loadPending.store (false, std::memory_order_release);
     }
 
     void RigModel::changed()

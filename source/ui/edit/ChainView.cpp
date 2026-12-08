@@ -1276,7 +1276,8 @@ namespace rig
     };
 
     //==============================================================================
-    ChainView::ChainView (RigModel& m, juce::AudioDeviceManager& dm) : model (m), deviceManager (dm)
+    ChainView::ChainView (RigModel& m, juce::AudioDeviceManager* dm, const juce::AudioProcessor& p)
+        : model (m), deviceManager (dm), processor (p)
     {
         viewport.setScrollBarsShown (false, true);
         addAndMakeVisible (viewport);
@@ -1293,13 +1294,18 @@ namespace rig
             addChildComponent (label);   // viewport 다음에 넣어 위에 그린다
         }
         model.addChangeListener (this);
-        deviceManager.addChangeListener (this);
+
+        if (deviceManager != nullptr)
+            deviceManager->addChangeListener (this);
+
         rebuild();
     }
 
     ChainView::~ChainView()
     {
-        deviceManager.removeChangeListener (this);
+        if (deviceManager != nullptr)
+            deviceManager->removeChangeListener (this);
+
         model.removeChangeListener (this);
     }
 
@@ -1336,16 +1342,31 @@ namespace rig
         // 블록 수가 작으므로 변경 때마다 통째로 다시 만든다 (단순함 우선)
         const auto scroll = viewport.getViewPosition();
 
-        // IN / OUT = Settings 에서 골라 지금 열려 있는 장치 채널 번호 (입력 하나, 출력 하나 또는 스테레오 쌍)
+        // IN / OUT 채널 번호 (하나 또는 스테레오 쌍). 쓸 채널이 없으면 빈 글
+        //  - Standalone: Settings 에서 골라 지금 열려 있는 장치 채널
+        //  - 플러그인: 호스트가 정한 버스의 채널 (1 부터)
         const auto channels = [] (const juce::BigInteger& active)
         {
             const int first = active.findNextSetBit (0);
             return first < 0 ? juce::String() : channelText (first, juce::jmin (2, active.countNumberOfSetBits()));
         };
+        const auto busChannels = [] (int count)
+        {
+            return count <= 0 ? juce::String() : channelText (0, juce::jmin (2, count));
+        };
 
-        const auto* device = deviceManager.getCurrentAudioDevice();
-        const auto inputText = device != nullptr ? channels (device->getActiveInputChannels()) : juce::String();
-        const auto outputText = device != nullptr ? channels (device->getActiveOutputChannels()) : juce::String();
+        juce::String inputText, outputText;
+
+        if (model.isPlugin())
+        {
+            inputText = busChannels (processor.getTotalNumInputChannels());
+            outputText = busChannels (processor.getTotalNumOutputChannels());
+        }
+        else if (const auto* device = deviceManager != nullptr ? deviceManager->getCurrentAudioDevice() : nullptr)
+        {
+            inputText = channels (device->getActiveInputChannels());
+            outputText = channels (device->getActiveOutputChannels());
+        }
 
         // 흘러가는 파일명: 선택 블록, 그 파일, 프리셋, 씬이 바뀌면 처음 위치로 (그 외 알림으로는 이어서 흐른다)
         const auto* current = model.getSelectedSlot();
@@ -1406,6 +1427,24 @@ namespace rig
             if (! tile.isEmpty() && (tile.getX() < view.getX() || tile.getRight() > view.getRight()))
                 viewport.setViewPosition (juce::jmax (0, tile.getCentreX() - view.getWidth() / 2), 0);
         }
+    }
+
+    juce::var ChainView::getViewState() const
+    {
+        auto obj = std::make_unique<juce::DynamicObject>();
+        obj->setProperty ("scroll", viewport.getViewPositionX());
+        return juce::var (obj.release());
+    }
+
+    void ChainView::setViewState (const juce::var& state)
+    {
+        const auto scroll = state.getProperty ("scroll", {});
+
+        if (! scroll.isInt())
+            return;
+
+        shownSelectedId = model.getSelectedSlotId();   // 선택된 블록 쪽으로 스크롤을 옮기지 않는다 (닫기 전 위치 그대로)
+        viewport.setViewPosition ((int) scroll, 0);
     }
 
     void ChainView::timerCallback()

@@ -29,7 +29,7 @@ namespace rig
                            public juce::DragAndDropContainer
     {
     public:
-        EditView (RigModel& model, juce::AudioDeviceManager& deviceManager);
+        EditView (RigModel& model, juce::AudioDeviceManager* deviceManager, const juce::AudioProcessor& processor);
 
         std::function<void()> onLiveClicked;    // 씬 바의 Live 버튼
         std::function<void()> onTunerClicked;   // 씬 바의 Tuner 버튼
@@ -42,6 +42,10 @@ namespace rig
         void showSpectrumButton (std::function<void()> onClick) { chainView.showSpectrumButton (std::move (onClick)); }   // [SPECTRUM]
 
         void cancelEditing() { sceneBar.cancelEditing(); }   // 씬 바의 씬 이름 편집을 끝낸다
+
+        // 화면이 직접 가진 값 (RigProcessor::viewState): { "map": 패치맵, "selector": 선택기 }. 파라미터 바와 씬 바는 가진 값이 없다
+        juce::var getViewState() const;
+        void setViewState (const juce::var&);
 
         void resized() override;
         void visibilityChanged() override;   // 숨겨진 동안(Live 모드) 무거운 갱신을 멈추고, 다시 보이면 한 번 맞춘다

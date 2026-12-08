@@ -8,13 +8,14 @@
 
 namespace rig
 {
-    MainComponent::MainComponent (juce::AudioDeviceManager& dm, AudioEngine& e, RigModel& m)
+    MainComponent::MainComponent (juce::AudioDeviceManager* dm, RigProcessor& p)
         : deviceManager (dm),
-          engine (e),
-          model (m),
-          topBar (m),
-          editView (m, dm),
-          liveView (m, e)
+          processor (p),
+          engine (p.getEngine()),
+          model (p.getModel()),
+          topBar (model),
+          editView (model, dm, p),
+          liveView (model, engine)
     {
         topBar.onUndo = [this] { model.undo(); };
         topBar.onRedo = [this] { model.redo(); };
@@ -36,7 +37,7 @@ namespace rig
         };
 
         // [SPECTRUM] begin (테스트용) 실행 인자 --spectrum 을 줬을 때만 패치맵 오른쪽 위에 버튼
-        if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--spectrum"))
+        if (! model.isPlugin() && juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--spectrum"))
             editView.showSpectrumButton ([this] { openSpectrum(); });
         // [SPECTRUM] end
 
@@ -54,8 +55,7 @@ namespace rig
         statusBar.muteButton.onClick = [this]
         {
             model.setOutputMuted (! model.isOutputMuted());
-            statusBar.outputKnob.setValueDb (model.isOutputMuted() ? AudioEngine::outputMinDb
-                                                                   : model.getOutputGainDb());
+            updateVolumeKnobs();
             updateMuteButton();
         };
 
@@ -68,20 +68,31 @@ namespace rig
         addAndMakeVisible (editView);
         addAndMakeVisible (liveView);
         addAndMakeVisible (statusBar);
-        liveView.setVisible (false);   // 항상 Edit 로 시작
+        liveView.setVisible (false);   // Edit 모양으로 만든 뒤 아래에서 모델의 모드로 맞춘다
 
-        statusBar.inputKnob.setValueDb (model.getInputGainDb());
-        statusBar.outputKnob.setValueDb (model.getOutputGainDb());
+        updateVolumeKnobs();
         updateMuteButton();
 
         model.addChangeListener (this);
 
         startTimerHz (30);
         setSize (minWidth, minHeight);
+
+        // 플러그인은 창을 닫았다 열 때마다 화면을 새로 만든다: 닫기 전 화면 상태와 모델의 모드 그대로.
+        // 화면 상태를 먼저 (Edit 화면이 보이는 동안 맞춘다. Live 로 숨으면 선택기가 갱신을 멈춘다)
+        setViewState (processor.viewState);
+        showView (model.getMode().view);
+
+        processor.captureView = [this] { return getViewState(); };
+        processor.applyView = [this] (const juce::var& state) { setViewState (state); };
     }
 
     MainComponent::~MainComponent()
     {
+        processor.viewState = getViewState();
+        processor.captureView = nullptr;
+        processor.applyView = nullptr;
+
         libraryImports.removeAllJobs (true, 10000);   // 대기 작업 취소, 진행 중 복사는 버퍼 경계에서 정리 (RigModel 로더와 같게 최대 10초)
         model.removeChangeListener (this);
     }
@@ -89,6 +100,26 @@ namespace rig
     void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
     {
         showView (model.getMode().view);
+
+        // 덩어리를 받았을 때 (RigModel::setState): 볼륨과 MUTE 는 따로 알리지 않으므로 여기서 맞춘다
+        updateVolumeKnobs();
+        updateMuteButton();
+    }
+
+    void MainComponent::updateVolumeKnobs()
+    {
+        statusBar.inputKnob.setValueDb (model.getInputGainDb());
+        statusBar.outputKnob.setValueDb (model.isOutputMuted() ? AudioEngine::outputMinDb : model.getOutputGainDb());
+    }
+
+    juce::var MainComponent::getViewState() const
+    {
+        return editView.getViewState();
+    }
+
+    void MainComponent::setViewState (const juce::var& state)
+    {
+        editView.setViewState (state);
     }
 
     //==============================================================================
@@ -165,9 +196,12 @@ namespace rig
 
     void MainComponent::openSettings()
     {
+        if (deviceManager == nullptr)
+            return;
+
         juce::Component::SafePointer<MainComponent> safeThis (this);
 
-        SettingsDialog::show (deviceManager, this, [safeThis] (bool saved)
+        SettingsDialog::show (*deviceManager, this, [safeThis] (bool saved)
         {
             if (safeThis != nullptr && saved)
                 safeThis->model.deviceChanged();
@@ -235,8 +269,7 @@ namespace rig
 
     void MainComponent::timerCallback()
     {
-        statusBar.update (engine.takeInputPeak(), deviceManager.getCpuUsage(), engine.takeOutputPeak());
-        engine.collectGarbage();
+        statusBar.update (engine.takeInputPeak(), processor.getCpuLoad(), engine.takeOutputPeak());
     }
 
     void MainComponent::paint (juce::Graphics& g)

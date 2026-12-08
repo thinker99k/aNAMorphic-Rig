@@ -46,6 +46,13 @@ namespace rig
         void refreshLibrary();   // NAM / IR 전체를 다시 스캔 (생성할 때, Refresh)
         void addFiles (const juce::Array<juce::File>& files);   // 드롭 가져오기: 저장한 파일만 읽어 넣고 검색어를 지운다
 
+        // 화면이 직접 가진 값 (RigProcessor::viewState):
+        //   { "category": 보고 있는 탭 이름, "search": 검색어, "follow": 선택 블록을 따라가던 중인지,
+        //     "highlight": 강조한 행 (파일 = 뿌리 기준 path, 내장 블록 = 종류 이름), "scroll": 보이는 목록의 세로 스크롤 (px),
+        //     "nam" / "ir": 그 표의 머리글 (열 폭·정렬·숨긴 열, TableHeaderComponent::toString) }
+        juce::var getViewState() const;
+        void setViewState (const juce::var&);
+
         void paint (juce::Graphics&) override;
         void resized() override;
 
@@ -88,7 +95,7 @@ namespace rig
         void updateFromModel();
         void showCategory (bool resetHighlight);
         void updateFolderButton();
-        Highlight currentHighlight();
+        Highlight currentHighlight() const;
         void restoreHighlight (const Highlight&);
         void applyFilter (const Highlight&);
         void clearSearch();
@@ -141,6 +148,9 @@ namespace rig
         void paintRowText (juce::Graphics&, const juce::String& text, int width, int height, bool selected, bool bold = false) const;   // 네 표 공통 칸 글자
 
         juce::TableListBox& activeList() { return shownCategory().fileType == BlockType::Ir ? irList : namList; }
+        const juce::TableListBox& activeList() const { return shownCategory().fileType == BlockType::Ir ? irList : namList; }
+        juce::TableListBox& shownList() { return shownCategory().usesFiles ? activeList() : builtInList; }
+        const juce::TableListBox& shownList() const { return shownCategory().usesFiles ? activeList() : builtInList; }
 
         RigModel& model;
 

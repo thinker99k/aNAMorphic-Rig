@@ -76,6 +76,8 @@ namespace rig
             addAndMakeVisible (b);
         }
 
+        settingsButton.setVisible (! model.isPlugin());   // 플러그인에는 Settings 가 없다 (장치는 호스트 몫)
+
         model.addChangeListener (this);
         updateFromModel();
     }

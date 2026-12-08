@@ -1,5 +1,7 @@
 #include "AudioEngine.h"
 
+#include <juce_events/juce_events.h>   // JUCE_ASSERT_MESSAGE_THREAD
+
 namespace rig
 {
 
@@ -71,10 +73,10 @@ namespace rig
         if (! hasWanted)
             return;
 
-        const bool running = deviceRunning.load();
+        const bool isRunning = running.load();
 
         // 페이드 중이면 끝날 때까지 기다린다 (collectGarbage 에서 다시 시도)
-        if (running && owned != nullptr && settled.load (std::memory_order_acquire) != owned->id)
+        if (isRunning && owned != nullptr && settled.load (std::memory_order_acquire) != owned->id)
             return;
 
         static const Program none;
@@ -88,7 +90,7 @@ namespace rig
 
         auto next = std::make_unique<Transition>();
         next->program = wanted;
-        next->crossfade = running;
+        next->crossfade = isRunning;
         diff (active, wanted, next->steps);
 
         // 같은 인스턴스는 두 번 처리할 수 없다: 새 구간의 블록/Merge 가 지금 소리에 들어 있으면(이동 등) 새 인스턴스가 올 때까지 기다린다
@@ -113,7 +115,7 @@ namespace rig
         if (conflict)
             return;
 
-        // 장치 설정이 바뀐 뒤 로딩된 블록 등: 아직 오디오 스레드가 쓰지 않으므로 여기서 다시 준비해도 된다
+        // 레이트·블록 크기가 바뀐 뒤 로딩된 블록 등: 아직 오디오 스레드가 쓰지 않으므로 여기서 다시 준비해도 된다
         const auto sr = sampleRate.load();
         const auto bs = maxBlockSize.load();
 
@@ -121,7 +123,7 @@ namespace rig
             if (block->needsPrepare (sr, bs))
                 block->prepare (sr, bs);
 
-        if (! running)
+        if (! isRunning)
             next->steps.clear();   // 페이드가 없으면 옛 구간을 붙잡아 둘 이유가 없다
 
         hasWanted = false;
@@ -193,8 +195,8 @@ namespace rig
 
         owned = std::move (next);
 
-        // 장치가 멈춰 있으면 페이드할 것이 없다
-        if (! deviceRunning.load())
+        // 오디오가 멈춰 있으면 페이드할 것이 없다
+        if (! running.load())
             settled.store (owned->id, std::memory_order_release);
     }
 
@@ -219,11 +221,11 @@ namespace rig
         JUCE_ASSERT_MESSAGE_THREAD
 
         const auto now = callbackCount.load (std::memory_order_acquire);
-        const bool running = deviceRunning.load();
+        const bool isRunning = running.load();
 
         // 교체 시점에 진행 중이던 콜백이 끝났다면(카운트가 2 이상 증가) 더 이상 옛 Transition 을 보지 않는다
         retired.erase (std::remove_if (retired.begin(), retired.end(),
-                                       [&] (const Retired& r) { return ! running || now >= r.callbackStamp + 2; }),
+                                       [&] (const Retired& r) { return ! isRunning || now >= r.callbackStamp + 2; }),
                        retired.end());
 
         dispatch();
@@ -242,11 +244,10 @@ namespace rig
         outputGain.store (juce::Decibels::decibelsToGain (db, outputMinDb), std::memory_order_relaxed);
     }
 
-    void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
+    void AudioEngine::prepare (double sr, int blockSize)
     {
-        // 장치가 멈춘 상태에서 호출되므로 할당/Reset 이 허용된다
-        const auto sr = device->getCurrentSampleRate();
-        const auto bs = juce::jmax (1, device->getCurrentBufferSizeSamples());
+        // 오디오가 멈춘 상태에서 호출되므로 할당/Reset 이 허용된다
+        const auto bs = juce::jmax (1, blockSize);
 
         sampleRate.store (sr);
         maxBlockSize.store (bs);
@@ -272,12 +273,12 @@ namespace rig
         fadePosition = fadeLength;
         settled.store (owned != nullptr ? owned->id : 0, std::memory_order_release);
 
-        deviceRunning.store (true);
+        running.store (true);
     }
 
-    void AudioEngine::audioDeviceStopped()
+    void AudioEngine::release()
     {
-        deviceRunning.store (false);
+        running.store (false);
     }
 
     float AudioEngine::fadeAngle (int i) const noexcept
@@ -378,12 +379,11 @@ namespace rig
         return writePos.load (std::memory_order_acquire) - start <= (juce::uint64) size;
     }
 
-    void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputChannelData,
-                                                        int numInputChannels,
-                                                        float* const* outputChannelData,
-                                                        int numOutputChannels,
-                                                        int numSamples,
-                                                        const juce::AudioIODeviceCallbackContext&)
+    void AudioEngine::process (const float* const* inputChannelData,
+                               int numInputChannels,
+                               float* const* outputChannelData,
+                               int numOutputChannels,
+                               int numSamples) noexcept
     {
         juce::ScopedNoDenormals noDenormals;
 
@@ -393,7 +393,7 @@ namespace rig
             fadePosition = (next != nullptr && next->crossfade) ? 0 : fadeLength;
         }
 
-        // 장치는 Settings 에서 고른 채널만 연다: 입력은 열린 첫 채널 (없으면 무음)
+        // 입력은 받은 첫 채널 (없으면 무음)
         const float* input = numInputChannels > 0 ? inputChannelData[0] : nullptr;
 
         const int blockSize = juce::jmin (scratch.getNumSamples(), maxBlockSize.load());
@@ -449,7 +449,7 @@ namespace rig
                 outputScope.write (a, n);
             // [SPECTRUM] end
 
-            // 모노 결과를 열린 출력 채널 전부에 복사 (Settings 에서 고른 채널만 열려 있다)
+            // 모노 결과를 받은 출력 채널 전부에 복사
             for (int ch = 0; ch < numOutputChannels; ++ch)
                 if (auto* out = outputChannelData[ch])
                     juce::FloatVectorOperations::copy (out + offset, a, n);

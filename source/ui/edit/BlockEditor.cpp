@@ -235,6 +235,70 @@ namespace rig
         return 0;
     }
 
+    juce::var BlockEditor::getViewState() const
+    {
+        const auto highlight = currentHighlight();
+
+        auto obj = std::make_unique<juce::DynamicObject>();
+        obj->setProperty ("category", shownCategory().name);
+        obj->setProperty ("search", searchBox.getText());
+        obj->setProperty ("follow", shownSlotId != 0);
+        obj->setProperty ("highlight", highlight.builtIn.has_value() ? toString (*highlight.builtIn)
+                                                                     : highlight.file != juce::File() ? paths::toRelative (highlight.file)
+                                                                                                      : juce::String());
+        obj->setProperty ("scroll", shownList().getViewport()->getViewPositionY());
+        obj->setProperty ("nam", namList.getHeader().toString());
+        obj->setProperty ("ir", irList.getHeader().toString());
+        return juce::var (obj.release());
+    }
+
+    void BlockEditor::setViewState (const juce::var& state)
+    {
+        if (state.getDynamicObject() == nullptr)
+            return;
+
+        // 머리글 먼저 (정렬이 바뀌면 목록을 다시 고른다)
+        if (const auto header = state.getProperty ("nam", {}).toString(); header.isNotEmpty())
+            namList.getHeader().restoreFromString (header);
+
+        if (const auto header = state.getProperty ("ir", {}).toString(); header.isNotEmpty())
+            irList.getHeader().restoreFromString (header);
+
+        const auto name = state.getProperty ("category", {}).toString();
+
+        for (size_t i = 0; i < categories.size(); ++i)
+            if (categories[i].name == name)
+                shownCategoryIndex = (int) i;
+
+        // 선택 블록을 따라가던 중이었으면 그 블록을 이미 따라온 것으로 둔다 (updateFromModel 이 탭·강조·검색어를 블록 쪽으로 되돌리지 않게)
+        const auto* slot = model.getSelectedSlot();
+        const auto follow = state.getProperty ("follow", {});
+        shownSlotId = slot != nullptr && follow.isBool() && (bool) follow ? slot->id : 0;
+        shownType = slot != nullptr ? slot->type : BlockType::None;
+        shownFile = slot != nullptr ? slot->file : juce::File();
+
+        searchBox.setText (state.getProperty ("search", {}).toString(), false);
+        searchWords = juce::StringArray::fromTokens (searchBox.getText(), false);
+        searchWords.removeEmptyStrings();
+
+        showCategory (false);
+
+        Highlight highlight;
+
+        if (const auto saved = state.getProperty ("highlight", {}).toString(); saved.isNotEmpty())
+        {
+            if (shownCategory().usesFiles)
+                highlight.file = paths::fromRelative (saved);
+            else
+                highlight.builtIn = blockTypeFromString (saved);
+        }
+
+        restoreHighlight (highlight);
+
+        if (const auto scroll = state.getProperty ("scroll", {}); scroll.isInt())
+            shownList().getViewport()->setViewPosition (0, (int) scroll);
+    }
+
     // 모델 변경 알림마다 호출. 둘러보던 탭은 선택 블록이나 그 종류/파일이 바뀌었을 때만 블록의 카테고리로 되돌린다
     void BlockEditor::updateFromModel()
     {
@@ -339,7 +403,7 @@ namespace rig
         openFolderButton.setAlpha (enabled ? 1.0f : 0.4f);
     }
 
-    BlockEditor::Highlight BlockEditor::currentHighlight()
+    BlockEditor::Highlight BlockEditor::currentHighlight() const
     {
         Highlight highlight;
 

@@ -16,7 +16,7 @@ namespace rig
                          parent != nullptr ? parent->getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId)
                                            : juce::Colours::darkgrey,
                          false,   // ESC 는 escapeKeyPressed 가 받는다 (닫기 버튼 단축키로 걸면 값 입력칸의 Esc 취소에도 닫힌다)
-                         true,
+                         false,   // 별도 창이 아니다 (embedModal)
                          parent != nullptr ? juce::Component::getApproximateScaleFactorForComponent (parent) : 1.0f),
           dialog (*new TunerDialog (engine, model))
     {
@@ -27,6 +27,8 @@ namespace rig
         setContentOwned (&dialog, true);
         setResizable (false, false);
         setTitleBarButtonsRequired (juce::DocumentWindow::closeButton, false);   // X 만
+        embedModal (*this, parent);
+        setWantsKeyboardFocus (true);   // 자식 컴포넌트라 직접 포커스를 받아야 ESC 가 온다
         centreAroundComponent (parent, getWidth(), getHeight());
 
         // 모달: 닫기 전에는 메인 창을 조작할 수 없다. 버튼 설정(위)이 창(peer)을 다시 만들므로 반드시 그 뒤에 (ModalWindow::show 와 같은 순서).

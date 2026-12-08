@@ -93,7 +93,7 @@ namespace rig
 
     void PresetBrowser::show (RigModel& model, juce::Component* parent)
     {
-        ModalWindow::show ("Preset Browser", std::make_unique<PresetBrowser> (model), parent);
+        ModalWindow::show ("Preset Browser", std::make_unique<PresetBrowser> (model), parent, true);   // X / ESC 로도 닫힌다 (튜너처럼)
     }
 
     void PresetBrowser::changeListenerCallback (juce::ChangeBroadcaster*)

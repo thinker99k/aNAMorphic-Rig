@@ -16,7 +16,7 @@
 3. run build script
    - normal build
      - Windows : `powershell -ExecutionPolicy Bypass .\build.ps1`
-     - macOS : `./build.zsh`
+     - macOS : `./build.zsh` (Xcode 필요. x86_64 용 / arm64 용 앱과 AU 플러그인이 하나씩 나온다)
      - Linux : `./build.bash`
    - clean build (use if normal build fail) : `build/` 안을 비우고 처음부터 다시 빌드
      - Windows : `powershell -ExecutionPolicy Bypass .\build2.ps1`
@@ -28,8 +28,10 @@
 | OS | path (from project root) |
 |---|---|
 | Windows | `build\aNAMorphic-Rig_artefacts\Release\aNAMorphic-Rig.exe` |
-| macOS | `build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig.app` |
+| macOS | `build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_amd64.app`, `aNAMorphic-Rig_arm64.app`, AU 플러그인 `aNAMorphic-Rig_amd64.component`, `aNAMorphic-Rig_arm64.component` |
 | Linux | `build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig` |
+
+macOS 의 AU 플러그인은 빌드가 이 맥의 아키텍처에 맞는 쪽을 `~/Library/Audio/Plug-Ins/Components/aNAMorphic-Rig.component` 에 설치합니다(다른 맥에는 맞는 `.component` 를 그 자리에 복사). 호스트(Logic 등)가 켜져 있었다면 다시 켭니다.
 
 실행 인자 `--spectrum` 을 주면 패치맵 오른쪽 위에 **Spectrum** 버튼이 생깁니다 (출력 주파수 분석 창, 개발·테스트용).
 Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args --spectrum`, Linux `./aNAMorphic-Rig --spectrum`.
@@ -62,7 +64,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   ├── setup.*                             빌드 도구/의존 패키지 설치
 │   └── dropbox-ignore.*                    빌드 폴더를 Dropbox 동기화에서 제외
 ├── source/                             <- 모든 소스
-│   ├── Main.cpp                        앱 시작, 메인 창, 오디오 장치 초기화
+│   ├── Main.cpp                        앱 시작, 메인 창, 오디오 장치 초기화, 장치 콜백 → 프로세서 (DeviceBridge)
 │   ├── AppPaths.*                      사용자 데이터(~/Documents/aNAMorphic-Rig) 경로 모음
 │   ├── Defaults.*                      처음 실행 시 기본 폴더/설정 파일 생성, 깨진 설정 파일 복구
 │   ├── ValueSteps.h                    값 단위 (dB 소수 1자리, Hz 정수, Q 소수 2자리): 노브 조작과 저장
@@ -72,7 +74,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   │   ├── NamBlock.*                  .nam 캡처 (NAM Core) + 뒤에 EQ
 │   │   ├── IrBlock.*                   .wav IR (juce::dsp::Convolution) + 뒤에 L. Cut / H. Cut
 │   │   ├── Merge.h                     병렬 두 갈래 합류 (갈래별 게인)
-│   │   ├── AudioEngine.*               오디오 콜백 + 직렬/병렬 체인 처리, 크로스페이드, 입출력 볼륨, 튜너 모드(출력 무음 + 입력 기록)
+│   │   ├── AudioEngine.*               처리 핵심 (prepare / process / release): 직렬/병렬 체인 처리, 크로스페이드, 입출력 볼륨, 튜너 모드(출력 무음 + 입력 기록)
 │   │   └── param/                      블록 파라미터
 │   │       ├── common/                 BlockParams (파라미터 정의 + 지금 씬 값), ParamStage (블록 뒤 처리 틀), Biquad
 │   │       ├── nam/                    NamParams (B / M / T, Freq, Middle Q), EqStage (3밴드 peak EQ)
@@ -83,6 +85,9 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   │   └── LibraryImport.*             외부 NAM / WAV 파일을 라이브러리로 복사(같은 이름은 덮어쓰기), 성공 / 실패 집계
 │   ├── model/
 │   │   └── RigModel.*                  체인(직렬/병렬 트리) 편집 상태(작업본은 메모리에만), 프리셋 열기·Save, 씬, 백그라운드 로딩
+│   ├── processor/
+│   │   ├── RigProcessor.*              엔진·모델의 주인 (juce::AudioProcessor). 처리 핵심 호출, CPU 부하 측정, 엔진 정리 타이머
+│   │   └── PluginEntry.cpp             플러그인 래퍼(AU)가 프로세서를 만드는 진입점
 │   ├── tuner/                          튜너 (모달 창)
 │   │   ├── PitchDetector.*             YIN 피치 검출, 주파수 → 음 이름·cents
 │   │   ├── TunerDialog.*               튜너 창 (게이지 + 기준음 값 상자), 20 Hz 로 엔진 입력 분석
@@ -90,9 +95,10 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   │   └── TunerButton.*               Tuner 버튼 (Edit 씬 바, Live 아래 줄 공용)
 │   └── ui/                             화면
 │       ├── MainComponent.*             전체 배치, Edit / Live 모드 전환, 저장 안 한 편집 경고(Save / Ignore / Cancel), 외부 파일 드롭과 가져오기 큐
+│       ├── PluginEditor.*              플러그인 화면 (MainComponent 를 그대로 담음, 1024 x 768 고정)
 │       ├── TopBar.*                    Preset Browser, 이전/다음, Undo / Redo, 프리셋 이름(`*` = 저장 안 한 편집), Save, Reset..., 설정 버튼
 │       ├── PresetSaveDialog.*          Save 모달 (이름, Character, Instrument)
-│       ├── PresetBrowser.*             프리셋 목록 모달 (정렬, 검색, 더블클릭으로 열기)
+│       ├── PresetBrowser.*             프리셋 목록 모달 (정렬, 검색, 더블클릭으로 열기. Close / X / Esc 로 닫힘)
 │       ├── StatusBar.*                 입출력 볼륨 노브, IN / OUT 미터, CPU, 출력 뮤트
 │       ├── GainKnob.*                  볼륨 노브
 │       ├── ParamKnob.*                 블록 파라미터 노브 ([노브][이름 / 값])
@@ -221,3 +227,25 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
   - `on` : 씬 1~8 에서 이 갈래의 On/Off (Off = 그 갈래 무음)
   - `level` : 씬 1~8 에서 이 갈래의 레벨 dB, 소수 1자리 (-60 = -inf ~ 0, 기본 -3)
   - 갈래가 두 개가 아니면 병렬을 버리고, 블록이 없는 갈래가 있으면 남은 갈래의 블록만 본 줄에 둠
+
+플러그인 (AU) 의 화면
+
+- 플러그인 화면은 Standalone 과 같은 `MainComponent` 입니다(`PluginEditor`). 플러그인에는 Settings 버튼만 없습니다(`RigModel::isPlugin()`. 오디오 장치·채널은 호스트가 정합니다). 그 밖에는 Live 모드까지 Standalone 과 같습니다.
+- 패치맵 IN / OUT 은 호스트가 정한 버스의 채널을 보여 줍니다(Standalone 은 Settings 에서 고른 장치 채널).
+- 모달(경고창, 알림창, Settings, Save, Preset Browser, 튜너)과 콤보박스 목록은 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 그립니다(Standalone 도 같음. `Widgets.h` 의 `embedModal`, `AppLookAndFeel::getParentComponentForMenuOptions`). 플러그인의 별도 창은 호스트의 플러그인 창 뒤로 숨을 수 있습니다.
+
+플러그인 (AU) 의 상태
+
+- 플러그인은 `settings.json` 과 `audio-device.xml` 을 읽지도 쓰지도 않습니다(`RigModel` 의 `Host::plugin`). 새 인스턴스는 내장 프리셋, 볼륨 0 dB, 튜너 기준음 440 Hz 로 시작합니다.
+- 상태는 호스트가 달라 할 때 덩어리(JSON 글, UTF-8)로 넘기고 호스트 프로젝트에 들어갑니다(`RigProcessor::getStateInformation()` / `setStateInformation()` → `RigModel::getState()` / `setState()`).
+- 플러그인은 꺼지지 않는 Standalone 입니다: 창을 닫았다 열어도, 프로젝트를 다시 열어도 닫기 전 그대로입니다. 덩어리 = `{ "version", "model", "view" }`.
+  - `model` = 모델(`RigModel`)이 가진 것 전부: 프리셋 이름(내장이면 빈 글), 저장 안 한 편집 표시(`*`), 볼륨, MUTE, 튜너 기준음, 모드(Edit / Live, Scene / Stomp), Stomp On/Off, 선택, 작업본 내용(프리셋 파일과 같은 내용), Undo / Redo 이력. 다시 열 때 이력의 블록까지 미리 로딩해 Undo 가 바로 됩니다(같은 DSP 를 쓰던 블록끼리는 한 번만).
+  - `view` = 화면이 직접 가진 값 전부: 선택기의 탭·검색어·강조한 행·스크롤·표의 열 폭과 정렬, 패치맵 스크롤. 화면 객체는 창을 닫으면 지워지므로 프로세서가 맡아 두고(`RigProcessor::viewState`) 새 화면이 읽어 맞춥니다.
+  - 돌아오지 않는 것: 모달(닫힌 상태로), 튜너(꺼진 상태로), 조작 도중의 순간 상태.
+  - Standalone 은 지금처럼 켤 때 기본값으로 시작합니다(`model` / `view` 를 어디에도 적지 않음).
+- 다시 열 때 이름과 `*` 는 덩어리의 것을 그대로 씁니다(라이브러리와 비교하지 않음: 그사이 라이브러리가 바뀌어도 프로젝트의 소리는 그대로).
+
+```json
+{ "version": 1, "name": "Lead", "modified": true, "inputGainDb": 0.0, "outputGainDb": -3.5, "tunerPitch": 440,
+  "preset": { 프리셋 파일과 같은 내용 } }
+```
