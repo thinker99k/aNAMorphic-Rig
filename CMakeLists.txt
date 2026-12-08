@@ -82,7 +82,10 @@ if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
                 -DCMAKE_OSX_ARCHITECTURES=${_arch}
                 -DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}
                 -DAR_X86_AVX2_FMA=${AR_X86_AVX2_FMA}
-            BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release
+            # ZERO_CHECK 먼저: CMakeLists.txt 가 바뀌었으면 Xcode 프로젝트를 다시 만든 뒤에 빌드한다
+            # (한 번에 하면 Xcode 가 다시 만들기 전의 프로젝트로 빌드해서, 소스 파일을 추가한 첫 빌드가 링크에서 실패한다)
+            BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release --target ZERO_CHECK
+                  COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release
             BUILD_ALWAYS TRUE
             USES_TERMINAL_BUILD TRUE
             # ditto: 번들 안의 심볼릭 링크·서명을 그대로 복사
