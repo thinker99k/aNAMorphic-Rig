@@ -37,7 +37,7 @@ namespace rig
                                 private juce::ChangeListener
     {
     public:
-        // Standalone 은 장치 관리자를 넘긴다. 플러그인(PluginEditor)은 nullptr: Settings·Live 가 없다 (버튼은 TopBar / SceneBar 가 숨긴다)
+        // Standalone 은 장치 관리자를 넘긴다. 플러그인(PluginEditor)은 nullptr: Settings 가 없다 (버튼은 TopBar 가 숨긴다)
         MainComponent (juce::AudioDeviceManager* deviceManager, RigProcessor& processor);
         ~MainComponent() override;
 
