@@ -16,7 +16,7 @@
 3. run build script
    - normal build
      - Windows : `powershell -ExecutionPolicy Bypass .\build.ps1`
-     - macOS : `./build.zsh` (Xcode 필요. x86_64 용 / arm64 용 앱이 하나씩 나오고, AUv3 플러그인은 각 앱 안에 들어 있다)
+     - macOS : `./build.zsh` (Xcode 필요. x86_64 용 / arm64 용 앱과 AU 플러그인이 하나씩 나온다)
      - Linux : `./build.bash`
    - clean build (use if normal build fail) : `build/` 안을 비우고 처음부터 다시 빌드
      - Windows : `powershell -ExecutionPolicy Bypass .\build2.ps1`
@@ -28,8 +28,10 @@
 | OS | path (from project root) |
 |---|---|
 | Windows | `build\aNAMorphic-Rig_artefacts\Release\aNAMorphic-Rig.exe` |
-| macOS | `build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_amd64.app`, `aNAMorphic-Rig_arm64.app` (AUv3 는 각 앱의 `Contents/PlugIns/aNAMorphic-Rig.appex`) |
+| macOS | `build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_amd64.app`, `aNAMorphic-Rig_arm64.app`, AU 플러그인 `aNAMorphic-Rig_amd64.component`, `aNAMorphic-Rig_arm64.component` |
 | Linux | `build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig` |
+
+macOS 의 AU 플러그인은 빌드가 이 맥의 아키텍처에 맞는 쪽을 `~/Library/Audio/Plug-Ins/Components/aNAMorphic-Rig.component` 에 설치합니다(다른 맥에는 맞는 `.component` 를 그 자리에 복사). 호스트(Logic 등)가 켜져 있었다면 다시 켭니다.
 
 실행 인자 `--spectrum` 을 주면 패치맵 오른쪽 위에 **Spectrum** 버튼이 생깁니다 (출력 주파수 분석 창, 개발·테스트용).
 Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args --spectrum`, Linux `./aNAMorphic-Rig --spectrum`.
@@ -85,7 +87,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   │   └── RigModel.*                  체인(직렬/병렬 트리) 편집 상태(작업본은 메모리에만), 프리셋 열기·Save, 씬, 백그라운드 로딩
 │   ├── processor/
 │   │   ├── RigProcessor.*              엔진·모델의 주인 (juce::AudioProcessor). 처리 핵심 호출, CPU 부하 측정, 엔진 정리 타이머
-│   │   └── PluginEntry.cpp             플러그인 래퍼(AUv3)가 프로세서를 만드는 진입점
+│   │   └── PluginEntry.cpp             플러그인 래퍼(AU)가 프로세서를 만드는 진입점
 │   ├── tuner/                          튜너 (모달 창)
 │   │   ├── PitchDetector.*             YIN 피치 검출, 주파수 → 음 이름·cents
 │   │   ├── TunerDialog.*               튜너 창 (게이지 + 기준음 값 상자), 20 Hz 로 엔진 입력 분석
@@ -226,13 +228,13 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
   - `level` : 씬 1~8 에서 이 갈래의 레벨 dB, 소수 1자리 (-60 = -inf ~ 0, 기본 -3)
   - 갈래가 두 개가 아니면 병렬을 버리고, 블록이 없는 갈래가 있으면 남은 갈래의 블록만 본 줄에 둠
 
-플러그인 (AUv3) 의 화면
+플러그인 (AU) 의 화면
 
 - 플러그인 화면은 Standalone 과 같은 `MainComponent` 입니다(`PluginEditor`). 플러그인에는 Settings 버튼과 Live 모드가 없습니다(`RigModel::isPlugin()`).
 - 패치맵 IN / OUT 은 호스트가 정한 버스의 채널을 보여 줍니다(Standalone 은 Settings 에서 고른 장치 채널).
-- 모달(경고창, 알림창, Settings, Save, Preset Browser, 튜너)과 콤보박스 목록은 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 그립니다(Standalone 도 같음. `Widgets.h` 의 `embedModal`, `AppLookAndFeel::getParentComponentForMenuOptions`). 플러그인에서 별도 창은 호스트와 다른 프로세스의 창이라 호스트의 플러그인 창 뒤로 숨거나 보이지 않습니다.
+- 모달(경고창, 알림창, Settings, Save, Preset Browser, 튜너)과 콤보박스 목록은 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 그립니다(Standalone 도 같음. `Widgets.h` 의 `embedModal`, `AppLookAndFeel::getParentComponentForMenuOptions`). 플러그인의 별도 창은 호스트의 플러그인 창 뒤로 숨을 수 있습니다.
 
-플러그인 (AUv3) 의 상태
+플러그인 (AU) 의 상태
 
 - 플러그인은 `settings.json` 과 `audio-device.xml` 을 읽지도 쓰지도 않습니다(`RigModel` 의 `Host::plugin`). 새 인스턴스는 내장 프리셋, 볼륨 0 dB, 튜너 기준음 440 Hz 로 시작합니다.
 - 상태는 호스트가 달라 할 때 덩어리(JSON 글, UTF-8)로 넘기고 호스트 프로젝트에 들어갑니다(`RigProcessor::getStateInformation()` / `setStateInformation()` → `RigModel::getState()` / `setState()`).

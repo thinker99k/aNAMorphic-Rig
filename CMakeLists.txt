@@ -9,7 +9,9 @@
 #   Windows / Linux : build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig(.exe)
 #   macOS           : build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_amd64.app
 #                     build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_arm64.app
-#                     (AUv3 플러그인은 각 앱의 Contents/PlugIns/aNAMorphic-Rig.appex)
+#                     build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_amd64.component   (AU 플러그인)
+#                     build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_arm64.component
+#                     이 맥의 아키텍처에 맞는 플러그인은 빌드가 ~/Library/Audio/Plug-Ins/Components/ 에 설치한다
 
 cmake_minimum_required(VERSION 3.22)
 
@@ -56,22 +58,35 @@ endif()
 option(AR_X86_AVX2_FMA "x86-64 에서 AVX2 + FMA 로 컴파일" ON)
 
 # ---------------------------------------------------------------------------
-# macOS: 한 번 빌드하면 x86_64 용 / arm64 용 앱이 따로 하나씩 나온다 (Universal 하나로 묶지 않는다)
+# macOS: 한 번 빌드하면 x86_64 용 / arm64 용 앱과 AU 플러그인이 따로 하나씩 나온다 (Universal 하나로 묶지 않는다)
 #   아키텍처를 지정하지 않은 바깥 빌드는 아래 내용을 아키텍처마다 한 번씩 (build/x86_64, build/arm64) 돌리고,
-#   다 된 앱을 결과물 자리에 이름 뒤 _amd64 / _arm64 를 붙여 복사한다 (앱 안의 이름은 그대로 aNAMorphic-Rig)
-#   안쪽 빌드는 Xcode 생성기: JUCE 가 AUv3 를 Xcode 생성기에서만 만든다 (Xcode 설치 필요)
+#   다 된 앱과 플러그인을 결과물 자리에 이름 뒤 _amd64 / _arm64 를 붙여 복사한다 (묶음 안의 이름은 그대로 aNAMorphic-Rig)
+#   안쪽 빌드는 Xcode 생성기: 묶음의 ad-hoc 서명까지 빌드에서 끝낸다 (Xcode 설치 필요)
+#   이 맥의 아키텍처에 맞는 플러그인은 호스트가 찾는 자리에도 복사한다 (다른 쪽은 이 맥에서 돌지 않는다)
 #   -DCMAKE_OSX_ARCHITECTURES=<하나> 를 직접 주면 그 아키텍처만 이 폴더에 바로 빌드한다
 # ---------------------------------------------------------------------------
 if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
     include(ExternalProject)
 
     set(_products "${CMAKE_BINARY_DIR}/aNAMorphic-Rig_artefacts/Release")
+    set(_components "$ENV{HOME}/Library/Audio/Plug-Ins/Components")
 
     foreach(_arch x86_64 arm64)
         if(_arch STREQUAL "x86_64")
             set(_suffix amd64)
         else()
             set(_suffix ${_arch})
+        endif()
+
+        # 이 맥에서 도는 쪽만 설치
+        if(_arch STREQUAL CMAKE_HOST_SYSTEM_PROCESSOR)
+            set(_install_plugin
+                COMMAND "${CMAKE_COMMAND}" -E make_directory "${_components}"
+                COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_components}/aNAMorphic-Rig.component"
+                COMMAND ditto "<BINARY_DIR>/aNAMorphic-Rig_artefacts/Release/AU/aNAMorphic-Rig.component"
+                              "${_components}/aNAMorphic-Rig.component")
+        else()
+            set(_install_plugin "")
         endif()
 
         ExternalProject_Add(aNAMorphic-Rig-${_arch}
@@ -91,7 +106,11 @@ if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
             # ditto: 번들 안의 심볼릭 링크·서명을 그대로 복사
             INSTALL_COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_products}/aNAMorphic-Rig_${_suffix}.app"
                     COMMAND ditto "<BINARY_DIR>/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig.app"
-                                  "${_products}/aNAMorphic-Rig_${_suffix}.app")
+                                  "${_products}/aNAMorphic-Rig_${_suffix}.app"
+                    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_products}/aNAMorphic-Rig_${_suffix}.component"
+                    COMMAND ditto "<BINARY_DIR>/aNAMorphic-Rig_artefacts/Release/AU/aNAMorphic-Rig.component"
+                                  "${_products}/aNAMorphic-Rig_${_suffix}.component"
+                    ${_install_plugin})
     endforeach()
 
     return()
@@ -205,12 +224,12 @@ endif()
 # ---------------------------------------------------------------------------
 # 앱 : 세 OS 모두 플러그인 타깃 (juce_add_plugin)
 #   Standalone = 우리 앱 그대로 (Main.cpp. JUCE 기본 Standalone 창을 쓰지 않는다)
-#   AUv3 (macOS) = Standalone 앱 안의 익스텐션
+#   AU (macOS) = 호스트 프로세스 안에서 도는 플러그인 (.component)
 #   다른 포맷은 AR_FORMATS 에 추가
 # ---------------------------------------------------------------------------
 set(AR_FORMATS Standalone)
 if(APPLE)
-    list(APPEND AR_FORMATS AUv3)
+    list(APPEND AR_FORMATS AU)
 endif()
 
 set(AR_SOURCES
@@ -281,8 +300,8 @@ target_sources(aNAMorphic-Rig PRIVATE
     ${AR_SOURCES}
     source/processor/PluginEntry.cpp)
 
-# NAM 의 .o 를 최종 타깃마다 직접 링크 (위 namcore 주석). AUv3 의 코드는 익스텐션이 아니라 그 프레임워크에 들어간다
-foreach(_final aNAMorphic-Rig_Standalone aNAMorphic-Rig_AUv3_Framework)
+# NAM 의 .o 를 최종 타깃마다 직접 링크 (위 namcore 주석)
+foreach(_final aNAMorphic-Rig_Standalone aNAMorphic-Rig_AU)
     if(TARGET ${_final})
         target_sources(${_final} PRIVATE $<TARGET_OBJECTS:namcore>)
     endif()
