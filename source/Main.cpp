@@ -74,7 +74,7 @@ namespace rig
 
             // 제목 표시줄은 JUCE 가 직접 그린다 (세 OS 모두 같은 모양, 닫기 버튼만)
             setUsingNativeTitleBar (false);
-            setContentOwned (new MainComponent (deviceManager, processor), true);
+            setContentOwned (new MainComponent (&deviceManager, processor), true);
             // 창 크기 고정 (1024 x 768). 크기 조절은 추후 추가 예정
             setResizable (false, false);
             centreWithSize (getWidth(), getHeight());

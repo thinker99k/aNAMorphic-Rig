@@ -48,8 +48,8 @@ namespace rig
         bool acceptsMidi() const override            { return false; }
         bool producesMidi() const override           { return false; }
 
-        juce::AudioProcessorEditor* createEditor() override { return nullptr; }
-        bool hasEditor() const override                     { return false; }
+        juce::AudioProcessorEditor* createEditor() override;   // 플러그인 화면 (ui/PluginEditor). Standalone 은 Main.cpp 가 창을 직접 만든다
+        bool hasEditor() const override                     { return true; }
 
         // 호스트의 프로그램 목록은 쓰지 않는다 (프리셋은 앱이 직접 다룬다). 호스트에 따라 0 을 못 받아 1
         int getNumPrograms() override                             { return 1; }

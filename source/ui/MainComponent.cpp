@@ -8,13 +8,13 @@
 
 namespace rig
 {
-    MainComponent::MainComponent (juce::AudioDeviceManager& dm, RigProcessor& p)
+    MainComponent::MainComponent (juce::AudioDeviceManager* dm, RigProcessor& p)
         : deviceManager (dm),
           processor (p),
           engine (p.getEngine()),
           model (p.getModel()),
           topBar (model),
-          editView (model, dm),
+          editView (model, dm, p),
           liveView (model, engine)
     {
         topBar.onUndo = [this] { model.undo(); };
@@ -37,7 +37,7 @@ namespace rig
         };
 
         // [SPECTRUM] begin (테스트용) 실행 인자 --spectrum 을 줬을 때만 패치맵 오른쪽 위에 버튼
-        if (juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--spectrum"))
+        if (! model.isPlugin() && juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--spectrum"))
             editView.showSpectrumButton ([this] { openSpectrum(); });
         // [SPECTRUM] end
 
@@ -166,9 +166,12 @@ namespace rig
 
     void MainComponent::openSettings()
     {
+        if (deviceManager == nullptr)
+            return;
+
         juce::Component::SafePointer<MainComponent> safeThis (this);
 
-        SettingsDialog::show (deviceManager, this, [safeThis] (bool saved)
+        SettingsDialog::show (*deviceManager, this, [safeThis] (bool saved)
         {
             if (safeThis != nullptr && saved)
                 safeThis->model.deviceChanged();

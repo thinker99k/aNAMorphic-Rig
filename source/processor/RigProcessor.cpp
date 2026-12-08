@@ -1,5 +1,7 @@
 #include "RigProcessor.h"
 
+#include "ui/PluginEditor.h"
+
 namespace rig
 {
     // 버스: 입력 모노 / 출력 스테레오가 기본. 허용하는 모양은 isBusesLayoutSupported
@@ -67,6 +69,11 @@ namespace rig
         const auto mono = juce::AudioChannelSet::mono(), stereo = juce::AudioChannelSet::stereo();
 
         return (in == mono && (out == mono || out == stereo)) || (in == stereo && out == stereo);
+    }
+
+    juce::AudioProcessorEditor* RigProcessor::createEditor()
+    {
+        return new PluginEditor (*this);
     }
 
     //==============================================================================

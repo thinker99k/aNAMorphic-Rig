@@ -2,8 +2,8 @@
 
 namespace rig
 {
-    EditView::EditView (RigModel& m, juce::AudioDeviceManager& dm)
-        : chainView (m, dm),
+    EditView::EditView (RigModel& m, juce::AudioDeviceManager* dm, const juce::AudioProcessor& p)
+        : chainView (m, dm, p),
           paramBar (m),
           blockEditor (m),
           sceneBar (m)

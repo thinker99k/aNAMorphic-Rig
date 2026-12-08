@@ -29,7 +29,7 @@ namespace rig
                            public juce::DragAndDropContainer
     {
     public:
-        EditView (RigModel& model, juce::AudioDeviceManager& deviceManager);
+        EditView (RigModel& model, juce::AudioDeviceManager* deviceManager, const juce::AudioProcessor& processor);
 
         std::function<void()> onLiveClicked;    // 씬 바의 Live 버튼
         std::function<void()> onTunerClicked;   // 씬 바의 Tuner 버튼

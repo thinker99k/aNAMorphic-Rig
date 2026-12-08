@@ -54,7 +54,8 @@ namespace rig
 
         liveButton.onClick = [this] { if (onLiveClicked) onLiveClicked(); };
         disableHoverHighlight (liveButton);   // Live 와 연관된 버튼
-        addAndMakeVisible (liveButton);
+        addChildComponent (liveButton);
+        liveButton.setVisible (! model.isPlugin());   // 플러그인에는 Live 모드가 없다
 
         tunerButton.onClick = [this] { if (onTunerClicked) onTunerClicked(); };
         addAndMakeVisible (tunerButton);

@@ -37,7 +37,8 @@ namespace rig
                                 private juce::ChangeListener
     {
     public:
-        MainComponent (juce::AudioDeviceManager& deviceManager, RigProcessor& processor);
+        // Standalone 은 장치 관리자를 넘긴다. 플러그인(PluginEditor)은 nullptr: Settings·Live 가 없다 (버튼은 TopBar / SceneBar 가 숨긴다)
+        MainComponent (juce::AudioDeviceManager* deviceManager, RigProcessor& processor);
         ~MainComponent() override;
 
         // 창 크기 (고정)
@@ -73,7 +74,7 @@ namespace rig
         void openTuner();          // 튜너 모달 열기 (닫기는 모달의 X / ESC). 열려 있는 동안 출력 무음 (AudioEngine::setTunerActive)
         void libraryImported (const LibraryImportResult&);   // 드롭 가져오기가 끝난 뒤 (메시지 스레드)
 
-        juce::AudioDeviceManager& deviceManager;
+        juce::AudioDeviceManager* deviceManager;
         RigProcessor& processor;
         AudioEngine& engine;
         RigModel& model;

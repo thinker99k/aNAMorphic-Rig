@@ -236,6 +236,7 @@ set(AR_SOURCES
         source/tuner/TunerAnalyzer.cpp
         source/tuner/TunerStrip.cpp
         source/ui/MainComponent.cpp
+        source/ui/PluginEditor.cpp
         source/ui/TopBar.cpp
         source/ui/SettingsDialog.cpp
         source/ui/PresetSaveDialog.cpp

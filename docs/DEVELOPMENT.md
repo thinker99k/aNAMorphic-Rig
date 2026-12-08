@@ -93,9 +93,10 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   │   └── TunerButton.*               Tuner 버튼 (Edit 씬 바, Live 아래 줄 공용)
 │   └── ui/                             화면
 │       ├── MainComponent.*             전체 배치, Edit / Live 모드 전환, 저장 안 한 편집 경고(Save / Ignore / Cancel), 외부 파일 드롭과 가져오기 큐
+│       ├── PluginEditor.*              플러그인 화면 (MainComponent 를 그대로 담음, 1024 x 768 고정)
 │       ├── TopBar.*                    Preset Browser, 이전/다음, Undo / Redo, 프리셋 이름(`*` = 저장 안 한 편집), Save, Reset..., 설정 버튼
 │       ├── PresetSaveDialog.*          Save 모달 (이름, Character, Instrument)
-│       ├── PresetBrowser.*             프리셋 목록 모달 (정렬, 검색, 더블클릭으로 열기)
+│       ├── PresetBrowser.*             프리셋 목록 모달 (정렬, 검색, 더블클릭으로 열기. Close / X / Esc 로 닫힘)
 │       ├── StatusBar.*                 입출력 볼륨 노브, IN / OUT 미터, CPU, 출력 뮤트
 │       ├── GainKnob.*                  볼륨 노브
 │       ├── ParamKnob.*                 블록 파라미터 노브 ([노브][이름 / 값])
@@ -224,6 +225,12 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
   - `on` : 씬 1~8 에서 이 갈래의 On/Off (Off = 그 갈래 무음)
   - `level` : 씬 1~8 에서 이 갈래의 레벨 dB, 소수 1자리 (-60 = -inf ~ 0, 기본 -3)
   - 갈래가 두 개가 아니면 병렬을 버리고, 블록이 없는 갈래가 있으면 남은 갈래의 블록만 본 줄에 둠
+
+플러그인 (AUv3) 의 화면
+
+- 플러그인 화면은 Standalone 과 같은 `MainComponent` 입니다(`PluginEditor`). 플러그인에는 Settings 버튼과 Live 모드가 없습니다(`RigModel::isPlugin()`).
+- 패치맵 IN / OUT 은 호스트가 정한 버스의 채널을 보여 줍니다(Standalone 은 Settings 에서 고른 장치 채널).
+- 모달(경고창, 알림창, Settings, Save, Preset Browser, 튜너)과 콤보박스 목록은 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 그립니다(Standalone 도 같음. `Widgets.h` 의 `embedModal`, `AppLookAndFeel::getParentComponentForMenuOptions`). 플러그인에서 별도 창은 호스트와 다른 프로세스의 창이라 호스트의 플러그인 창 뒤로 숨거나 보이지 않습니다.
 
 플러그인 (AUv3) 의 상태
 
