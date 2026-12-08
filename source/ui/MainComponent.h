@@ -70,6 +70,11 @@ namespace rig
         void openSettings();
         void openSpectrum();   // [SPECTRUM]
         void updateMuteButton();   // 뮤트 상태(RigModel 소유)를 버튼 색으로 보여준다
+        void updateVolumeKnobs();  // 볼륨 노브를 모델 값으로 (뮤트 중이면 출력 노브는 맨 아래)
+
+        // 화면이 직접 가진 값 (RigProcessor::viewState 참고). 화면이 만들어질 때 읽어 맞추고, 지워질 때 프로세서에 맡긴다
+        juce::var getViewState() const;
+        void setViewState (const juce::var&);
         void changeListenerCallback (juce::ChangeBroadcaster*) override;   // 모델이 바뀌면 화면 모드
         void openTuner();          // 튜너 모달 열기 (닫기는 모달의 X / ESC). 열려 있는 동안 출력 무음 (AudioEngine::setTunerActive)
         void libraryImported (const LibraryImportResult&);   // 드롭 가져오기가 끝난 뒤 (메시지 스레드)

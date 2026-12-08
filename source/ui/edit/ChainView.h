@@ -43,6 +43,10 @@ namespace rig
         };
         StompDrag stompDrag;
 
+        // 화면이 직접 가진 값 (RigProcessor::viewState): { "scroll": 가로 스크롤 위치 (px) }
+        juce::var getViewState() const;
+        void setViewState (const juce::var&);
+
         void paint (juce::Graphics&) override;
         void resized() override;
 

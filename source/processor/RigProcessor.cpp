@@ -102,7 +102,12 @@ namespace rig
         onMessageThread ([&]
         {
             // 소수 자릿수 0 = 필요한 만큼 (프리셋 파일과 같다)
-            const auto text = juce::JSON::toString (model.getState(), true, 0);
+            auto root = std::make_unique<juce::DynamicObject>();
+            root->setProperty ("version", 1);
+            root->setProperty ("model", model.getState());
+            root->setProperty ("view", captureView != nullptr ? captureView() : viewState);
+
+            const auto text = juce::JSON::toString (juce::var (root.release()), true, 0);
             destData.replaceAll (text.toRawUTF8(), text.getNumBytesAsUTF8());
         });
     }
@@ -110,7 +115,15 @@ namespace rig
     void RigProcessor::setStateInformation (const void* data, int sizeInBytes)
     {
         const auto text = juce::String::fromUTF8 (static_cast<const char*> (data), sizeInBytes);
-        onMessageThread ([&] { model.setState (juce::JSON::parse (text)); });
+        onMessageThread ([&]
+        {
+            const auto root = juce::JSON::parse (text);
+            model.setState (root.getProperty ("model", {}));
+            viewState = root.getProperty ("view", {});
+
+            if (applyView != nullptr)
+                applyView (viewState);   // 화면이 열려 있으면 바로 맞춘다
+        });
     }
 
     void RigProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)

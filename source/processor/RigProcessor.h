@@ -58,9 +58,18 @@ namespace rig
         const juce::String getProgramName (int) override          { return {}; }
         void changeProgramName (int, const juce::String&) override {}
 
-        // 호스트 프로젝트에 넣는 상태 = RigModel 의 덩어리를 JSON 글로 (UTF-8). 호스트가 어느 스레드에서 부르든 메시지 스레드에서 처리한다
+        // 호스트 프로젝트에 넣는 상태 (덩어리) = JSON 글 (UTF-8). 호스트가 어느 스레드에서 부르든 메시지 스레드에서 처리한다
+        //   { "version": 1, "model": RigModel 이 가진 것 전부 (RigModel::getState), "view": 화면이 직접 가진 값 전부 }
+        // 플러그인은 꺼지지 않는 Standalone 이다: 창을 닫았다 열어도, 프로젝트를 다시 열어도 닫기 전 그대로.
+        // 돌아오지 않는 것 = 모달 (닫힌 상태로), 튜너 (꺼진 상태로), 조작 도중의 순간 상태
         void getStateInformation (juce::MemoryBlock&) override;
         void setStateInformation (const void*, int) override;
+
+        // 화면 상태 (선택기의 탭·검색어·정렬·열 폭·스크롤·강조, 패치맵 스크롤): 화면 객체는 창을 닫으면 지워지므로
+        // 닫힐 때 여기에 맡기고 (viewState), 새 화면이 읽어 맞춘다. 화면이 열려 있는 동안은 화면에 직접 묻고 (captureView) 넘긴다 (applyView)
+        juce::var viewState;
+        std::function<juce::var()> captureView;
+        std::function<void (const juce::var&)> applyView;
 
     private:
         void timerCallback() override;

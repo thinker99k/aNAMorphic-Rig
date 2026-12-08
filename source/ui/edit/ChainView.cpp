@@ -1429,6 +1429,24 @@ namespace rig
         }
     }
 
+    juce::var ChainView::getViewState() const
+    {
+        auto obj = std::make_unique<juce::DynamicObject>();
+        obj->setProperty ("scroll", viewport.getViewPositionX());
+        return juce::var (obj.release());
+    }
+
+    void ChainView::setViewState (const juce::var& state)
+    {
+        const auto scroll = state.getProperty ("scroll", {});
+
+        if (! scroll.isInt())
+            return;
+
+        shownSelectedId = model.getSelectedSlotId();   // 선택된 블록 쪽으로 스크롤을 옮기지 않는다 (닫기 전 위치 그대로)
+        viewport.setViewPosition ((int) scroll, 0);
+    }
+
     void ChainView::timerCallback()
     {
         if (strip != nullptr)

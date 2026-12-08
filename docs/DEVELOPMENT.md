@@ -238,7 +238,11 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 
 - 플러그인은 `settings.json` 과 `audio-device.xml` 을 읽지도 쓰지도 않습니다(`RigModel` 의 `Host::plugin`). 새 인스턴스는 내장 프리셋, 볼륨 0 dB, 튜너 기준음 440 Hz 로 시작합니다.
 - 상태는 호스트가 달라 할 때 덩어리(JSON 글, UTF-8)로 넘기고 호스트 프로젝트에 들어갑니다(`RigProcessor::getStateInformation()` / `setStateInformation()` → `RigModel::getState()` / `setState()`).
-- 덩어리에는 프리셋 이름(내장이면 빈 글), 저장 안 한 편집 표시(`*`), 볼륨, 튜너 기준음, 작업본 내용(프리셋 파일과 같은 내용)이 들어갑니다. MUTE, Stomp On/Off, 모드, 선택, Undo 는 넣지 않습니다.
+- 플러그인은 꺼지지 않는 Standalone 입니다: 창을 닫았다 열어도, 프로젝트를 다시 열어도 닫기 전 그대로입니다. 덩어리 = `{ "version", "model", "view" }`.
+  - `model` = 모델(`RigModel`)이 가진 것 전부: 프리셋 이름(내장이면 빈 글), 저장 안 한 편집 표시(`*`), 볼륨, MUTE, 튜너 기준음, 모드(Edit / Live, Scene / Stomp), Stomp On/Off, 선택, 작업본 내용(프리셋 파일과 같은 내용), Undo / Redo 이력. 다시 열 때 이력의 블록까지 미리 로딩해 Undo 가 바로 됩니다(같은 DSP 를 쓰던 블록끼리는 한 번만).
+  - `view` = 화면이 직접 가진 값 전부: 선택기의 탭·검색어·강조한 행·스크롤·표의 열 폭과 정렬, 패치맵 스크롤. 화면 객체는 창을 닫으면 지워지므로 프로세서가 맡아 두고(`RigProcessor::viewState`) 새 화면이 읽어 맞춥니다.
+  - 돌아오지 않는 것: 모달(닫힌 상태로), 튜너(꺼진 상태로), 조작 도중의 순간 상태.
+  - Standalone 은 지금처럼 켤 때 기본값으로 시작합니다(`model` / `view` 를 어디에도 적지 않음).
 - 다시 열 때 이름과 `*` 는 덩어리의 것을 그대로 씁니다(라이브러리와 비교하지 않음: 그사이 라이브러리가 바뀌어도 프로젝트의 소리는 그대로).
 
 ```json

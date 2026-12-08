@@ -17,7 +17,7 @@
 namespace rig
 {
     // 어디서 도는가. Standalone = 우리 앱, plugin = 호스트 안.
-    // 플러그인은 settings.json 을 읽지도 쓰지도 않는다: 볼륨·튜너 기준음·작업본은 호스트가 달라 할 때 덩어리로 넘긴다 (getState / setState)
+    // 플러그인은 settings.json 을 읽지도 쓰지도 않는다: 모델이 가진 것 전부를 호스트가 달라 할 때 덩어리로 넘긴다 (getState / setState)
     enum class Host { standalone, plugin };
 
     // 체인 편집 상태 (메시지 스레드 전용).
@@ -67,6 +67,7 @@ namespace rig
             bool loading = false;
             juce::String error;
             int loadGeneration = 0;              // 늦게 도착한 옛 로딩 결과를 버리기 위함
+            int sharedLoad = 0;                  // 덩어리에서 되살린 블록: 같은 번호끼리 DSP 하나를 같이 쓴다 (0 = 없음, 로딩이 끝나면 0)
         };
 
         // 병렬 갈래 레벨 (dB, 씬별). mergeMinDb 이하 = -inf
@@ -100,7 +101,9 @@ namespace rig
 
         bool isPlugin() const noexcept { return host == Host::plugin; }
 
-        // 플러그인 상태 덩어리 (호스트 프로젝트에 들어간다): 프리셋 이름, *, 볼륨, 튜너 기준음, 작업본 내용.
+        // 플러그인 상태 덩어리의 "model" (호스트 프로젝트에 들어간다) = 모델이 가진 것 전부:
+        // 프리셋 이름, *, 볼륨, MUTE, 튜너 기준음, 모드, Stomp On/Off, 선택, 작업본 내용, Undo / Redo 이력.
+        // 플러그인은 꺼지지 않는 Standalone 이다: 프로젝트를 다시 열면 닫기 전 그대로 (Undo 도 바로 되도록 이력의 블록까지 미리 로딩).
         // setState 는 덩어리의 이름과 * 를 그대로 믿는다 (라이브러리와 비교하지 않는다). JSON 객체가 아니면 아무것도 바꾸지 않는다
         juce::var getState() const;
         void setState (const juce::var& state);
@@ -141,7 +144,7 @@ namespace rig
         void resetPreset();   // 블록 없음, 기본 씬으로 (이름·Character·Instrument 는 그대로). 크로스페이드
 
         // 모드 = 화면 {Edit, Live} x 연주 {Scene, Stomp} 네 가지. 둘은 따로 바뀐다.
-        // 저장하지 않고 앱 시작 때 (Edit, Scene). 프리셋을 바꾸거나 Preset Reset 해도 그대로
+        // 파일에 저장하지 않고 앱 시작 때 (Edit, Scene). 프리셋을 바꾸거나 Preset Reset 해도 그대로 (플러그인은 덩어리에 넣는다)
         enum class View { edit, live };
         enum class PlayMode { scene, stomp };
 
@@ -310,9 +313,16 @@ namespace rig
         static void swapSceneValues (Slot&, size_t a, size_t b);
         static void swapSceneValues (Parallel&, size_t a, size_t b);
 
-        static Slot readSlot (const juce::var& json, juce::uint64 id);
-        static juce::var writeSlot (const Slot&);
-        static juce::var writeParallel (const Parallel&);
+        // 덩어리를 쓰고 읽을 때만 넘긴다 (프리셋 파일은 nullptr): 블록·병렬의 id 와, 어느 블록들이 DSP·파라미터·합류 객체를 같이 쓰는지
+        struct StateWriter;
+        struct StateReader;
+
+        static Slot readSlot (const juce::var& json, juce::uint64 id, StateReader* = nullptr);
+        static juce::var writeSlot (const Slot&, StateWriter* = nullptr);
+        static juce::var writeParallel (const Parallel&, StateWriter* = nullptr);
+        static juce::Array<juce::var> writeItems (const std::vector<Item>&, StateWriter*);
+        std::vector<Item> readItems (const juce::var& blocks, StateReader*);
+        juce::uint64 idFor (const juce::var& json, StateReader*);   // 덩어리에 적힌 id 는 새 id 로 바꿔 쓴다 (같은 id 는 같은 새 id)
 
         struct Selection
         {
@@ -331,6 +341,8 @@ namespace rig
         };
 
         Snapshot snapshot (int scene) const;
+        static juce::var writeSnapshots (const std::vector<Snapshot>&, StateWriter&);
+        std::vector<Snapshot> readSnapshots (const juce::var&, StateReader&);
         // 되돌리기 원칙: 값을 바꾸려는 조작을 했으면 값이 그대로여도 이력에 한 칸 (값을 비교하지 않는다).
         //  조작이 아닌 것(노브를 누르고 떼기만, 이름 편집 취소, 끌어서 자기 자리에 놓기 = src == dst)은 UI 가 편집 함수를 부르지 않는다
         //  - remember()   : 편집 함수가 바꾸기 직전에 부른다. 직전 상태를 잡아 두기만 한다 (이미 잡혀 있으면 = 드래그 중이면 그대로)
@@ -345,10 +357,12 @@ namespace rig
         void step (std::vector<Snapshot>& from, std::vector<Snapshot>& to);
 
         void startLoading (Slot& slot);
+        void startSharedLoads();   // 덩어리에서 되살린 블록 (작업본 + 이력) 을 번호마다 한 번씩 로딩
+        void onSharedLoaded (int sharedLoad, std::shared_ptr<Block> block, juce::String error);
         void onLoaded (juce::uint64 slotId, int generation, std::shared_ptr<Block> block, juce::String error);
         void rebuildChain();
-        juce::var presetToJson() const;            // 작업본 -> 프리셋 파일 내용
-        void applyPresetJson (const juce::var&);   // 프리셋 파일 내용 -> 작업본 (빈 값이면 블록 없는 기본 프리셋)
+        juce::var presetToJson (StateWriter* = nullptr) const;            // 작업본 -> 프리셋 파일 내용
+        void applyPresetJson (const juce::var&, StateReader* = nullptr);   // 프리셋 파일 내용 -> 작업본 (빈 값이면 블록 없는 기본 프리셋)
         void loadSettings();
         void saveSettings() const;
         void applySettingsJson (const juce::var&);   // 볼륨·튜너 기준음 (settings.json 과 덩어리가 같은 칸 이름)
@@ -368,7 +382,8 @@ namespace rig
 
         PresetLibrary presets;
         void openPreset (const PresetLibrary::Entry* entry);   // nullptr = 내장 프리셋
-        void open (bool builtIn, const juce::String& name, const juce::var& json, bool isModified);   // 작업본을 통째로 바꾼다
+        // 작업본을 통째로 바꾼다. state = 덩어리 (setState): 선택, Stomp On/Off, Undo / Redo 이력까지 되살린다
+        void open (bool builtIn, const juce::String& name, const juce::var& json, bool isModified, const juce::var* state = nullptr);
         bool presetBuiltIn = true;
         int presetSerial = 0;
         juce::String presetName { builtInPresetName };
@@ -381,11 +396,12 @@ namespace rig
         std::vector<Item> chain;
         juce::uint64 selectedSlotId = 0, selectedParallelId = 0;   // 0 = 선택 없음
         int currentScene = 0;
-        Mode mode;                              // 저장하지 않는다
-        std::array<bool, numStomps> stompOn {};   // Stomp 모드의 칸별 On/Off (저장하지 않는다)
+        Mode mode;                              // 파일에 저장하지 않는다
+        std::array<bool, numStomps> stompOn {};   // Stomp 모드의 칸별 On/Off (파일에 저장하지 않는다)
         std::array<juce::String, numScenes> sceneNames;
         bool waitingForLoads = false;           // 로딩을 시작한 블록(프리셋 전환, 추가, 이동 등)이 다 준비될 때까지 옛 소리 유지
         juce::uint64 nextId = 1;                // 슬롯과 병렬의 id (0 = 없음)
+        int nextSharedLoad = 1;                 // Slot::sharedLoad 번호 (0 = 없음). 덩어리를 다시 받아도 겹치지 않게 계속 올라간다
         std::vector<Snapshot> undoStack, redoStack;
         std::optional<Snapshot> pendingUndo;    // remember() 로 잡아 둔 편집 직전 상태 (saveEdit 에서 닫는다)
         Touched pendingBefore, pendingAfter;    // touch() 로 정한 강조 대상

@@ -40,6 +40,20 @@ namespace rig
         blockEditor.setBounds (area);
     }
 
+    juce::var EditView::getViewState() const
+    {
+        auto obj = std::make_unique<juce::DynamicObject>();
+        obj->setProperty ("map", chainView.getViewState());
+        obj->setProperty ("selector", blockEditor.getViewState());
+        return juce::var (obj.release());
+    }
+
+    void EditView::setViewState (const juce::var& state)
+    {
+        chainView.setViewState (state.getProperty ("map", {}));
+        blockEditor.setViewState (state.getProperty ("selector", {}));
+    }
+
     void EditView::dragOperationStarted (const juce::DragAndDropTarget::SourceDetails& details)
     {
         sceneBar.dragStarted (details.description);
