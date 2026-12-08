@@ -244,6 +244,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
   - 돌아오지 않는 것: 모달(닫힌 상태로), 튜너(꺼진 상태로), 조작 도중의 순간 상태.
   - Standalone 은 지금처럼 켤 때 기본값으로 시작합니다(`model` / `view` 를 어디에도 적지 않음).
 - 다시 열 때 이름과 `*` 는 덩어리의 것을 그대로 씁니다(라이브러리와 비교하지 않음: 그사이 라이브러리가 바뀌어도 프로젝트의 소리는 그대로).
+- 오프라인 바운스(호스트가 실시간이 아닌 처리로 부를 때, `isNonRealtime()`)는 블록 로딩이 끝나 소리에 들어갈 때까지 처리를 멈추고 기다립니다(`RigProcessor::waitForLoadsOffline()`, `RigModel::isLoadPending()`). 한도는 30초(`offlineLoadWaitMs`)이고 넘으면 옛 소리로 계속합니다. 실시간 연주에서는 기다리지 않습니다.
 
 ```json
 { "version": 1, "name": "Lead", "modified": true, "inputGainDb": 0.0, "outputGainDb": -3.5, "tunerPitch": 440,
