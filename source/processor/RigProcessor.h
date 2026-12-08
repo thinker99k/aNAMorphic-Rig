@@ -75,6 +75,9 @@ namespace rig
         void timerCallback() override;
 
         static constexpr int housekeepingHz = 30;   // 옛 Transition 해제 + 기다리던 프로그램 적용 주기
+        static constexpr int offlineLoadWaitMs = 30000;   // 오프라인 바운스가 블록 로딩을 기다리는 한도 (넘으면 옛 소리로 계속)
+
+        void waitForLoadsOffline() const;
 
         AudioEngine engine;
         RigModel model;              // 엔진보다 먼저 소멸한다

@@ -8,6 +8,7 @@
 #include <juce_events/juce_events.h>
 
 #include <array>
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -271,6 +272,10 @@ namespace rig
         void undo();
         void redo();
 
+        // 로딩을 시작한 블록이 아직 소리에 들어가지 않았다 (그동안은 옛 소리). 어느 스레드에서나 읽는다:
+        // 플러그인의 오프라인 바운스가 이것이 풀릴 때까지 기다린다 (RigProcessor::processBlock)
+        bool isLoadPending() const noexcept { return loadPending.load (std::memory_order_acquire); }
+
         // 오디오 장치(샘플레이트 등)가 바뀐 뒤 호출: 꺼진(Off) 블록까지 다시 준비
         void deviceChanged();
 
@@ -400,6 +405,7 @@ namespace rig
         std::array<bool, numStomps> stompOn {};   // Stomp 모드의 칸별 On/Off (파일에 저장하지 않는다)
         std::array<juce::String, numScenes> sceneNames;
         bool waitingForLoads = false;           // 로딩을 시작한 블록(프리셋 전환, 추가, 이동 등)이 다 준비될 때까지 옛 소리 유지
+        std::atomic<bool> loadPending { false }; // 로딩 시작 ~ 그 결과를 엔진에 넘길 때까지 (isLoadPending)
         juce::uint64 nextId = 1;                // 슬롯과 병렬의 id (0 = 없음)
         int nextSharedLoad = 1;                 // Slot::sharedLoad 번호 (0 = 없음). 덩어리를 다시 받아도 겹치지 않게 계속 올라간다
         std::vector<Snapshot> undoStack, redoStack;

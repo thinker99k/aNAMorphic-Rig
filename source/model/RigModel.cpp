@@ -2002,6 +2002,7 @@ namespace rig
         // 로딩 중에는 체인 전체를 옛 소리로 둔다 (자리가 바뀐 블록의 옛 인스턴스를 새 자리에서 돌릴 수 없으므로)
         slot.loading = true;
         waitingForLoads = true;
+        loadPending.store (true, std::memory_order_release);
 
         const auto slotId = slot.id;
         const auto generation = slot.loadGeneration;
@@ -2155,7 +2156,10 @@ namespace rig
             forEachSlot ([&] (const Slot& s) { loading = loading || s.loading; });
 
             if (loading)
+            {
+                loadPending.store (true, std::memory_order_release);
                 return;
+            }
 
             waitingForLoads = false;
         }
@@ -2189,6 +2193,7 @@ namespace rig
         }
 
         engine.setProgram (std::move (program));
+        loadPending.store (false, std::memory_order_release);
     }
 
     void RigModel::changed()

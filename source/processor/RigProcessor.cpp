@@ -126,8 +126,24 @@ namespace rig
         });
     }
 
+    // 오프라인 바운스 (실시간이 아닌 처리): 블록 로딩은 비동기라 그동안은 옛 소리가 난다. 실시간에서는 그게 맞지만
+    // 바운스는 기다릴 수 있으므로, 로딩이 끝나 엔진에 넘어갈 때까지 처리를 멈춘다 (프로젝트를 열자마자 바운스해도 처음부터 새 소리).
+    // 로딩 결과는 메시지 스레드가 넘기므로 메시지 스레드에서 처리하는 호스트라면 기다리지 않는다 (기다리면 영영 안 온다)
+    void RigProcessor::waitForLoadsOffline() const
+    {
+        if (! isNonRealtime() || juce::MessageManager::getInstance()->isThisTheMessageThread())
+            return;
+
+        constexpr int stepMs = 5;
+
+        for (int waited = 0; model.isLoadPending() && waited < offlineLoadWaitMs; waited += stepMs)
+            juce::Thread::sleep (stepMs);
+    }
+
     void RigProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
     {
+        waitForLoadsOffline();
+
         const int numIn = getTotalNumInputChannels(), numOut = getTotalNumOutputChannels(), n = buffer.getNumSamples();
 
         // 스테레오 입력은 좌우 평균을 첫 채널에 (엔진은 첫 채널만 읽는다)
