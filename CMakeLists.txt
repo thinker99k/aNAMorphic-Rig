@@ -279,6 +279,15 @@ set(AR_SOURCES
         source/ui/SpectrumWindow.cpp   # [SPECTRUM] 테스트용
 )
 
+# Noto Sans v2.015 (OFL): https://github.com/notofonts/latin-greek-cyrillic/releases/tag/NotoSans-v2.015
+# 사용자 컴퓨터의 글꼴 설치 상태와 관계없이 같은 글꼴을 쓴다.
+juce_add_binary_data(NotoSansFonts
+    HEADER_NAME NotoFontData.h
+    NAMESPACE NotoFontData
+    SOURCES
+        resources/fonts/NotoSans-Regular.ttf
+        resources/fonts/NotoSans-Bold.ttf)
+
 juce_add_plugin(aNAMorphic-Rig
     VERSION "${PROJECT_VERSION}"
     PRODUCT_NAME "aNAMorphic-Rig"
@@ -311,6 +320,24 @@ endforeach()
 set_target_properties(aNAMorphic-Rig_Standalone PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/aNAMorphic-Rig_artefacts/$<CONFIG>")
 
+# 라이선스도 배포본에 넣는다. macOS 는 서명 전에 번들 리소스로 복사한다.
+set(AR_NOTO_LICENSE "${AR_ROOT}/resources/fonts/OFL.txt")
+if(APPLE)
+    set_source_files_properties("${AR_NOTO_LICENSE}" PROPERTIES
+        HEADER_FILE_ONLY TRUE
+        MACOSX_PACKAGE_LOCATION "Resources/licenses/NotoSans")
+    target_sources(aNAMorphic-Rig_Standalone PRIVATE "${AR_NOTO_LICENSE}")
+    target_sources(aNAMorphic-Rig_AU PRIVATE "${AR_NOTO_LICENSE}")
+else()
+    set_property(TARGET aNAMorphic-Rig_Standalone APPEND PROPERTY LINK_DEPENDS "${AR_NOTO_LICENSE}")
+    add_custom_command(TARGET aNAMorphic-Rig_Standalone POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E make_directory
+                "$<TARGET_FILE_DIR:aNAMorphic-Rig_Standalone>/licenses/NotoSans"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${AR_NOTO_LICENSE}"
+                "$<TARGET_FILE_DIR:aNAMorphic-Rig_Standalone>/licenses/NotoSans/OFL.txt"
+        VERBATIM)
+endif()
+
 target_include_directories(aNAMorphic-Rig PRIVATE source)
 
 # PUBLIC: 포맷별 래퍼 타깃도 JUCE 모듈을 같은 설정으로 봐야 한다
@@ -325,6 +352,7 @@ target_compile_definitions(aNAMorphic-Rig PUBLIC
 target_link_libraries(aNAMorphic-Rig
     PRIVATE
         namcore
+        NotoSansFonts
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC
