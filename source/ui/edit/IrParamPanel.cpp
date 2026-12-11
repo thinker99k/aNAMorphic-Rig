@@ -1,16 +1,16 @@
 #include "IrParamPanel.h"
 
 #include "engine/param/ir/IrParams.h"
-#include "model/RigModel.h"
+#include "model/Model.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
         constexpr int powerGap = 8;   // 전원 버튼과 노브 사이 (합류 화면과 같다)
     }
 
-    IrParamPanel::IrParamPanel (RigModel& m)
+    IrParamPanel::IrParamPanel (Model& m)
         : model (m),
           lowCut  ("L. Cut", IrParams::lowCutMinHz,  IrParams::lowCutMaxHz,  IrParams::lowCutDefaultHz,  ParamKnob::ValueType::HzLog),
           highCut ("H. Cut", IrParams::highCutMinHz, IrParams::highCutMaxHz, IrParams::highCutDefaultHz, ParamKnob::ValueType::HzLog)

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "model/RigModel.h"
+#include "model/Model.h"
 #include "tuner/TunerButton.h"
 #include "ui/SceneStompSwitch.h"
 #include "ui/Widgets.h"
@@ -11,7 +11,7 @@
 #include <functional>
 #include <optional>
 
-namespace rig
+namespace ar
 {
     // 화면 아래 EditFootBar (Scene 모드 = 씬 8칸, Stomp 모드 = Stomp 8칸. 같은 자리 8칸이 모드를 따라 바뀐다)
     //   Scene: [Scene Reset...] [ ] [Rename / Reset] [1] ... [8] [Tuner] [Scene|Stomp] [Live]
@@ -43,7 +43,7 @@ namespace rig
                            private juce::Timer
     {
     public:
-        explicit EditFootBar (RigModel& model);
+        explicit EditFootBar (Model& model);
         ~EditFootBar() override;
 
         std::function<void()> onLiveClicked;   // Live 버튼
@@ -114,7 +114,7 @@ namespace rig
         struct CellContent
         {
             int scene = -1;
-            const RigModel::Slot* slot = nullptr;
+            const Model::Slot* slot = nullptr;
             bool stompOn = false;
         };
 
@@ -124,10 +124,10 @@ namespace rig
         void paintEmpty (juce::Graphics&, int cell) const;                        // 미리보기 비움 (테두리 흔적만)
         void paintDropPreview (juce::Graphics&) const;                            // 커서 밑 놓을 자리의 결과 미리보기
 
-        RigModel& model;
+        Model& model;
 
-        std::array<juce::Rectangle<int>, RigModel::numScenes> cellBounds;
-        static_assert (RigModel::numScenes == RigModel::numStomps);
+        std::array<juce::Rectangle<int>, Model::numScenes> cellBounds;
+        static_assert (Model::numScenes == Model::numStomps);
         LeftClickOnly<juce::TextButton> liveButton { "Live" };
         SceneStompSwitch modeSwitch;
         TunerButton tunerButton;
@@ -140,7 +140,7 @@ namespace rig
         juce::Image dragSnapshot;                // EditFootBar 칸을 끌기 시작할 때 칸 그림 (표시를 바꿀 때 다시 쓴다)
         block::DragMark shownMark = block::DragMark::none;
         bool deletePreview = false;              // 끌던 Stomp 칸이 둘레 밖 (떼면 삭제): 원래 칸을 비워 보여 준다
-        std::array<juce::uint32, RigModel::numScenes> flashStart {};   // 놓은 뒤 테두리 강조 시작 시각 (0 = 없음)
+        std::array<juce::uint32, Model::numScenes> flashStart {};   // 놓은 뒤 테두리 강조 시작 시각 (0 = 없음)
 
         PassThroughLabel nameEditor;                       // 이름 편집 (공용, Widgets.h)
         CheckCornerButton saveNameButton { "Save scene name", 0.5f };   // 씬 버튼 오른쪽 위 귀퉁이

@@ -1,19 +1,19 @@
 #include "AppPaths.h"
 #include "Defaults.h"
-#include "processor/RigProcessor.h"
+#include "processor/Processor.h"
 #include "ui/MainComponent.h"
 #include "ui/Widgets.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
-namespace rig
+namespace ar
 {
     // Standalone 의 입출력 어댑터: 오디오 장치 콜백을 프로세서의 처리 핵심으로 넘긴다 (장치 채널 그대로).
     // 플러그인에서는 호스트가 부르는 processBlock 이 이 자리를 대신한다
     class DeviceBridge final : public juce::AudioIODeviceCallback
     {
     public:
-        explicit DeviceBridge (RigProcessor& p) : processor (p) {}
+        explicit DeviceBridge (Processor& p) : processor (p) {}
 
         void audioDeviceAboutToStart (juce::AudioIODevice* device) override
         {
@@ -36,7 +36,7 @@ namespace rig
         }
 
     private:
-        RigProcessor& processor;
+        Processor& processor;
     };
 
     class MainWindow final : public LeftClickOnly<juce::DocumentWindow>   // 제목 표시줄 끌기도 왼쪽 클릭만 (마우스 규칙, Widgets.h)
@@ -114,7 +114,7 @@ namespace rig
         }
 
         juce::AudioDeviceManager deviceManager;
-        RigProcessor processor { Host::standalone };
+        Processor processor { Host::standalone };
         DeviceBridge deviceBridge { processor };
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainWindow)
@@ -136,7 +136,7 @@ namespace rig
             juce::Typeface::clearTypefaceCache();
             juce::LookAndFeel::setDefaultLookAndFeel (&lookAndFeel);
 
-            // RigModel 이 프리셋을 읽기 전에 기본 폴더/파일부터 준비
+            // Model 이 프리셋을 읽기 전에 기본 폴더/파일부터 준비
             defaults::ensureAll();
             mainWindow = std::make_unique<MainWindow> (getApplicationName());
         }
@@ -162,4 +162,4 @@ namespace rig
     };
 }
 
-START_JUCE_APPLICATION (rig::Application)
+START_JUCE_APPLICATION (ar::Application)

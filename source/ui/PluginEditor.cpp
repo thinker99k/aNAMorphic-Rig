@@ -1,6 +1,6 @@
 #include "PluginEditor.h"
 
-namespace rig
+namespace ar
 {
     PluginEditor::Look::Look()
     {
@@ -17,7 +17,7 @@ namespace rig
         juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
     }
 
-    PluginEditor::PluginEditor (RigProcessor& owner)
+    PluginEditor::PluginEditor (Processor& owner)
         : AudioProcessorEditor (owner),
           main (nullptr, owner)
     {

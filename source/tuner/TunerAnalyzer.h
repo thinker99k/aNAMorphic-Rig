@@ -7,7 +7,7 @@
 #include <array>
 #include <vector>
 
-namespace rig
+namespace ar
 {
     // 튜너 분석 (튜너 모달과 LiveFootBar 튜너가 같이 쓴다). 메시지 스레드에서 refreshHz 로 update 를 부른다
     //  - 엔진이 기록한 입력(지금 입력 채널)을 PitchDetector 로 분석, 최근 medianCount 개의 중앙값

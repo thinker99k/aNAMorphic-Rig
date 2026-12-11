@@ -6,7 +6,7 @@
 
 #include <memory>
 
-namespace rig
+namespace ar
 {
     class BlockParams;
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "engine/AudioEngine.h"
-#include "model/RigModel.h"
+#include "model/Model.h"
 #include "ui/live/LiveFootBar.h"
 #include "ui/live/LiveTopBar.h"
 #include "ui/live/ScenePads.h"
@@ -10,7 +10,7 @@
 
 #include <functional>
 
-namespace rig
+namespace ar
 {
     // Live 화면 (창 맨 위부터 StatusBar 위까지, EditTopBar + EditView 자리). 편집 기능 없이 씬 패드를 크게 눌러 전환한다
     //  ┌──────────────────────────────────────────────┐
@@ -23,7 +23,7 @@ namespace rig
     class LiveView final : public juce::Component
     {
     public:
-        LiveView (RigModel& model, AudioEngine& engine);
+        LiveView (Model& model, AudioEngine& engine);
 
         std::function<void()> onLiveOff;          // Live 버튼
         std::function<void (int)> onPresetStep;    // 이전 = -1, 다음 = +1

@@ -1,6 +1,6 @@
 #include "AppPaths.h"
 
-namespace rig::paths
+namespace ar::paths
 {
     juce::File root()
     {

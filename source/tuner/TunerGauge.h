@@ -2,7 +2,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-namespace rig
+namespace ar
 {
     struct TunerState
     {

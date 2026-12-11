@@ -1,6 +1,6 @@
 #pragma once
 
-#include "model/RigModel.h"
+#include "model/Model.h"
 #include "ParamPanel.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -11,7 +11,7 @@
 #include <array>
 #include <memory>
 
-namespace rig
+namespace ar
 {
     // 패치맵 아래: 선택된 블록 / 합류의 파라미터.
     //   블록  : [ [Param Reset] 블록 종류별 파라미터 패널 (ParamPanel) ...   | (Output) (전원) ]   현재 씬의 값. Output 은 모든 종류 공용
@@ -27,7 +27,7 @@ namespace rig
                            private juce::ChangeListener
     {
     public:
-        explicit ParamBar (RigModel& model);
+        explicit ParamBar (Model& model);
         ~ParamBar() override;
 
         void paint (juce::Graphics&) override;
@@ -37,9 +37,9 @@ namespace rig
     private:
         void changeListenerCallback (juce::ChangeBroadcaster*) override;
         void updateFromModel();
-        void updateMerge (const RigModel::Parallel&);
+        void updateMerge (const Model::Parallel&);
 
-        RigModel& model;
+        Model& model;
         PowerButton powerButton;
 
         // 합류 레벨 슬라이더 모양: 콘솔 페이더 (가는 어두운 홈 + 세로로 긴 사각 손잡이, 가운데 흰 선)

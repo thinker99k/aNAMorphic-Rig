@@ -243,8 +243,8 @@ set(AR_SOURCES
         source/engine/param/common/BlockParams.cpp
         source/engine/param/nam/EqStage.cpp
         source/engine/param/ir/CutStage.cpp
-        source/model/RigModel.cpp
-        source/processor/RigProcessor.cpp
+        source/model/Model.cpp
+        source/processor/Processor.cpp
         source/library/NamMetadata.cpp
         source/library/LibraryImport.cpp
         source/library/PresetLibrary.cpp

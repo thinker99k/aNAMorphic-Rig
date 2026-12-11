@@ -3,7 +3,7 @@
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
-namespace rig
+namespace ar
 {
     std::unique_ptr<IrBlock> IrBlock::load (const juce::File& file, juce::String& error, std::shared_ptr<BlockParams> params)
     {

@@ -2,7 +2,7 @@
 
 #include "ui/LiveStyle.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -14,7 +14,7 @@ namespace rig
         constexpr int titleWidth = 420;         // 이름 칸
     }
 
-    EditTopBar::EditTopBar (RigModel& m) : model (m)
+    EditTopBar::EditTopBar (Model& m) : model (m)
     {
         const auto arrowColour = previousPresetButton.findColour (juce::TextButton::textColourOffId);
 

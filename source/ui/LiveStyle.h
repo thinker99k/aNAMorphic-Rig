@@ -4,7 +4,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-namespace rig::live
+namespace ar::live
 {
     // LiveTopBar 와 LiveFootBar 가 같이 쓰는 색과 글꼴 (시안)
     constexpr int gap = 6;   // 바깥 여백, 칸 사이 (EditFootBar 와 같은 값)

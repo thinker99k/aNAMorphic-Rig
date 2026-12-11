@@ -2,7 +2,7 @@
 
 #include "ui/LiveStyle.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -11,14 +11,14 @@ namespace rig
         constexpr float textNudge = 1.0f;      // 두 글자를 구분선 쪽으로 (Scene 아래로, Stomp 위로)
     }
 
-    SceneStompSwitch::SceneStompSwitch (RigModel& m)
+    SceneStompSwitch::SceneStompSwitch (Model& m)
         : LeftClickOnly ("Scene / Stomp"), model (m)
     {
         setWantsKeyboardFocus (false);
         setMouseClickGrabsKeyboardFocus (false);
         onClick = [this]
         {
-            model.setPlayMode (model.isStompMode() ? RigModel::PlayMode::scene : RigModel::PlayMode::stomp);
+            model.setPlayMode (model.isStompMode() ? Model::PlayMode::scene : Model::PlayMode::stomp);
         };
         model.addChangeListener (this);
     }

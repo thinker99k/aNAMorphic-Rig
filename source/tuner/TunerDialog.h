@@ -1,6 +1,6 @@
 #pragma once
 
-#include "model/RigModel.h"
+#include "model/Model.h"
 #include "tuner/TunerAnalyzer.h"
 #include "tuner/TunerGauge.h"
 #include "ui/Widgets.h"
@@ -9,18 +9,18 @@
 
 #include <functional>
 
-namespace rig
+namespace ar
 {
     // 튜너 창 내용물 (420 x 270, 제목 표시줄 22 를 더해 창 420 x 292). 창은 아래 TunerWindow (모달)
     //  - 게이지 패널 404 x 254 하나. 아래 줄 [440 Hz] [음 이름] [오차 cents] (Logic 튜너 배치)
     //  - 440 Hz = 기준음 값 상자 (게이지 위에 겹침. 클릭 = 직접 입력, 위아래로 끌기 = 조절, 1 Hz 단위)
     //  - 열려 있는 동안 엔진을 튜너 모드로 (출력 무음), 엔진이 기록한 입력(Settings 에서 고른 입력 채널)을 20 Hz 로 분석한다
-    //  - 닫기: 창의 X, ESC. 기준음은 RigModel 에 바로 넣고, 저장은 끌기 끝·입력 적용·앱 종료 때
+    //  - 닫기: 창의 X, ESC. 기준음은 Model 에 바로 넣고, 저장은 끌기 끝·입력 적용·앱 종료 때
     class TunerDialog final : public juce::Component,
                               private juce::Timer
     {
     public:
-        TunerDialog (AudioEngine& engine, RigModel& model);
+        TunerDialog (AudioEngine& engine, Model& model);
         ~TunerDialog() override;
 
         void close();   // 튜너를 끄고 (무음 해제) onClosed 호출. 두 번 불러도 한 번만
@@ -35,11 +35,11 @@ namespace rig
     private:
         void timerCallback() override;
         void pitchTyped();   // 값 상자에 직접 입력한 Hz 적용
-        void setPitchHz (int hz);   // RigModel 에 넣고 값 상자 표시
+        void setPitchHz (int hz);   // Model 에 넣고 값 상자 표시
         void updatePitchLabel();
 
         AudioEngine& engine;
-        RigModel& model;
+        Model& model;
         bool closed = false;
 
         TunerAnalyzer analyzer;
@@ -59,7 +59,7 @@ namespace rig
     class TunerWindow final : public LeftClickOnly<juce::DialogWindow>
     {
     public:
-        TunerWindow (AudioEngine& engine, RigModel& model, juce::Component* parent, std::function<void()> onClosed);
+        TunerWindow (AudioEngine& engine, Model& model, juce::Component* parent, std::function<void()> onClosed);
 
         void close();   // X, ESC
 

@@ -6,7 +6,7 @@
 #include <NAM/dsp.h>
 #include <NAM/get_dsp.h>
 
-namespace rig
+namespace ar
 {
     std::unique_ptr<NamBlock> NamBlock::load (const juce::File& file, juce::String& error, std::shared_ptr<BlockParams> params)
     {

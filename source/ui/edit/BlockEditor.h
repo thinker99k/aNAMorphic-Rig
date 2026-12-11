@@ -1,7 +1,7 @@
 #pragma once
 
 #include "library/NamMetadata.h"
-#include "model/RigModel.h"
+#include "model/Model.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -9,7 +9,7 @@
 
 #include <optional>
 
-namespace rig
+namespace ar
 {
     // 블록 선택기 (화면 중간). 모든 블록이 함께 쓰며, 선택된 블록에 내장 블록이나 파일을 지정한다.
     //   14칸 격자 (bottomBarCell): 카테고리 열 [0] : 그 카테고리의 목록 [1 ~ 12] : 버튼 줄 [13] = 1 : 12 : 1
@@ -35,7 +35,7 @@ namespace rig
                               private juce::TableListBoxModel
     {
     public:
-        explicit BlockEditor (RigModel& model);
+        explicit BlockEditor (Model& model);
         ~BlockEditor() override;
 
         // 편집 화면이 숨겨진 동안(Live 모드) 변경 알림으로 목록을 다시 고르지 않는다. 다시 켜면 한 번 맞춘다
@@ -46,7 +46,7 @@ namespace rig
         void refreshLibrary();   // NAM / IR 전체를 다시 스캔 (생성할 때, Refresh)
         void addFiles (const juce::Array<juce::File>& files);   // 드롭 가져오기: 저장한 파일만 읽어 넣고 검색어를 지운다
 
-        // 화면이 직접 가진 값 (RigProcessor::viewState):
+        // 화면이 직접 가진 값 (Processor::viewState):
         //   { "category": 보고 있는 탭 이름, "search": 검색어, "follow": 선택 블록을 따라가던 중인지,
         //     "highlight": 강조한 행 (파일 = 뿌리 기준 path, 내장 블록 = 종류 이름), "scroll": 보이는 목록의 세로 스크롤 (px),
         //     "nam" / "ir": 그 표의 머리글 (열 폭·정렬·숨긴 열, TableHeaderComponent::toString) }
@@ -152,7 +152,7 @@ namespace rig
         juce::TableListBox& shownList() { return shownCategory().usesFiles ? activeList() : builtInList; }
         const juce::TableListBox& shownList() const { return shownCategory().usesFiles ? activeList() : builtInList; }
 
-        RigModel& model;
+        Model& model;
 
         table::HeaderLookAndFeel headerLookAndFeel;   // 표보다 먼저 선언: 표가 먼저 소멸한다
 

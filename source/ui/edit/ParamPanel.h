@@ -7,9 +7,9 @@
 
 #include <memory>
 
-namespace rig
+namespace ar
 {
-    class RigModel;
+    class Model;
 
     // ParamBar 에 들어가는, 블록 종류별 파라미터 화면. 패널 = 파라미터 바의 14칸 격자 영역 전체 (bottomBarCell, EditFootBar 와 같은 격자).
     // 패널이 bottomBarCell 로 칸을 직접 고르고, 항목 정렬은 패널마다 (NAM = 칸 가운데, IR = 두 칸 왼쪽 끝) (0 = 리셋, 13 = 블록 전원).
@@ -27,5 +27,5 @@ namespace rig
 
     // 블록 종류에 맞는 패널. 파라미터가 없는 종류는 nullptr.
     // 블록 종류를 추가할 때는 여기에 한 경우를 더한다
-    std::unique_ptr<ParamPanel> createParamPanel (BlockType type, RigModel& model);
+    std::unique_ptr<ParamPanel> createParamPanel (BlockType type, Model& model);
 }

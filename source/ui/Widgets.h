@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace rig
+namespace ar
 {
     // 마우스 규칙 (앱 전체): 조작은 왼쪽 클릭으로만 한다. 컨텍스트 메뉴는 없고 (모바일 대비, 할 일은 버튼으로),
     // 오른쪽/가운데/옆 버튼은 아무 동작도 하지 않는다. 클릭에 반응하는 컴포넌트는 LeftClickOnly<...> 로 선언하고,
@@ -1168,7 +1168,7 @@ namespace rig
     //==============================================================================
     // 블록 양식: 패치맵 블록, IN / OUT, 선택기에서 끌 때 보이는 블록이 같이 쓴다.
     // 색 하나로: 바탕 = 색.darker (0.6), 윗줄(종류 / IN·OUT) = 색.brighter (0.4) 굵게, 아랫줄(파일명 / 채널) = 흰색, 테두리 = 색
-    // Undo / Redo 로 되돌아간 것 강조 (RigModel::getHighlight): 노란 테두리가 켜졌다가 highlightMs 동안 사라진다
+    // Undo / Redo 로 되돌아간 것 강조 (Model::getHighlight): 노란 테두리가 켜졌다가 highlightMs 동안 사라진다
     constexpr int highlightMs = 1000;
 
     inline float highlightAlpha (juce::uint32 start)

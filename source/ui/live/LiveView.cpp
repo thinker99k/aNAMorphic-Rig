@@ -1,8 +1,8 @@
 #include "LiveView.h"
 
-namespace rig
+namespace ar
 {
-    LiveView::LiveView (RigModel& m, AudioEngine& e)
+    LiveView::LiveView (Model& m, AudioEngine& e)
         : topBar (m),
           scenePads (m),
           footBar (m, e)

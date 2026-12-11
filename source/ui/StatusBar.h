@@ -7,7 +7,7 @@
 
 #include "ui/Widgets.h"
 
-namespace rig
+namespace ar
 {
     // 가로 막대 게이지 하나 (레벨 미터 / CPU 게이지 공용)
     class Gauge final : public juce::Component

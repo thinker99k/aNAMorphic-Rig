@@ -84,9 +84,9 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   │   ├── PresetLibrary.*             preset/ 의 프리셋 파일 목록(이름순), 이웃 찾기, Save, 삭제(휴지통)
 │   │   └── LibraryImport.*             외부 NAM / WAV 파일을 라이브러리로 복사(같은 이름은 덮어쓰기), 성공 / 실패 집계
 │   ├── model/
-│   │   └── RigModel.*                  체인(직렬/병렬 트리) 편집 상태(작업본은 메모리에만), 프리셋 열기·Save, 씬, 백그라운드 로딩
+│   │   └── Model.*                     체인(직렬/병렬 트리) 편집 상태(작업본은 메모리에만), 프리셋 열기·Save, 씬, 백그라운드 로딩
 │   ├── processor/
-│   │   ├── RigProcessor.*              엔진·모델의 주인 (juce::AudioProcessor). 처리 핵심 호출, CPU 부하 측정, 엔진 정리 타이머
+│   │   ├── Processor.*                 엔진·모델의 주인 (juce::AudioProcessor). 처리 핵심 호출, CPU 부하 측정, 엔진 정리 타이머
 │   │   └── PluginEntry.cpp             플러그인 래퍼(AU)가 프로세서를 만드는 진입점
 │   ├── tuner/                          튜너 (모달 창)
 │   │   ├── PitchDetector.*             YIN 피치 검출, 주파수 → 음 이름·cents
@@ -149,18 +149,18 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 - `MainComponent`가 OS 파일 드롭을 Edit 모드에서만 받습니다(Live 모드는 `isInterestedInFileDrag`가 false). 제목표시줄은 부모 `DocumentWindow`이므로 제외되며, Edit의 모든 자식 영역은 메인 컴포넌트로 전달됩니다. 앱 내부의 블록 드래그와는 별도 경로입니다.
 - 드롭한 항목마다 성공 / 실패만 있습니다. `.nam` / `.wav`는 대소문자 구분 없이 받아 `nam/` / `ir/` 바로 아래에 같은 이름으로 저장하고(확장자는 소문자), 같은 이름이 있으면 덮어씁니다. 라이브러리 안의 파일도 예외 없이 다시 씁니다. 폴더, 다른 확장자, 복사 오류는 실패입니다(이유는 따로 보여 주지 않음).
 - `LibraryImport`는 UI·모델·오디오를 참조하지 않습니다. 단일 `ThreadPool`에서 드롭 순서대로 복사합니다. 같은 폴더의 숨은 임시 파일에 다 쓴 뒤 교체하므로(`paths::writeText`와 같은 방식) 실패·취소해도 기존 파일은 그대로이고, 자기 자신을 다시 드롭해도 안전합니다.
-- 종료 시 대기 작업을 취소하고 진행 중 작업은 버퍼 단위로 중단합니다(최대 10초, `RigModel` 로더와 같음). 완료 콜백은 메시지 스레드에서 `SafePointer`를 확인한 뒤 드롭당 한 번 결과 알림(`showNotice`: `x imported` / `y failed` + 실패 이름 목록)을 띄웁니다.
+- 종료 시 대기 작업을 취소하고 진행 중 작업은 버퍼 단위로 중단합니다(최대 10초, `Model` 로더와 같음). 완료 콜백은 메시지 스레드에서 `SafePointer`를 확인한 뒤 드롭당 한 번 결과 알림(`showNotice`: `x imported` / `y failed` + 실패 이름 목록)을 띄웁니다.
 - 드롭 뒤 목록은 전체 스캔(`refreshLibrary()`) 대신 `EditView::addLibraryFiles()` → `BlockEditor::addFiles()`로 저장한 파일만 메타데이터를 읽어 캐시에 넣습니다(같은 경로면 교체). 검색어만 지웁니다(탭·강조는 그대로).
-- 같은 이름을 덮어써 지금 프리셋이 그 파일을 쓰고 있으면 `RigModel::reloadFile()`이 그 블록을 다시 로딩합니다(옛 소리 유지 → 준비되면 20 ms 크로스페이드, 파라미터 유지, Undo·저장 없음). 되돌리기 이력은 파일 경로 단위라, 이력 안의 같은 파일 블록에 로딩 표시를 해 두어 되돌릴 때 `step()`이 새 내용으로 다시 로딩합니다.
-- 블록 선택기 오른쪽 Refresh는 `EditView::refreshLibrary()` → `BlockEditor::refreshLibrary()`(NAM / IR 하위 폴더 재귀)로 다시 읽은 뒤 "Library refreshed." 알림을 띄웁니다. 선택기는 블록을 다시 고른 것처럼 맞춥니다(검색어 지움, 정렬·열 폭 유지). 스캔은 심볼릭 링크를 따라가지 않습니다. 프리셋 목록은 Preset Browser 의 Refresh(`RigModel::refreshPreset()`, `preset/` 바로 아래만)가 따로 읽습니다.
+- 같은 이름을 덮어써 지금 프리셋이 그 파일을 쓰고 있으면 `Model::reloadFile()`이 그 블록을 다시 로딩합니다(옛 소리 유지 → 준비되면 20 ms 크로스페이드, 파라미터 유지, Undo·저장 없음). 되돌리기 이력은 파일 경로 단위라, 이력 안의 같은 파일 블록에 로딩 표시를 해 두어 되돌릴 때 `step()`이 새 내용으로 다시 로딩합니다.
+- 블록 선택기 오른쪽 Refresh는 `EditView::refreshLibrary()` → `BlockEditor::refreshLibrary()`(NAM / IR 하위 폴더 재귀)로 다시 읽은 뒤 "Library refreshed." 알림을 띄웁니다. 선택기는 블록을 다시 고른 것처럼 맞춥니다(검색어 지움, 정렬·열 폭 유지). 스캔은 심볼릭 링크를 따라가지 않습니다. 프리셋 목록은 Preset Browser 의 Refresh(`Model::refreshPreset()`, `preset/` 바로 아래만)가 따로 읽습니다.
 - 블록 선택기의 `Folder`는 보고 있는 카테고리의 폴더(`paths::namDir()` / `paths::irDir()`)를, Preset Browser 의 `Folder`는 `paths::presetDir()`를 `startAsProcess()`로 엽니다(Linux xdg-open, macOS Finder, Windows 탐색기). 선택기 것은 합류 버튼 선택 중과 Built-in 카테고리에서 비활성입니다. 파일 관리자가 뜨지 않아도 경고는 띄우지 않습니다. 파일 이동 추적이나 프리셋 경로 마이그레이션은 하지 않으므로, 사용 중인 파일을 옮겼다면 블록에 새 경로를 다시 지정해야 합니다.
 
 프리셋
 
 - 디스크는 시작할 때와 Preset Browser 의 Refresh 때만 읽습니다(`PresetLibrary::refresh()`). 읽은 프리셋은 이름순 map(대소문자 무시, 숫자는 크기순)에 두고, ◀ ▶ 와 Preset Browser 가 같은 순서를 씁니다(끝에서 돌지 않음).
-- 작업본은 메모리에만 있고 Save 로만 파일에 씁니다(`RigModel::savePreset()` → `PresetLibrary::save()`). 프리셋은 이름으로만 구분합니다. 없는 이름이면 바로 새 프리셋(옛 것은 남음), 이미 있는 이름이면 지금 열린 프리셋의 이름이어도 덮어쓰기 확인(Overwrite / Cancel) 뒤 덮어씁니다. Save 하면 Undo 이력을 비웁니다. 씬만 바꾼 것은 편집이 아닙니다.
+- 작업본은 메모리에만 있고 Save 로만 파일에 씁니다(`Model::savePreset()` → `PresetLibrary::save()`). 프리셋은 이름으로만 구분합니다. 없는 이름이면 바로 새 프리셋(옛 것은 남음), 이미 있는 이름이면 지금 열린 프리셋의 이름이어도 덮어쓰기 확인(Overwrite / Cancel) 뒤 덮어씁니다. Save 하면 Undo 이력을 비웁니다. 씬만 바꾼 것은 편집이 아닙니다.
 - 내장 프리셋 `Default` 는 코드에 든 빈 프리셋이고 파일이 아닙니다(목록에 없음, ◀ 없음, ▶ = 이름순 첫 프리셋). 시작할 때 `settings.json` 의 `preset` 이름이 목록에 없으면 이름순 첫 프리셋, 프리셋이 하나도 없으면 내장 프리셋으로 엽니다.
-- 이름은 파일명에만 있습니다(`Lead Boost.json`). 이름에는 `/ : \ * ? " < > |` 를 쓸 수 없습니다. 삭제는 Preset Browser 의 Delete...(`RigModel::deletePreset()`, 파일을 휴지통으로)이고, 열려 있는 프리셋을 지우면 이름순 다음 → 이전 → 내장 프리셋을 엽니다.
+- 이름은 파일명에만 있습니다(`Lead Boost.json`). 이름에는 `/ : \ * ? " < > |` 를 쓸 수 없습니다. 삭제는 Preset Browser 의 Delete...(`Model::deletePreset()`, 파일을 휴지통으로)이고, 열려 있는 프리셋을 지우면 이름순 다음 → 이전 → 내장 프리셋을 엽니다.
 
 프리셋 파일 형식
 
@@ -230,21 +230,21 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 
 플러그인 (AU) 의 화면
 
-- 플러그인 화면은 Standalone 과 같은 `MainComponent` 입니다(`PluginEditor`). 플러그인에는 Settings 버튼만 없습니다(`RigModel::isPlugin()`. 오디오 장치·채널은 호스트가 정합니다). 그 밖에는 Live 모드까지 Standalone 과 같습니다.
+- 플러그인 화면은 Standalone 과 같은 `MainComponent` 입니다(`PluginEditor`). 플러그인에는 Settings 버튼만 없습니다(`Model::isPlugin()`. 오디오 장치·채널은 호스트가 정합니다). 그 밖에는 Live 모드까지 Standalone 과 같습니다.
 - 패치맵 IN / OUT 은 호스트가 정한 버스의 채널을 보여 줍니다(Standalone 은 Settings 에서 고른 장치 채널).
 - 모달(경고창, 알림창, Settings, Save, Preset Browser, 튜너)과 콤보박스 목록은 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 그립니다(Standalone 도 같음. `Widgets.h` 의 `embedModal`, `AppLookAndFeel::getParentComponentForMenuOptions`). 플러그인의 별도 창은 호스트의 플러그인 창 뒤로 숨을 수 있습니다.
 
 플러그인 (AU) 의 상태
 
-- 플러그인은 `settings.json` 과 `audio-device.xml` 을 읽지도 쓰지도 않습니다(`RigModel` 의 `Host::plugin`). 새 인스턴스는 내장 프리셋, 볼륨 0 dB, 튜너 기준음 440 Hz 로 시작합니다.
-- 상태는 호스트가 달라 할 때 덩어리(JSON 글, UTF-8)로 넘기고 호스트 프로젝트에 들어갑니다(`RigProcessor::getStateInformation()` / `setStateInformation()` → `RigModel::getState()` / `setState()`).
+- 플러그인은 `settings.json` 과 `audio-device.xml` 을 읽지도 쓰지도 않습니다(`Model` 의 `Host::plugin`). 새 인스턴스는 내장 프리셋, 볼륨 0 dB, 튜너 기준음 440 Hz 로 시작합니다.
+- 상태는 호스트가 달라 할 때 덩어리(JSON 글, UTF-8)로 넘기고 호스트 프로젝트에 들어갑니다(`Processor::getStateInformation()` / `setStateInformation()` → `Model::getState()` / `setState()`).
 - 플러그인은 꺼지지 않는 Standalone 입니다: 창을 닫았다 열어도, 프로젝트를 다시 열어도 닫기 전 그대로입니다. 덩어리 = `{ "version", "model", "view" }`.
-  - `model` = 모델(`RigModel`)이 가진 것 전부: 프리셋 이름(내장이면 빈 글), 저장 안 한 편집 표시(`*`), 볼륨, MUTE, 튜너 기준음, 모드(Edit / Live, Scene / Stomp), Stomp On/Off, 선택, 작업본 내용(프리셋 파일과 같은 내용), Undo / Redo 이력. 다시 열 때 이력의 블록까지 미리 로딩해 Undo 가 바로 됩니다(같은 DSP 를 쓰던 블록끼리는 한 번만).
-  - `view` = 화면이 직접 가진 값 전부: 선택기의 탭·검색어·강조한 행·스크롤·표의 열 폭과 정렬, 패치맵 스크롤. 화면 객체는 창을 닫으면 지워지므로 프로세서가 맡아 두고(`RigProcessor::viewState`) 새 화면이 읽어 맞춥니다.
+  - `model` = 모델(`Model`)이 가진 것 전부: 프리셋 이름(내장이면 빈 글), 저장 안 한 편집 표시(`*`), 볼륨, MUTE, 튜너 기준음, 모드(Edit / Live, Scene / Stomp), Stomp On/Off, 선택, 작업본 내용(프리셋 파일과 같은 내용), Undo / Redo 이력. 다시 열 때 이력의 블록까지 미리 로딩해 Undo 가 바로 됩니다(같은 DSP 를 쓰던 블록끼리는 한 번만).
+  - `view` = 화면이 직접 가진 값 전부: 선택기의 탭·검색어·강조한 행·스크롤·표의 열 폭과 정렬, 패치맵 스크롤. 화면 객체는 창을 닫으면 지워지므로 프로세서가 맡아 두고(`Processor::viewState`) 새 화면이 읽어 맞춥니다.
   - 돌아오지 않는 것: 모달(닫힌 상태로), 튜너(꺼진 상태로), 조작 도중의 순간 상태.
   - Standalone 은 지금처럼 켤 때 기본값으로 시작합니다(`model` / `view` 를 어디에도 적지 않음).
 - 다시 열 때 이름과 `*` 는 덩어리의 것을 그대로 씁니다(라이브러리와 비교하지 않음: 그사이 라이브러리가 바뀌어도 프로젝트의 소리는 그대로).
-- 오프라인 바운스(호스트가 실시간이 아닌 처리로 부를 때, `isNonRealtime()`)는 블록 로딩이 끝나 소리에 들어갈 때까지 처리를 멈추고 기다립니다(`RigProcessor::waitForLoadsOffline()`, `RigModel::isLoadPending()`). 한도는 30초(`offlineLoadWaitMs`)이고 넘으면 옛 소리로 계속합니다. 실시간 연주에서는 기다리지 않습니다.
+- 오프라인 바운스(호스트가 실시간이 아닌 처리로 부를 때, `isNonRealtime()`)는 블록 로딩이 끝나 소리에 들어갈 때까지 처리를 멈추고 기다립니다(`Processor::waitForLoadsOffline()`, `Model::isLoadPending()`). 한도는 30초(`offlineLoadWaitMs`)이고 넘으면 옛 소리로 계속합니다. 실시간 연주에서는 기다리지 않습니다.
 
 ```json
 { "version": 1, "name": "Lead", "modified": true, "inputGainDb": 0.0, "outputGainDb": -3.5, "tunerPitch": 440,

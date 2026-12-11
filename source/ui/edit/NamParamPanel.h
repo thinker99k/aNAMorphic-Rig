@@ -5,17 +5,17 @@
 
 #include <array>
 
-namespace rig
+namespace ar
 {
-    class RigModel;
+    class Model;
 
     // NAM 블록 선택 시: 2 ~ 11 칸에 노브 하나씩, 묶음 사이에 구분선 |
     //   [Gain] | [Bass][B. Freq][Mid][M. Freq][Q][Treble][T. Freq] | [Presence][Resonance]   (12 칸 공용 Output 과 그 앞 | 는 ParamBar)
-    // 값은 선택된 블록의 현재 씬 값 (RigModel::getParam / setParam). 모두 항상 켜져 있다
+    // 값은 선택된 블록의 현재 씬 값 (Model::getParam / setParam). 모두 항상 켜져 있다
     class NamParamPanel final : public ParamPanel
     {
     public:
-        explicit NamParamPanel (RigModel& model);
+        explicit NamParamPanel (Model& model);
 
         void refresh() override;
         juce::Component* componentForParam (int index) override;
@@ -23,7 +23,7 @@ namespace rig
         void resized() override;
 
     private:
-        RigModel& model;
+        Model& model;
 
         ParamKnob gain, bass, bassFreq, middle, middleFreq, middleQ, treble, trebleFreq, presence, resonance;
 

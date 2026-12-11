@@ -6,9 +6,9 @@
 #include "ui/edit/PresetSaveDialog.h"
 #include "ui/edit/SettingsDialog.h"
 
-namespace rig
+namespace ar
 {
-    MainComponent::MainComponent (juce::AudioDeviceManager* dm, RigProcessor& p)
+    MainComponent::MainComponent (juce::AudioDeviceManager* dm, Processor& p)
         : deviceManager (dm),
           processor (p),
           engine (p.getEngine()),
@@ -60,8 +60,8 @@ namespace rig
         };
 
         // 화면 전환: Live 는 늘 저장된 상태로만 들어간다 (Ignore 면 편집을 버리고). Live 의 이전 / 다음은 EditTopBar ◀ ▶ 와 같은 경로
-        editView.onLiveClicked = [this] { runGuarded ([this] { model.setView (RigModel::View::live); }, true); };
-        liveView.onLiveOff     = [this] { model.setView (RigModel::View::edit); };
+        editView.onLiveClicked = [this] { runGuarded ([this] { model.setView (Model::View::live); }, true); };
+        liveView.onLiveOff     = [this] { model.setView (Model::View::edit); };
         liveView.onPresetStep  = [this] (int delta) { stepPreset (delta); };
 
         addAndMakeVisible (topBar);
@@ -93,7 +93,7 @@ namespace rig
         processor.captureView = nullptr;
         processor.applyView = nullptr;
 
-        libraryImports.removeAllJobs (true, 10000);   // 대기 작업 취소, 진행 중 복사는 버퍼 경계에서 정리 (RigModel 로더와 같게 최대 10초)
+        libraryImports.removeAllJobs (true, 10000);   // 대기 작업 취소, 진행 중 복사는 버퍼 경계에서 정리 (Model 로더와 같게 최대 10초)
         model.removeChangeListener (this);
     }
 
@@ -101,7 +101,7 @@ namespace rig
     {
         showView (model.getMode().view);
 
-        // 덩어리를 받았을 때 (RigModel::setState): 볼륨과 MUTE 는 따로 알리지 않으므로 여기서 맞춘다
+        // 덩어리를 받았을 때 (Model::setState): 볼륨과 MUTE 는 따로 알리지 않으므로 여기서 맞춘다
         updateVolumeKnobs();
         updateMuteButton();
     }
@@ -263,7 +263,7 @@ namespace rig
 
     void MainComponent::updateMuteButton()
     {
-        // 상태의 주인은 RigModel. 버튼 토글 상태는 보여주기만 한다 (켜짐 표시 주황, 색은 StatusBar)
+        // 상태의 주인은 Model. 버튼 토글 상태는 보여주기만 한다 (켜짐 표시 주황, 색은 StatusBar)
         statusBar.muteButton.setToggleState (model.isOutputMuted(), juce::dontSendNotification);
     }
 
@@ -294,13 +294,13 @@ namespace rig
         liveView.setBarHeight (area.getHeight() / 8);   // EditFootBar 와 같은 높이 (EditView::resized)
     }
 
-    void MainComponent::showView (RigModel::View view)
+    void MainComponent::showView (Model::View view)
     {
         if (view == shownView)
             return;
 
         shownView = view;
-        const bool live = (view == RigModel::View::live);
+        const bool live = (view == Model::View::live);
 
         if (live)
         {

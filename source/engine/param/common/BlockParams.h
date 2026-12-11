@@ -6,7 +6,7 @@
 #include <memory>
 #include <vector>
 
-namespace rig
+namespace ar
 {
     // 블록 파라미터 하나의 정의. 스위치는 0 = 끔, 1 = 켬
     struct ParamSpec
@@ -29,7 +29,7 @@ namespace rig
     };
 
     // 블록 하나의 지금 씬 파라미터 값 (DSP 의 처리 단계가 읽는다).
-    // 씬별 값은 RigModel 의 Slot 이 갖고, 씬을 바꾸거나 값을 고치면 RigModel 이 여기에 넣는다
+    // 씬별 값은 Model 의 Slot 이 갖고, 씬을 바꾸거나 값을 고치면 Model 이 여기에 넣는다
     //  - set 은 메시지 스레드, get 은 오디오 스레드 (원자 변수)
     class BlockParams
     {

@@ -1,15 +1,15 @@
 #pragma once
 
-#include "model/RigModel.h"
+#include "model/Model.h"
 #include "ui/Widgets.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <vector>
 
-namespace rig
+namespace ar
 {
-    // Preset Browser 모달: 메모리의 프리셋 목록 (RigModel::getPresets).
+    // Preset Browser 모달: 메모리의 프리셋 목록 (Model::getPresets).
     //  - 열 = 이름 / Character / Instrument. 모두 정렬할 수 있고, 열 때마다 이름순 (정렬·열 폭은 기억하지 않는다)
     //  - 클릭 = 행 고르기 (강조 바탕. Shift = 이어서 여러 행, Cmd(macOS) / Ctrl = 하나씩 더하거나 빼기), 더블클릭 = 그 프리셋을 연다 (모달은 열린 채). 열려 있는 프리셋의 행은 굵은 글씨.
     //    열 때는 열려 있는 프리셋의 행이 골라져 있다
@@ -25,10 +25,10 @@ namespace rig
                                 private juce::ChangeListener
     {
     public:
-        explicit PresetBrowser (RigModel& model);
+        explicit PresetBrowser (Model& model);
         ~PresetBrowser() override;
 
-        static void show (RigModel& model, juce::Component* parent);
+        static void show (Model& model, juce::Component* parent);
 
         void paint (juce::Graphics&) override;
         void resized() override;
@@ -56,7 +56,7 @@ namespace rig
         void sortOrderChanged (int, bool) override { rebuild(); }
         void selectedRowsChanged (int lastRowSelected) override;
 
-        RigModel& model;
+        Model& model;
         table::HeaderLookAndFeel headerLookAndFeel;   // 표보다 먼저 선언: 표가 먼저 소멸한다
         TableRowMouse rowMouse;
         juce::TableListBox list;

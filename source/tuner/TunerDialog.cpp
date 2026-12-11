@@ -1,6 +1,6 @@
 #include "TunerDialog.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -11,7 +11,7 @@ namespace rig
         constexpr int pixelsPerHz = 2;   // 값 상자를 위아래로 끌 때 1 Hz 당 픽셀 (위 = 올림)
     }
 
-    TunerWindow::TunerWindow (AudioEngine& engine, RigModel& model, juce::Component* parent, std::function<void()> onClosed)
+    TunerWindow::TunerWindow (AudioEngine& engine, Model& model, juce::Component* parent, std::function<void()> onClosed)
         : LeftClickOnly ("Tuner",
                          parent != nullptr ? parent->getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId)
                                            : juce::Colours::darkgrey,
@@ -54,7 +54,7 @@ namespace rig
         return true;
     }
 
-    TunerDialog::TunerDialog (AudioEngine& e, RigModel& m)
+    TunerDialog::TunerDialog (AudioEngine& e, Model& m)
         : engine (e),
           model (m)
     {
@@ -126,7 +126,7 @@ namespace rig
 
     void TunerDialog::setPitchHz (int hz)
     {
-        model.setTunerPitchHz (hz);   // 범위 밖은 RigModel 이 끝 값으로
+        model.setTunerPitchHz (hz);   // 범위 밖은 Model 이 끝 값으로
         updatePitchLabel();
     }
 

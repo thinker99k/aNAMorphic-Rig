@@ -9,7 +9,7 @@
 #include <array>
 #include <memory>
 
-namespace rig
+namespace ar
 {
     // IR 블록 뒤의 L. Cut(high-pass) / H. Cut(low-pass) 컷. 각각 Butterworth cutOrder 차 = 2차 필터 cutOrder/2 단 직렬.
     // 값은 그 블록의 지금 씬 BlockParams (번호는 IrParams), 필터 상태는 DSP 인스턴스마다 따로. L. Cut 과 H. Cut 은 각자 전원과 혼합 비율을 가진다 (필터는 꺼져 있어도 계산)

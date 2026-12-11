@@ -1,11 +1,11 @@
-#include "RigProcessor.h"
+#include "Processor.h"
 
 #include "ui/PluginEditor.h"
 
-namespace rig
+namespace ar
 {
     // 버스: 입력 모노 / 출력 스테레오가 기본. 허용하는 모양은 isBusesLayoutSupported
-    RigProcessor::RigProcessor (Host host)
+    Processor::Processor (Host host)
         : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::mono(), true)
                                            .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
           model (engine, host)
@@ -13,30 +13,30 @@ namespace rig
         startTimerHz (housekeepingHz);
     }
 
-    RigProcessor::~RigProcessor()
+    Processor::~Processor()
     {
         stopTimer();
     }
 
-    void RigProcessor::timerCallback()
+    void Processor::timerCallback()
     {
         engine.collectGarbage();
     }
 
     //==============================================================================
-    void RigProcessor::prepare (double sampleRate, int maxBlockSize)
+    void Processor::prepare (double sampleRate, int maxBlockSize)
     {
         engine.prepare (sampleRate, maxBlockSize);
         loadMeasurer.reset (sampleRate, juce::jmax (1, maxBlockSize));
     }
 
-    void RigProcessor::release()
+    void Processor::release()
     {
         engine.release();
         loadMeasurer.reset();
     }
 
-    void RigProcessor::process (const float* const* inputChannelData,
+    void Processor::process (const float* const* inputChannelData,
                                 int numInputChannels,
                                 float* const* outputChannelData,
                                 int numOutputChannels,
@@ -47,23 +47,23 @@ namespace rig
     }
 
     //==============================================================================
-    const juce::String RigProcessor::getName() const
+    const juce::String Processor::getName() const
     {
         return JUCE_APPLICATION_NAME_STRING;
     }
 
-    void RigProcessor::prepareToPlay (double sampleRate, int maximumExpectedSamplesPerBlock)
+    void Processor::prepareToPlay (double sampleRate, int maximumExpectedSamplesPerBlock)
     {
         prepare (sampleRate, maximumExpectedSamplesPerBlock);
     }
 
-    void RigProcessor::releaseResources()
+    void Processor::releaseResources()
     {
         release();
     }
 
     // 엔진은 모노: 모노 -> 모노, 모노 -> 스테레오 (같은 소리 양쪽), 스테레오 -> 스테레오 (좌우를 합쳐 넣고 같은 소리 양쪽)
-    bool RigProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+    bool Processor::isBusesLayoutSupported (const BusesLayout& layouts) const
     {
         const auto in = layouts.getMainInputChannelSet(), out = layouts.getMainOutputChannelSet();
         const auto mono = juce::AudioChannelSet::mono(), stereo = juce::AudioChannelSet::stereo();
@@ -71,13 +71,13 @@ namespace rig
         return (in == mono && (out == mono || out == stereo)) || (in == stereo && out == stereo);
     }
 
-    juce::AudioProcessorEditor* RigProcessor::createEditor()
+    juce::AudioProcessorEditor* Processor::createEditor()
     {
         return new PluginEditor (*this);
     }
 
     //==============================================================================
-    // 상태. RigModel 은 메시지 스레드 전용이라, 호스트가 다른 스레드에서 부르면 메시지 스레드에 넘기고 끝날 때까지 기다린다
+    // 상태. Model 은 메시지 스레드 전용이라, 호스트가 다른 스레드에서 부르면 메시지 스레드에 넘기고 끝날 때까지 기다린다
     namespace
     {
         template <typename Fn>
@@ -97,7 +97,7 @@ namespace rig
         }
     }
 
-    void RigProcessor::getStateInformation (juce::MemoryBlock& destData)
+    void Processor::getStateInformation (juce::MemoryBlock& destData)
     {
         onMessageThread ([&]
         {
@@ -112,7 +112,7 @@ namespace rig
         });
     }
 
-    void RigProcessor::setStateInformation (const void* data, int sizeInBytes)
+    void Processor::setStateInformation (const void* data, int sizeInBytes)
     {
         const auto text = juce::String::fromUTF8 (static_cast<const char*> (data), sizeInBytes);
         onMessageThread ([&]
@@ -129,7 +129,7 @@ namespace rig
     // 오프라인 바운스 (실시간이 아닌 처리): 블록 로딩은 비동기라 그동안은 옛 소리가 난다. 실시간에서는 그게 맞지만
     // 바운스는 기다릴 수 있으므로, 로딩이 끝나 엔진에 넘어갈 때까지 처리를 멈춘다 (프로젝트를 열자마자 바운스해도 처음부터 새 소리).
     // 로딩 결과는 메시지 스레드가 넘기므로 메시지 스레드에서 처리하는 호스트라면 기다리지 않는다 (기다리면 영영 안 온다)
-    void RigProcessor::waitForLoadsOffline() const
+    void Processor::waitForLoadsOffline() const
     {
         if (! isNonRealtime() || juce::MessageManager::getInstance()->isThisTheMessageThread())
             return;
@@ -140,7 +140,7 @@ namespace rig
             juce::Thread::sleep (stepMs);
     }
 
-    void RigProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+    void Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
     {
         waitForLoadsOffline();
 

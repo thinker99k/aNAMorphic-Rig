@@ -2,7 +2,7 @@
 
 #include "AppPaths.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -19,7 +19,7 @@ namespace rig
         }
     }
 
-    PresetBrowser::PresetBrowser (RigModel& m) : model (m)
+    PresetBrowser::PresetBrowser (Model& m) : model (m)
     {
         // 블록 선택기의 표와 같은 모양 (머리글도 왼쪽 클릭만)
         list.setHeader (std::make_unique<LeftClickOnly<juce::TableHeaderComponent>>());
@@ -91,7 +91,7 @@ namespace rig
         list.setModel (nullptr);
     }
 
-    void PresetBrowser::show (RigModel& model, juce::Component* parent)
+    void PresetBrowser::show (Model& model, juce::Component* parent)
     {
         ModalWindow::show ("Preset Browser", std::make_unique<PresetBrowser> (model), parent, true);   // X / ESC 로도 닫힌다 (튜너처럼)
     }

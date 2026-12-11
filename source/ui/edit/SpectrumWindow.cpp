@@ -6,7 +6,7 @@
 
 #include <cmath>
 
-namespace rig
+namespace ar
 {
     namespace
     {

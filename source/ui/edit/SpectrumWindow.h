@@ -13,7 +13,7 @@
 
 #include <array>
 
-namespace rig
+namespace ar
 {
     // 출력 소리의 주파수별 세기 (x: 20 Hz ~ 20 kHz 로그, y: -90 ~ 0 dBFS). 30 Hz 갱신
     class SpectrumView final : public juce::Component,

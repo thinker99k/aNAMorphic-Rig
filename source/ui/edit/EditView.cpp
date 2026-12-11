@@ -1,8 +1,8 @@
 #include "EditView.h"
 
-namespace rig
+namespace ar
 {
-    EditView::EditView (RigModel& m, juce::AudioDeviceManager* dm, const juce::AudioProcessor& p)
+    EditView::EditView (Model& m, juce::AudioDeviceManager* dm, const juce::AudioProcessor& p)
         : chainView (m, dm, p),
           paramBar (m),
           blockEditor (m),

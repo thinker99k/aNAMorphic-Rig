@@ -2,7 +2,7 @@
 
 #include <vector>
 
-namespace rig
+namespace ar
 {
     namespace
     {

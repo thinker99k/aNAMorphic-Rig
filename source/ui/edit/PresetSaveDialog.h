@@ -1,13 +1,13 @@
 #pragma once
 
-#include "model/RigModel.h"
+#include "model/Model.h"
 #include "ui/Widgets.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <functional>
 
-namespace rig
+namespace ar
 {
     // Save 모달: 작업본을 저장할 이름·Character·Instrument 를 정한다 (기본값 = 지금 값).
     //  - 프리셋은 이름으로만 구분한다. preset/ 에 없는 이름 = 바로 새 프리셋 (옛 것은 남는다),
@@ -20,10 +20,10 @@ namespace rig
     class PresetSaveDialog final : public juce::Component
     {
     public:
-        explicit PresetSaveDialog (RigModel& model);
+        explicit PresetSaveDialog (Model& model);
 
         // 모달 창으로 띄운다. 닫힐 때 onClosed (saved)
-        static void show (RigModel& model, juce::Component* parent, std::function<void (bool saved)> onClosed);
+        static void show (Model& model, juce::Component* parent, std::function<void (bool saved)> onClosed);
 
         void paint (juce::Graphics&) override;
         void resized() override;
@@ -34,7 +34,7 @@ namespace rig
         void close (bool saved);
         void validate();   // 이름을 보고 빨간 글씨와 [Save] 를 맞춘다
 
-        RigModel& model;
+        Model& model;
         std::function<void (bool)> onClosed;
 
         juce::Label nameLabel { {}, "Name" };

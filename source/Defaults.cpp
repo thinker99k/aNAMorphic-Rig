@@ -1,9 +1,9 @@
 #include "Defaults.h"
 
 #include "AppPaths.h"
-#include "model/RigModel.h"
+#include "model/Model.h"
 
-namespace rig::defaults
+namespace ar::defaults
 {
     namespace
     {
@@ -18,14 +18,14 @@ namespace rig::defaults
         }
 
         // settings.json: 없거나, 0 바이트거나, JSON 객체가 아니면 기본값으로 다시 쓴다.
-        // 객체인데 키가 빠져 있으면 빠진 키만 기본값으로 채운다 (범위 제한은 RigModel::loadSettings 에서)
+        // 객체인데 키가 빠져 있으면 빠진 키만 기본값으로 채운다 (범위 제한은 Model::loadSettings 에서)
         void ensureSettings (const juce::File& file)
         {
             const std::pair<const char*, juce::var> defaultsList[] = {
                 { "version", 1 },
                 { "inputGainDb", 0.0 },
                 { "outputGainDb", 0.0 },
-                { "tunerPitch", RigModel::tunerPitchDefaultHz },
+                { "tunerPitch", Model::tunerPitchDefaultHz },
                 { "preset", juce::String() },
             };
 

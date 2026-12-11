@@ -3,7 +3,7 @@
 #include "ValueSteps.h"
 #include "engine/param/common/BlockParams.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -13,7 +13,7 @@ namespace rig
 
         juce::NormalisableRange<double> levelRange()
         {
-            return { RigModel::mergeMinDb, RigModel::mergeMaxDb,
+            return { Model::mergeMinDb, Model::mergeMaxDb,
                      [] (double start, double end, double p)        // 0..1 -> dB
                      {
                          return p <= 0.0 ? start : juce::jlimit (start, end, levelDbPerHalf * std::log2 (p));
@@ -32,11 +32,11 @@ namespace rig
 
         juce::String levelText (double db)
         {
-            return db <= RigModel::mergeMinDb ? juce::String ("-inf dB") : juce::String (db, 1) + " dB";
+            return db <= Model::mergeMinDb ? juce::String ("-inf dB") : juce::String (db, 1) + " dB";
         }
     }
 
-    ParamBar::ParamBar (RigModel& m) : model (m)
+    ParamBar::ParamBar (Model& m) : model (m)
     {
         powerButton.onClick = [this] { model.setOn (model.getSelectedSlotId(), powerButton.getToggleState()); };
         addAndMakeVisible (powerButton);
@@ -61,7 +61,7 @@ namespace rig
             slider.setNormalisableRange (levelRange());
             slider.setScrollWheelEnabled (false);   // 휠은 드래그 끝(저장)이 오지 않으므로 막는다
             slider.setSliderSnapsToMousePosition (false);   // 클릭만으로는 값이 그대로, 끈 거리만큼 지금 값에서 움직인다 (잘못 눌러 레벨이 튀지 않게)
-            slider.setDoubleClickReturnValue (true, RigModel::mergeDefaultDb);   // JUCE 가 드래그 시작/끝도 보내 저장된다
+            slider.setDoubleClickReturnValue (true, Model::mergeDefaultDb);   // JUCE 가 드래그 시작/끝도 보내 저장된다
 
             // 드래그 중에는 소리만, 드래그 끝에 저장
             slider.onValueChange = [this, b]
@@ -78,7 +78,7 @@ namespace rig
             levelValue[(size_t) b].setFontSize (levelTextSize);
             levelValue[(size_t) b].onCommit = [this, b] (const juce::String& typed)
             {
-                if (const auto db = parseValueText (typed, (double) RigModel::mergeMinDb))
+                if (const auto db = parseValueText (typed, (double) Model::mergeMinDb))
                 {
                     levelSlider[(size_t) b].setValue (*db, juce::dontSendNotification);   // 범위 안으로, 0.1 dB 단위
                     model.setBranchLevel (model.getSelectedParallelId(), b, (float) levelSlider[(size_t) b].getValue(), true);
@@ -178,7 +178,7 @@ namespace rig
             outputKnob.setValue (model.getParam (*slot, BlockParams::outputIndex (type)));
     }
 
-    void ParamBar::updateMerge (const RigModel::Parallel& parallel)
+    void ParamBar::updateMerge (const Model::Parallel& parallel)
     {
         for (int b = 0; b < 2; ++b)
         {
@@ -283,7 +283,7 @@ namespace rig
 
             auto column = merge.withSizeKeepingCentre (merge.getWidth(), textHeight + sliderHeight);
             auto text = column.removeFromTop (textHeight).reduced (FaderLookAndFeel::capWidth / 2, 0);   // 홈 양 끝에 맞춘다
-            levelValue[b].setBounds (text.removeFromRight (levelValue[b].widthFor ({ levelText (RigModel::mergeMinDb), levelText (RigModel::mergeMinDb + 0.1) })));
+            levelValue[b].setBounds (text.removeFromRight (levelValue[b].widthFor ({ levelText (Model::mergeMinDb), levelText (Model::mergeMinDb + 0.1) })));
             branchLabel[b].setBounds (text);
             levelSlider[b].setBounds (column);
         }

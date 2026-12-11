@@ -1,7 +1,7 @@
 #pragma once
 
 #include "engine/AudioEngine.h"
-#include "model/RigModel.h"
+#include "model/Model.h"
 #include "tuner/TunerAnalyzer.h"
 #include "tuner/TunerButton.h"
 #include "tuner/TunerStrip.h"
@@ -12,7 +12,7 @@
 
 #include <functional>
 
-namespace rig
+namespace ar
 {
     // LiveFootBar (EditFootBar 자리). EditFootBar 와 같은 14칸 격자 (bottomBarCell): 빈칸 8 : 3 : 1 : 1 : 1
     //   [ 빈칸 ] [간이 튜너] [튜너 스위치] [Scene / Stomp] [Live]
@@ -27,7 +27,7 @@ namespace rig
                                 private juce::Timer
     {
     public:
-        LiveFootBar (RigModel& model, AudioEngine& engine);
+        LiveFootBar (Model& model, AudioEngine& engine);
         ~LiveFootBar() override;
 
         std::function<void()> onLiveOff;   // Live 버튼
@@ -41,7 +41,7 @@ namespace rig
     private:
         void timerCallback() override;
 
-        RigModel& model;
+        Model& model;
         AudioEngine& engine;
 
         bool tunerOn = false;

@@ -3,7 +3,7 @@
 #include "engine/param/common/BlockParams.h"
 #include "ui/Widgets.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -120,7 +120,7 @@ namespace rig
     class ChainView::Tile final : public juce::Component
     {
     public:
-        Tile (RigModel& m, juce::uint64 id, bool inActiveBranch, const juce::uint32& startMs, const StompDrag& stomp)
+        Tile (Model& m, juce::uint64 id, bool inActiveBranch, const juce::uint32& startMs, const StompDrag& stomp)
             : model (m), slotId (id), branchActive (inActiveBranch), marqueeStart (startMs), stompDrag (stomp)
         {
         }
@@ -317,7 +317,7 @@ namespace rig
         }
 
         // 값 줄: 지금 씬의 가장 중요한 값 (BlockParams::headlineIndex), 꺼진 블록은 "off", 미지정 블록은 없음
-        juce::String headline (const RigModel::Slot& slot) const
+        juce::String headline (const Model::Slot& slot) const
         {
             if (slot.type == BlockType::None)
                 return {};
@@ -330,18 +330,18 @@ namespace rig
         }
 
         // 꺼진 블록(바이패스) 또는 꺼진 갈래(무음) 안
-        bool isDimmed (const RigModel::Slot& slot) const
+        bool isDimmed (const Model::Slot& slot) const
         {
             return ! branchActive || (! model.isOn (slot) && slot.type != BlockType::None);
         }
 
-        juce::Colour baseColour (const RigModel::Slot& slot) const
+        juce::Colour baseColour (const Model::Slot& slot) const
         {
             const auto base = colourFor (slot.type);
             return isDimmed (slot) ? block::dimmed (base) : base;
         }
 
-        RigModel& model;
+        Model& model;
         const juce::uint64 slotId;
         const bool branchActive;            // 블록이 있는 갈래가 현재 씬에서 켜져 있는지 (본 줄은 항상 true)
         const juce::uint32& marqueeStart;   // ChainView 소유: 타일을 다시 만들어도 흘러가던 위치가 이어진다
@@ -360,7 +360,7 @@ namespace rig
     class ChainView::MergeButton final : public juce::Component
     {
     public:
-        MergeButton (RigModel& m, juce::uint64 id) : model (m), parallelId (id) {}
+        MergeButton (Model& m, juce::uint64 id) : model (m), parallelId (id) {}
 
         std::function<void (juce::Point<int>)> onDragMove, onDragEnd;   // Strip 좌표
 
@@ -413,7 +413,7 @@ namespace rig
             repaint();
         }
 
-        RigModel& model;
+        Model& model;
         const juce::uint64 parallelId;
         bool hovered = false, dragging = false;
         float scale = 1.0f;
@@ -435,7 +435,7 @@ namespace rig
                                    public juce::DragAndDropTarget
     {
     public:
-        Strip (RigModel& m, const juce::String& inText, const juce::String& outText, const juce::uint32& startMs, const StompDrag& stomp)
+        Strip (Model& m, const juce::String& inText, const juce::String& outText, const juce::uint32& startMs, const StompDrag& stomp)
             : model (m), inputText (inText), outputText (outText), marqueeStart (startMs), stompDrag (stomp)
         {
             // 넣을 자리의 순서 = resized() 에서 연결선을 배치하는 순서
@@ -445,13 +445,13 @@ namespace rig
             {
                 insertPlaces.push_back ({ i, -1, 0 });
 
-                if (const auto* slot = std::get_if<RigModel::Slot> (&chain[(size_t) i]))
+                if (const auto* slot = std::get_if<Model::Slot> (&chain[(size_t) i]))
                 {
                     items.push_back ({ addTile (slot->id, true), -1 });
                     continue;
                 }
 
-                const auto& parallel = std::get<RigModel::Parallel> (chain[(size_t) i]);
+                const auto& parallel = std::get<Model::Parallel> (chain[(size_t) i]);
                 ParallelView view;
                 view.id = parallel.id;
                 const auto index = (int) parallels.size();
@@ -1074,7 +1074,7 @@ namespace rig
         {
             juce::Rectangle<int> area;
             enum Kind { insert, replace, parallel } kind = insert;
-            RigModel::Place place;              // insert: 넣을 자리
+            Model::Place place;              // insert: 넣을 자리
             juce::uint64 slotId = 0;            // replace: 교체할 블록, parallel: 위 갈래가 될 본 줄 블록
             juce::Rectangle<int> target;        // replace / parallel: 그 블록의 자리
         };
@@ -1250,7 +1250,7 @@ namespace rig
             drawBlockFrame (g, area, block::endpointBand, false, failed);
         }
 
-        RigModel& model;
+        Model& model;
         const juce::String inputText, outputText;   // IN / OUT 본문 (비면 열린 채널 없음)
         const juce::uint32& marqueeStart;   // ChainView 소유 (타일에 넘긴다)
         const StompDrag& stompDrag;         // ChainView 소유 (타일에 넘긴다)
@@ -1259,7 +1259,7 @@ namespace rig
         std::vector<ParallelView> parallels;
         juce::OwnedArray<Tile> tiles;
         juce::OwnedArray<MergeButton> mergeButtons;
-        std::vector<RigModel::Place> insertPlaces;   // 연결선 순서 (resized 의 배치 순서와 같다)
+        std::vector<Model::Place> insertPlaces;   // 연결선 순서 (resized 의 배치 순서와 같다)
         std::vector<Line> lines;                     // resized 에서 계산
         std::vector<DropZone> dropZones;             // resized 에서 계산
         std::optional<DropZone> hover;               // 끄는 동안 놓을 자리
@@ -1276,7 +1276,7 @@ namespace rig
     };
 
     //==============================================================================
-    ChainView::ChainView (RigModel& m, juce::AudioDeviceManager* dm, const juce::AudioProcessor& p)
+    ChainView::ChainView (Model& m, juce::AudioDeviceManager* dm, const juce::AudioProcessor& p)
         : model (m), deviceManager (dm), processor (p)
     {
         viewport.setScrollBarsShown (false, true);

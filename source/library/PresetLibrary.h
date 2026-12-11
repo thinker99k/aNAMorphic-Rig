@@ -5,7 +5,7 @@
 #include <map>
 #include <optional>
 
-namespace rig
+namespace ar
 {
     // 프리셋 목록 (메시지 스레드 전용).
     //
@@ -14,7 +14,7 @@ namespace rig
     //
     // 디스크는 refresh() (앱 시작, Preset Browser 의 Refresh) 때만 읽고 그 밖에는 메모리의 목록만 본다.
     // 목록은 이름순 (대소문자 무시, 숫자는 크기순: "Lead 2" < "Lead 10"). ◀ ▶ 와 Preset Browser 가 같은 순서를 쓴다.
-    // 코드에 들어 있는 프리셋 (Default) 은 파일이 아니라 여기에 없다 (RigModel)
+    // 코드에 들어 있는 프리셋 (Default) 은 파일이 아니라 여기에 없다 (Model)
     class PresetLibrary final
     {
     public:
@@ -33,7 +33,7 @@ namespace rig
         {
             juce::String name;
             juce::File file;
-            juce::var json;   // 파일 내용 (RigModel 이 읽는다)
+            juce::var json;   // 파일 내용 (Model 이 읽는다)
         };
 
         // 이름순: 대소문자 무시 자연 정렬. 같은 이름 = 대소문자만 다른 이름

@@ -4,7 +4,7 @@
 #include <cmath>
 #include <utility>
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -46,7 +46,7 @@ namespace rig
         }
     }
 
-    EditFootBar::EditFootBar (RigModel& m) : model (m), modeSwitch (m)
+    EditFootBar::EditFootBar (Model& m) : model (m), modeSwitch (m)
     {
         addAndMakeVisible (modeSwitch);
         shownPreset = model.getPresetSerial();
@@ -106,7 +106,7 @@ namespace rig
         {
             if (auto* ed = nameEditor.getCurrentTextEditor())
             {
-                ed->setInputRestrictions (RigModel::maxSceneNameLength);
+                ed->setInputRestrictions (Model::maxSceneNameLength);
                 // 버튼에 이름을 그리는 위치와 같게: 칸 가운데, 좌우 nameInset 안쪽
                 ed->setJustification (juce::Justification::centred);
                 ed->setIndents (0, 0);
@@ -377,7 +377,7 @@ namespace rig
         if (const auto* slot = model.findSlot (slotId))
         {
             juce::Graphics g (image);
-            block::drawStomp (g, area, slot->type, RigModel::shortName (*slot), false, 1.0f, block::headerFont(),
+            block::drawStomp (g, area, slot->type, Model::shortName (*slot), false, 1.0f, block::headerFont(),
                               juce::Font (juce::FontOptions (stompNameSize)));
         }
 
@@ -552,7 +552,7 @@ namespace rig
         if (content.slot != nullptr)
         {
             // 묶인 Stomp 칸 = 블록 모양 (꺼지면 흐리게)
-            block::drawStomp (g, area, content.slot->type, RigModel::shortName (*content.slot), ! content.stompOn, 1.0f,
+            block::drawStomp (g, area, content.slot->type, Model::shortName (*content.slot), ! content.stompOn, 1.0f,
                               block::headerFont(), juce::Font (juce::FontOptions (stompNameSize)));
             return;
         }

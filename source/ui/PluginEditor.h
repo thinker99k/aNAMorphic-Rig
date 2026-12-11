@@ -5,14 +5,14 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
-namespace rig
+namespace ar
 {
     // 플러그인 화면: Standalone 과 같은 MainComponent 를 그대로 넣는다 (1024 x 768 고정).
     // Settings 는 없다 (MainComponent 에 장치 관리자를 넘기지 않는다)
     class PluginEditor final : public juce::AudioProcessorEditor
     {
     public:
-        explicit PluginEditor (RigProcessor&);
+        explicit PluginEditor (Processor&);
 
         void resized() override;
 

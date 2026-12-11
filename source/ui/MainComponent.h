@@ -1,6 +1,6 @@
 #pragma once
 
-#include "processor/RigProcessor.h"
+#include "processor/Processor.h"
 #include "ui/edit/EditView.h"
 #include "ui/live/LiveView.h"
 #include "ui/edit/SpectrumWindow.h"   // [SPECTRUM]
@@ -11,7 +11,7 @@
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
-namespace rig
+namespace ar
 {
     struct LibraryImportResult;
 
@@ -38,7 +38,7 @@ namespace rig
     {
     public:
         // Standalone 은 장치 관리자를 넘긴다. 플러그인(PluginEditor)은 nullptr: Settings 가 없다 (버튼은 EditTopBar 가 숨긴다)
-        MainComponent (juce::AudioDeviceManager* deviceManager, RigProcessor& processor);
+        MainComponent (juce::AudioDeviceManager* deviceManager, Processor& processor);
         ~MainComponent() override;
 
         // 창 크기 (고정)
@@ -65,14 +65,14 @@ namespace rig
         void openSaveDialog (std::function<void()> afterSave = nullptr);
         void stepPreset (int delta);   // 번호순 이웃 프리셋으로 (EditTopBar ◀ ▶, Live ◀ ▶)
 
-        void showView (RigModel::View);   // EditTopBar + EditView ↔ LiveView (두 뷰는 파괴하지 않는다). 모드의 주인은 RigModel
+        void showView (Model::View);   // EditTopBar + EditView ↔ LiveView (두 뷰는 파괴하지 않는다). 모드의 주인은 Model
         void timerCallback() override;
         void openSettings();
         void openSpectrum();   // [SPECTRUM]
-        void updateMuteButton();   // 뮤트 상태(RigModel 소유)를 버튼 색으로 보여준다
+        void updateMuteButton();   // 뮤트 상태(Model 소유)를 버튼 색으로 보여준다
         void updateVolumeKnobs();  // 볼륨 노브를 모델 값으로 (뮤트 중이면 출력 노브는 맨 아래)
 
-        // 화면이 직접 가진 값 (RigProcessor::viewState 참고). 화면이 만들어질 때 읽어 맞추고, 지워질 때 프로세서에 맡긴다
+        // 화면이 직접 가진 값 (Processor::viewState 참고). 화면이 만들어질 때 읽어 맞추고, 지워질 때 프로세서에 맡긴다
         juce::var getViewState() const;
         void setViewState (const juce::var&);
         void changeListenerCallback (juce::ChangeBroadcaster*) override;   // 모델이 바뀌면 화면 모드
@@ -80,16 +80,16 @@ namespace rig
         void libraryImported (const LibraryImportResult&);   // 드롭 가져오기가 끝난 뒤 (메시지 스레드)
 
         juce::AudioDeviceManager* deviceManager;
-        RigProcessor& processor;
+        Processor& processor;
         AudioEngine& engine;
-        RigModel& model;
+        Model& model;
 
         EditTopBar topBar;
         EditView editView;
         LiveView liveView;
         StatusBar statusBar;   // 볼륨 노브와 MUTE 버튼도 여기 있다
 
-        RigModel::View shownView = RigModel::View::edit;   // 지금 보이는 화면 (RigModel 의 모드를 따라간다)
+        Model::View shownView = Model::View::edit;   // 지금 보이는 화면 (Model 의 모드를 따라간다)
 
         std::unique_ptr<TunerWindow> tunerWindow;   // 닫으면 숨기만 하고, 다음에 열 때 새로 만들거나 MainComponent 와 함께 지워진다
 

@@ -4,14 +4,14 @@
 #include <atomic>
 #include <cmath>
 
-namespace rig
+namespace ar
 {
     // 병렬의 합류 지점: 위/아래 두 갈래 출력에 각각 게인을 곱해 더한다.
     //
     // 규칙 (Block 의 On/Off 와 같은 방식)
     //  - setGains() : 메시지 스레드. immediately 는 오디오 스레드가 아직 쓰지 않는 Merge 에만 (새로 만든 병렬 등)
     //  - process()  : 오디오 스레드. 목표가 바뀌면 rampSamples 동안 선형으로 따라간다 (게인 0 → 1 이 rampSamples)
-    //  - 갈래 Off 와 레벨은 RigModel 이 게인 하나로 합쳐서 넘긴다 (Off = 0)
+    //  - 갈래 Off 와 레벨은 Model 이 게인 하나로 합쳐서 넘긴다 (Off = 0)
     class Merge
     {
     public:

@@ -1,13 +1,13 @@
 #pragma once
 
-#include "model/RigModel.h"
+#include "model/Model.h"
 #include "ui/Widgets.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <functional>
 
-namespace rig
+namespace ar
 {
     // LiveTopBar (EditTopBar 자리). 14칸 격자 (bottomBarCell) 2 : 10 : 2 = [◀] [지금 번호 | 프리셋 이름] [▶]
     //  - 이전 / 다음은 화살표만 (번호가 이어지지 않으므로 이웃 번호는 보이지 않는다). 번호순 이웃이 없으면 비활성 (눌러도 무시).
@@ -19,7 +19,7 @@ namespace rig
                            private juce::ChangeListener
     {
     public:
-        explicit LiveTopBar (RigModel& model);
+        explicit LiveTopBar (Model& model);
         ~LiveTopBar() override;
 
         std::function<void (int)> onPresetStep;    // 이전 = -1, 다음 = +1
@@ -33,7 +33,7 @@ namespace rig
         bool hasPrev() const { return model.neighbourPreset (-1).has_value(); }
         bool hasNext() const { return model.neighbourPreset (1).has_value(); }
 
-        RigModel& model;
+        Model& model;
         juce::Rectangle<int> prevBounds, nameBounds, nextBounds;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LiveTopBar)

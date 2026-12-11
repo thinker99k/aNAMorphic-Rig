@@ -4,7 +4,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-namespace rig
+namespace ar
 {
     // LiveFootBar 의 간이 튜너 (화살표형, 어두운 표시 칸). 상태만 받아서 그린다. 마우스 입력 없음, 기준음 Hz 는 표시하지 않는다
     //   윗줄  : ▶ | | | | |  음 이름  | | | | | ◀    | 자리는 고정 (빈 자리는 어둡게), 해당하는 | 하나만 칠한다

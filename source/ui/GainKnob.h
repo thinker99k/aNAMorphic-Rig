@@ -6,7 +6,7 @@
 
 #include <functional>
 
-namespace rig
+namespace ar
 {
     // 볼륨 노브 하나: 회전 노브 / 아래쪽 이름 (INPUT, OUTPUT). dB 값은 노브 옆(상태바 게이지 이름 줄 오른쪽 값 칸)에 늘 표시, 눌러서 고친다
     class GainKnob final : public juce::Component

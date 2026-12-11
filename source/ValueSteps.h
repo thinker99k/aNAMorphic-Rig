@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace rig::steps
+namespace ar::steps
 {
     // 값 단위 (노브·슬라이더 조작과 파일 저장 모두): dB 는 소수 1자리, Hz 는 정수, Q 는 소수 2자리
     constexpr int dbDecimals = 1;

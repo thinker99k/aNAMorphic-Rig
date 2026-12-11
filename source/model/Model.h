@@ -15,7 +15,7 @@
 #include <variant>
 #include <vector>
 
-namespace rig
+namespace ar
 {
     // 어디서 도는가. Standalone = 우리 앱, plugin = 호스트 안.
     // 플러그인은 settings.json 을 읽지도 쓰지도 않는다: 모델이 가진 것 전부를 호스트가 달라 할 때 덩어리로 넘긴다 (getState / setState)
@@ -36,11 +36,11 @@ namespace rig
     // 블록 파라미터(NAM EQ / IR 컷)는 블록마다, 씬별 값(On/Off 와 같다). 블록을 옮기면 따라가고, 교체하면 기본값
     //
     // 작업본은 메모리에만 있다. 디스크(preset/{이름}.json)에는 savePreset 으로만 쓴다 (자동 저장 없음).
-    // UI 는 RigModel 만 보고 편집하고, RigModel 은 변경될 때마다
+    // UI 는 Model 만 보고 편집하고, Model 은 변경될 때마다
     //  1) 저장 안 한 편집이 있다고 표시하고 (isModified, 화면의 *)
     //  2) 오디오 엔진에 새 Chain 을 넘기고
     //  3) ChangeBroadcaster 로 UI 에 알린다.
-    class RigModel final : public juce::ChangeBroadcaster
+    class Model final : public juce::ChangeBroadcaster
     {
     public:
         static constexpr int numScenes = 8;
@@ -97,8 +97,8 @@ namespace rig
             int index = 0;
         };
 
-        RigModel (AudioEngine& engine, Host host);
-        ~RigModel() override;
+        Model (AudioEngine& engine, Host host);
+        ~Model() override;
 
         bool isPlugin() const noexcept { return host == Host::plugin; }
 
@@ -273,7 +273,7 @@ namespace rig
         void redo();
 
         // 로딩을 시작한 블록이 아직 소리에 들어가지 않았다 (그동안은 옛 소리). 어느 스레드에서나 읽는다:
-        // 플러그인의 오프라인 바운스가 이것이 풀릴 때까지 기다린다 (RigProcessor::processBlock)
+        // 플러그인의 오프라인 바운스가 이것이 풀릴 때까지 기다린다 (Processor::processBlock)
         bool isLoadPending() const noexcept { return loadPending.load (std::memory_order_acquire); }
 
         // 오디오 장치(샘플레이트 등)가 바뀐 뒤 호출: 꺼진(Off) 블록까지 다시 준비
@@ -414,7 +414,7 @@ namespace rig
         Touched highlight;                      // 마지막 Undo / Redo 로 되돌아간 것
         juce::uint32 highlightStart = 0;
 
-        JUCE_DECLARE_WEAK_REFERENCEABLE (RigModel)
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RigModel)
+        JUCE_DECLARE_WEAK_REFERENCEABLE (Model)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Model)
     };
 }

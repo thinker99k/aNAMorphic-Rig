@@ -2,7 +2,7 @@
 
 #include "ui/LiveStyle.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -35,7 +35,7 @@ namespace rig
         }
     }
 
-    LiveTopBar::LiveTopBar (RigModel& m) : model (m)
+    LiveTopBar::LiveTopBar (Model& m) : model (m)
     {
         model.addChangeListener (this);
     }

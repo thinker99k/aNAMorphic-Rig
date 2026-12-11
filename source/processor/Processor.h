@@ -1,11 +1,11 @@
 #pragma once
 
 #include "engine/AudioEngine.h"
-#include "model/RigModel.h"
+#include "model/Model.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
-namespace rig
+namespace ar
 {
     // 엔진(처리 핵심)과 모델(앱 상태)의 주인. Standalone 과 플러그인이 같은 것을 쓴다.
     //
@@ -14,15 +14,15 @@ namespace rig
     //  - 플러그인: 호스트가 부르는 prepareToPlay / processBlock / releaseResources 가 버스 채널을 넘긴다
     //
     // 메시지 스레드 타이머가 엔진의 옛 Transition 을 치운다 (AudioEngine::collectGarbage). 화면이 없어도 돈다
-    class RigProcessor final : public juce::AudioProcessor,
+    class Processor final : public juce::AudioProcessor,
                                private juce::Timer
     {
     public:
-        explicit RigProcessor (Host);   // Standalone = Main.cpp, 플러그인 = PluginEntry.cpp
-        ~RigProcessor() override;
+        explicit Processor (Host);   // Standalone = Main.cpp, 플러그인 = PluginEntry.cpp
+        ~Processor() override;
 
         AudioEngine& getEngine() noexcept { return engine; }
-        RigModel& getModel() noexcept     { return model; }
+        Model& getModel() noexcept     { return model; }
 
         // 오디오 처리에 쓴 시간 / 블록 길이 (0 ~ 1, 넘을 수도 있다). UI 의 CPU 표시용
         double getCpuLoad() const { return loadMeasurer.getLoadAsProportion(); }
@@ -59,7 +59,7 @@ namespace rig
         void changeProgramName (int, const juce::String&) override {}
 
         // 호스트 프로젝트에 넣는 상태 (덩어리) = JSON 글 (UTF-8). 호스트가 어느 스레드에서 부르든 메시지 스레드에서 처리한다
-        //   { "version": 1, "model": RigModel 이 가진 것 전부 (RigModel::getState), "view": 화면이 직접 가진 값 전부 }
+        //   { "version": 1, "model": Model 이 가진 것 전부 (Model::getState), "view": 화면이 직접 가진 값 전부 }
         // 플러그인은 꺼지지 않는 Standalone 이다: 창을 닫았다 열어도, 프로젝트를 다시 열어도 닫기 전 그대로.
         // 돌아오지 않는 것 = 모달 (닫힌 상태로), 튜너 (꺼진 상태로), 조작 도중의 순간 상태
         void getStateInformation (juce::MemoryBlock&) override;
@@ -80,10 +80,10 @@ namespace rig
         void waitForLoadsOffline() const;
 
         AudioEngine engine;
-        RigModel model;              // 엔진보다 먼저 소멸한다
+        Model model;              // 엔진보다 먼저 소멸한다
 
         juce::AudioProcessLoadMeasurer loadMeasurer;
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RigProcessor)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Processor)
     };
 }

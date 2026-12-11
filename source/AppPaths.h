@@ -17,7 +17,7 @@
 //   └── preset/              {번호}_{이름}.json 프리셋 (PresetLibrary)
 //
 // 처음 실행할 때 빠진 폴더/파일은 defaults::ensureAll() 이 만든다.
-namespace rig::paths
+namespace ar::paths
 {
     juce::File root();                    // ~/Documents/aNAMorphic-Rig (없으면 생성)
     juce::File namDir();                  // .../nam    (*.nam 검색 위치)

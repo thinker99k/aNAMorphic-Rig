@@ -3,7 +3,7 @@
 #include "AppPaths.h"
 #include "ui/Widgets.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -11,7 +11,7 @@ namespace rig
         juce::File folderFor (BlockType t)    { return t == BlockType::Nam ? paths::namDir() : paths::irDir(); }
     }
 
-    BlockEditor::BlockEditor (RigModel& m) : model (m)
+    BlockEditor::BlockEditor (Model& m) : model (m)
     {
         // 카테고리 목록 순서 = 이 순서. 카테고리 추가는 여기에 한 줄 (파일 없는 카테고리는 내장 블록 목록만 채우면 된다)
         categories = {
@@ -611,7 +611,7 @@ namespace rig
             return;
         }
 
-        // 같은 파일이어도 막지 않는다 (로딩 실패 후 다시 시도). 중복 로딩은 RigModel::assignBlock 이 막는다
+        // 같은 파일이어도 막지 않는다 (로딩 실패 후 다시 시도). 중복 로딩은 Model::assignBlock 이 막는다
         model.assignBlock (model.getSelectedSlotId(), shownCategory().fileType, file);
     }
 

@@ -6,7 +6,7 @@
 
 #include <functional>
 
-namespace rig
+namespace ar
 {
     // 파라미터 노브: [노브] 아래 [이름], 둘 다 가로 가운데, 묶음은 세로 가운데. 폭은 받은 영역 전체 (getIdealWidth = 노브와 이름 중 넓은 쪽).
     // 값은 노브 바로 위 팝업(값 칸, ValueField)으로 보인다 (비활성이면 안 뜬다): 노브에 마우스를 올려 두거나 끄는 동안,

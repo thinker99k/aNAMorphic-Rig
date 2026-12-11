@@ -1,6 +1,6 @@
 #include "ScenePads.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -10,7 +10,7 @@ namespace rig
         constexpr int padInset = 8;     // 패드 안 여백 (번호·이름 모두 사방 같은 값)
         constexpr float numberSize = 24.0f, nameSize = 32.0f;   // 이름이 주인공, 번호는 작게 (번호 = Stomp 패드 종류 글자, 이름 = Stomp 파일명과 같은 크기)
         constexpr float stompHeaderSize = 24.0f;   // Stomp 패드 종류 (굵게). 파일명은 씬 이름과 같은 글꼴 (nameSize, 보통)
-        static_assert (RigModel::numScenes == columns * rows);
+        static_assert (Model::numScenes == columns * rows);
 
         // 패드 머리띠 (Scene 패드 번호, Stomp 패드 종류가 같은 자리): 위쪽 bandHeight 줄, 좌우 labelInset 안쪽
         constexpr int bandHeight = 40;            // Stomp 패드 머리띠 높이
@@ -106,7 +106,7 @@ namespace rig
         }
     }
 
-    ScenePads::ScenePads (RigModel& m) : model (m)
+    ScenePads::ScenePads (Model& m) : model (m)
     {
         model.addChangeListener (this);
     }
@@ -128,7 +128,7 @@ namespace rig
         const float cellW = (float) (area.getWidth() - (columns - 1) * padGap) / (float) columns;
         const float cellH = (float) (area.getHeight() - (rows - 1) * padGap) / (float) rows;
 
-        for (int i = 0; i < RigModel::numScenes; ++i)
+        for (int i = 0; i < Model::numScenes; ++i)
         {
             const int c = i % columns, r = i / columns;
             const float x = (float) area.getX() + (float) c * (cellW + (float) padGap);
@@ -147,7 +147,7 @@ namespace rig
         const auto numberFont = boldFont (numberSize);
         const auto nameFont = juce::Font (juce::FontOptions (nameSize));   // 씬 이름·Stomp 파일명 모두 보통 굵기
 
-        for (int i = 0; i < RigModel::numScenes; ++i)
+        for (int i = 0; i < Model::numScenes; ++i)
         {
             const auto pad = padBounds[(size_t) i];
             const auto area = pad.toFloat();
@@ -157,7 +157,7 @@ namespace rig
             {
                 if (const auto* bound = model.getStompSlot (i))
                 {
-                    drawStompPad (g, pad, bound->type, RigModel::shortName (*bound), ! model.isStompOn (i),
+                    drawStompPad (g, pad, bound->type, Model::shortName (*bound), ! model.isStompOn (i),
                                   boldFont (stompHeaderSize), nameFont);
                 }
                 else
@@ -194,7 +194,7 @@ namespace rig
         if (! isLeftClick (e))
             return;
 
-        for (int i = 0; i < RigModel::numScenes; ++i)
+        for (int i = 0; i < Model::numScenes; ++i)
         {
             if (padBounds[(size_t) i].contains (e.getPosition()))
             {

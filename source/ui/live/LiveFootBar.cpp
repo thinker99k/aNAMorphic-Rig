@@ -2,7 +2,7 @@
 
 #include "ui/LiveStyle.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -13,7 +13,7 @@ namespace rig
         constexpr float offAlpha = 0.35f;      // 튜너가 꺼져 있을 때 간이 튜너 칸
     }
 
-    LiveFootBar::LiveFootBar (RigModel& m, AudioEngine& e)
+    LiveFootBar::LiveFootBar (Model& m, AudioEngine& e)
         : model (m), engine (e), modeSwitch (m)
     {
         addAndMakeVisible (modeSwitch);

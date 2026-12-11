@@ -1,6 +1,6 @@
 #pragma once
 
-#include "model/RigModel.h"
+#include "model/Model.h"
 #include "ui/edit/BlockEditor.h"
 #include "ui/edit/ChainView.h"
 #include "ui/edit/ParamBar.h"
@@ -11,7 +11,7 @@
 
 #include <functional>
 
-namespace rig
+namespace ar
 {
     // 편집 화면 (EditTopBar 와 StatusBar 사이)
     //  ┌──────────────────────────────────────────────┐
@@ -29,7 +29,7 @@ namespace rig
                            public juce::DragAndDropContainer
     {
     public:
-        EditView (RigModel& model, juce::AudioDeviceManager* deviceManager, const juce::AudioProcessor& processor);
+        EditView (Model& model, juce::AudioDeviceManager* deviceManager, const juce::AudioProcessor& processor);
 
         std::function<void()> onLiveClicked;    // EditFootBar 의 Live 버튼
         std::function<void()> onTunerClicked;   // EditFootBar 의 Tuner 버튼
@@ -43,7 +43,7 @@ namespace rig
 
         void cancelEditing() { footBar.cancelEditing(); }   // EditFootBar 의 씬 이름 편집을 끝낸다
 
-        // 화면이 직접 가진 값 (RigProcessor::viewState): { "map": 패치맵, "selector": 선택기 }. 파라미터 바와 EditFootBar 는 가진 값이 없다
+        // 화면이 직접 가진 값 (Processor::viewState): { "map": 패치맵, "selector": 선택기 }. 파라미터 바와 EditFootBar 는 가진 값이 없다
         juce::var getViewState() const;
         void setViewState (const juce::var&);
 

@@ -2,7 +2,7 @@
 
 #include "AppPaths.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -20,7 +20,7 @@ namespace rig
         };
     }
 
-    PresetSaveDialog::PresetSaveDialog (RigModel& m) : model (m)
+    PresetSaveDialog::PresetSaveDialog (Model& m) : model (m)
     {
         for (auto* l : { &nameLabel, &characterLabel, &instrumentLabel })
         {
@@ -59,7 +59,7 @@ namespace rig
         setSize (520, 162);
     }
 
-    void PresetSaveDialog::show (RigModel& model, juce::Component* parent, std::function<void (bool)> onClosed)
+    void PresetSaveDialog::show (Model& model, juce::Component* parent, std::function<void (bool)> onClosed)
     {
         auto content = std::make_unique<PresetSaveDialog> (model);
         content->onClosed = std::move (onClosed);

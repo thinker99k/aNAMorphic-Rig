@@ -2,7 +2,7 @@
 
 #include <juce_events/juce_events.h>   // JUCE_ASSERT_MESSAGE_THREAD
 
-namespace rig
+namespace ar
 {
 
     AudioEngine::~AudioEngine()

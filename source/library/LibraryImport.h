@@ -4,7 +4,7 @@
 
 #include <functional>
 
-namespace rig
+namespace ar
 {
     struct LibraryImportResult
     {

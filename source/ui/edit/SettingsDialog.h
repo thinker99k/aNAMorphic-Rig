@@ -7,7 +7,7 @@
 
 #include <functional>
 
-namespace rig
+namespace ar
 {
     // 설정 모달 다이얼로그 내용물.
     //  - 입력 소스(드라이버 종류 + 입력 장치), 출력 장치, 입출력 채널, 샘플레이트와 버퍼 크기 선택.

@@ -1,13 +1,13 @@
 #pragma once
 
-#include "model/RigModel.h"
+#include "model/Model.h"
 #include "ui/Widgets.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <functional>
 
-namespace rig
+namespace ar
 {
     // 상단 바 (Edit 화면): [Preset Browser] [◀] [▶]     [Undo] [Redo] [번호 | 프리셋 이름 *] [Save] [Reset...]     [Settings...]
     //  - Preset Browser: 프리셋 목록 모달 (onBrowser)
@@ -23,7 +23,7 @@ namespace rig
                          private juce::ChangeListener
     {
     public:
-        explicit EditTopBar (RigModel& model);
+        explicit EditTopBar (Model& model);
         ~EditTopBar() override;
 
         std::function<void()> onBrowser;
@@ -41,7 +41,7 @@ namespace rig
         void updateFromModel();
         void resetPresetWithWarning();
 
-        RigModel& model;
+        Model& model;
 
         LeftClickOnly<juce::TextButton> browserButton { "Preset Browser" };
         LeftClickOnly<juce::DrawableButton> previousPresetButton { "Previous preset", juce::DrawableButton::ImageOnButtonBackground };

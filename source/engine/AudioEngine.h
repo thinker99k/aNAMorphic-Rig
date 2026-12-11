@@ -10,9 +10,9 @@
 #include <memory>
 #include <vector>
 
-namespace rig
+namespace ar
 {
-    // 직렬/병렬 체인 처리기 (처리 핵심). 장치 콜백도 플러그인 호스트도 모른다: RigProcessor 가 prepare / process / release 를 부른다.
+    // 직렬/병렬 체인 처리기 (처리 핵심). 장치 콜백도 플러그인 호스트도 모른다: Processor 가 prepare / process / release 를 부른다.
     //
     // 스레드 모델
     //  - 메시지(UI) 스레드가 처리할 블록 트리(프로그램)를 setProgram() 으로 넘긴다.
@@ -27,7 +27,7 @@ namespace rig
     //    한 번만 처리하고, 그 사이사이의 달라진 구간(gap)마다 옛 구간과 새 구간을 같은 입력으로 함께 돌려 crossfadeSeconds 동안
     //    등전력으로 섞는다. 빈 구간은 통과이므로 추가 = dry → wet, 삭제 = wet → dry, 교체 = 옛 → 새.
     //  - 같은 인스턴스를 두 번 처리할 수 없으므로, 새 구간에 지금 소리의 블록/Merge 가 들어 있으면(이동, 병렬 생성/해제)
-    //    보내지 않고 기다린다. (RigModel 이 자리가 바뀐 블록을 새 인스턴스로 로딩해서 해결한다)
+    //    보내지 않고 기다린다. (Model 이 자리가 바뀐 블록을 새 인스턴스로 로딩해서 해결한다)
     //  - 페이드 중에 온 새 프로그램은 페이드가 끝난 뒤 최신 것 하나만 적용한다.
     //
     // 입출력 채널
@@ -94,7 +94,7 @@ namespace rig
         void setScopeEnabled (bool shouldBeEnabled) noexcept { scopeEnabled.store (shouldBeEnabled, std::memory_order_relaxed); }
         // [SPECTRUM] end
 
-        // --- 처리 (RigProcessor 가 부른다) ---
+        // --- 처리 (Processor 가 부른다) ---
         // prepare / release: 오디오가 멈춘 상태에서 (할당·Reset 허용). 같은 값으로 다시 불러도 된다
         void prepare (double sampleRate, int maxBlockSize);
         void release();
