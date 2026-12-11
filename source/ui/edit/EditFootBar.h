@@ -1,8 +1,7 @@
 #pragma once
 
 #include "model/Model.h"
-#include "tuner/TunerButton.h"
-#include "ui/SceneStompSwitch.h"
+#include "ui/FootBar.h"
 #include "ui/Widgets.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -37,7 +36,7 @@ namespace ar
     //    Reset  : 현재 씬의 모든 블록 On, 이름은 "Scene n" (중간 리셋이라 경고 없이 바로)
     //    Scene Reset... / Stomp Reset... : 씬 8개 초기화 / 8칸 모두 풀기 (경고창에서 Reset 을 눌러야)
     //  - 마우스를 올려도 칸과 Live 버튼은 강조하지 않는다 (Live 와 연관된 요소)
-    class EditFootBar final : public juce::Component,
+    class EditFootBar final : public FootBar,
                            public juce::DragAndDropTarget,
                            private juce::ChangeListener,
                            private juce::Timer
@@ -124,13 +123,9 @@ namespace ar
         void paintEmpty (juce::Graphics&, int cell) const;                        // 미리보기 비움 (테두리 흔적만)
         void paintDropPreview (juce::Graphics&) const;                            // 커서 밑 놓을 자리의 결과 미리보기
 
-        Model& model;
-
         std::array<juce::Rectangle<int>, Model::numScenes> cellBounds;
         static_assert (Model::numScenes == Model::numStomps);
         LeftClickOnly<juce::TextButton> liveButton { "Live" };
-        SceneStompSwitch modeSwitch;
-        TunerButton tunerButton;
         LeftClickOnly<juce::TextButton> renameButton { "Rename" }, resetSceneButton { "Reset" };   // Scene 모드 [3]
         LeftClickOnly<juce::TextButton> resetCellsButton { "Scene\nReset..." };   // 큰 리셋: 말줄임표 (경고창이 뜬다). Stomp 모드면 "Stomp\nReset..."
 

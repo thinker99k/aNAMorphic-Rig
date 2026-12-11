@@ -8,19 +8,16 @@ namespace ar
     {
         // 칸: EditFootBar 와 같은 14칸 격자 (bottomBarCell). Scene / Stomp, Live 는 EditFootBar 와 같은 칸
         //   [빈칸 0~7] [간이 튜너 8~10] [튜너 스위치 11] [Scene / Stomp 12] [Live 13]
-        constexpr int stripCell = 8, stripCells = 3, tunerCell = 11, modeCell = 12;
+        constexpr int stripCell = 8, stripCells = 3;
 
         constexpr float offAlpha = 0.35f;      // 튜너가 꺼져 있을 때 간이 튜너 칸
     }
 
     LiveFootBar::LiveFootBar (Model& m, AudioEngine& e)
-        : model (m), engine (e), modeSwitch (m)
+        : FootBar (m), engine (e)
     {
-        addAndMakeVisible (modeSwitch);
-
         tunerButton.setTriggeredOnMouseDown (true);   // Live 는 누르는 순간
         tunerButton.onClick = [this] { setTunerOn (! tunerOn); };
-        addAndMakeVisible (tunerButton);
 
         miniTuner.setAlpha (offAlpha);
         addAndMakeVisible (miniTuner);
@@ -59,10 +56,8 @@ namespace ar
     void LiveFootBar::resized()
     {
         const auto area = getLocalBounds().reduced (live::gap);
-        tunerButton.setBounds (bottomBarCell (area, tunerCell));
+        layoutCommon (area);   // Tuner, Scene|Stomp, Live 칸 (FootBar)
         miniTuner.setBounds (bottomBarCell (area, stripCell, stripCells));
-        modeSwitch.setBounds (bottomBarCell (area, modeCell));
-        liveBounds = bottomBarCell (area, bottomBarCells - 1);
     }
 
     void LiveFootBar::paint (juce::Graphics& g)

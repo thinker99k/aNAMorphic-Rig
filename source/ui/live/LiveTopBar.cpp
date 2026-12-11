@@ -35,20 +35,7 @@ namespace ar
         }
     }
 
-    LiveTopBar::LiveTopBar (Model& m) : model (m)
-    {
-        model.addChangeListener (this);
-    }
-
-    LiveTopBar::~LiveTopBar()
-    {
-        model.removeChangeListener (this);
-    }
-
-    void LiveTopBar::changeListenerCallback (juce::ChangeBroadcaster*)
-    {
-        repaint();   // 프리셋 이름
-    }
+    LiveTopBar::LiveTopBar (Model& m) : TopBar (m) {}
 
     void LiveTopBar::resized()
     {
@@ -64,11 +51,11 @@ namespace ar
         g.setColour (live::border);
         g.drawRect (getLocalBounds(), 1);
 
-        drawStepButton (g, previousPresetBounds, true, hasPrev());
-        drawStepButton (g, nextPresetBounds, false, hasNext());
+        drawStepButton (g, previousPresetBounds, true, hasPreviousPreset());
+        drawStepButton (g, nextPresetBounds, false, hasNextPreset());
 
         // Live 는 늘 저장된 상태로만 들어오므로 * 가 없다
-        live::drawPresetTitle (g, nameBounds, model.getPresetName(), false, titleFontSize);
+        drawPresetTitle (g, nameBounds, model.getPresetName(), false, titleFontSize);
     }
 
     void LiveTopBar::mouseDown (const juce::MouseEvent& e)
@@ -78,9 +65,9 @@ namespace ar
 
         const auto pos = e.getPosition();
 
-        if (previousPresetBounds.contains (pos) && hasPrev())
+        if (previousPresetBounds.contains (pos) && hasPreviousPreset())
             onPresetStep (-1);
-        else if (nextPresetBounds.contains (pos) && hasNext())
+        else if (nextPresetBounds.contains (pos) && hasNextPreset())
             onPresetStep (1);
     }
 }

@@ -3,9 +3,8 @@
 #include "engine/AudioEngine.h"
 #include "model/Model.h"
 #include "tuner/TunerAnalyzer.h"
-#include "tuner/TunerButton.h"
 #include "ui/live/MiniTuner.h"
-#include "ui/SceneStompSwitch.h"
+#include "ui/FootBar.h"
 #include "ui/Widgets.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -23,7 +22,7 @@ namespace ar
     //  - 튜너 스위치·Scene / Stomp: EditFootBar 와 같은 칸 (11, 12)
     //  - Live: 편집 화면으로 (켜짐 표시, 오른쪽 끝)
     //  - 왼쪽 클릭만 받는다
-    class LiveFootBar final : public juce::Component,
+    class LiveFootBar final : public FootBar,
                                 private juce::Timer
     {
     public:
@@ -41,16 +40,11 @@ namespace ar
     private:
         void timerCallback() override;
 
-        Model& model;
         AudioEngine& engine;
 
         bool tunerOn = false;
-        TunerButton tunerButton;
         TunerAnalyzer analyzer;
         MiniTuner miniTuner;
-        SceneStompSwitch modeSwitch;
-
-        juce::Rectangle<int> liveBounds;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LiveFootBar)
     };

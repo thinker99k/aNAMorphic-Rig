@@ -251,7 +251,6 @@ set(AR_SOURCES
         source/tuner/PitchDetector.cpp
         source/ui/edit/TunerGauge.cpp
         source/ui/edit/TunerModal.cpp
-        source/tuner/TunerButton.cpp
         source/tuner/TunerAnalyzer.cpp
         source/ui/live/MiniTuner.cpp
         source/ui/MainView.cpp
@@ -273,7 +272,8 @@ set(AR_SOURCES
         source/ui/live/LiveTopBar.cpp
         source/ui/live/LiveFootBar.cpp
         source/ui/BottomBar.cpp
-        source/ui/SceneStompSwitch.cpp
+        source/ui/FootBar.cpp
+        source/ui/TopBar.cpp
         source/ui/VolumeKnob.cpp
         source/ui/edit/ParamKnob.cpp
         source/ui/edit/SpectrumWindow.cpp   # [SPECTRUM] 테스트용

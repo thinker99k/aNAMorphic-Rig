@@ -46,9 +46,8 @@ namespace ar
         }
     }
 
-    EditFootBar::EditFootBar (Model& m) : model (m), modeSwitch (m)
+    EditFootBar::EditFootBar (Model& m) : FootBar (m)
     {
-        addAndMakeVisible (modeSwitch);
         shownPreset = model.getPresetSerial();
         shownStomp = stomp();
 
@@ -57,7 +56,6 @@ namespace ar
         addAndMakeVisible (liveButton);
 
         tunerButton.onClick = [this] { if (onTunerClicked) onTunerClicked(); };
-        addAndMakeVisible (tunerButton);
 
         for (auto* b : { &renameButton, &resetSceneButton, &resetCellsButton })
         {
@@ -697,9 +695,8 @@ namespace ar
         //   [Scene / Stomp Reset] [ ] [Rename / Reset (Scene)] [1] ~ [8] [Tuner] [Scene|Stomp] [Live]
         // 전체 리셋은 왼쪽 끝, Live 는 오른쪽 끝. 버튼은 모두 같은 한 칸 (바깥 여백·버튼 사이 6 px). 위아래 두 버튼은 한 칸을 나눈다 (사이 6 px)
         resetCellsButton.setBounds (bottomBarCell (area, resetCell));
-        liveButton.setBounds (bottomBarCell (area, bottomBarCells - 1));
-        modeSwitch.setBounds (bottomBarCell (area, bottomBarCells - 2));
-        tunerButton.setBounds (bottomBarCell (area, bottomBarCells - 3));
+        layoutCommon (area);   // Tuner, Scene|Stomp, Live 칸 (FootBar)
+        liveButton.setBounds (liveBounds);
 
         for (int i = 0; i < (int) cellBounds.size(); ++i)
             cellBounds[(size_t) i] = bottomBarCell (area, firstCell + i);

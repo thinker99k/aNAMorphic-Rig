@@ -1,7 +1,5 @@
 #include "EditTopBar.h"
 
-#include "ui/LiveStyle.h"
-
 namespace ar
 {
     namespace
@@ -14,7 +12,7 @@ namespace ar
         constexpr int titleWidth = 420;         // 이름 칸
     }
 
-    EditTopBar::EditTopBar (Model& m) : model (m)
+    EditTopBar::EditTopBar (Model& m) : TopBar (m)
     {
         const auto arrowColour = previousPresetButton.findColour (juce::TextButton::textColourOffId);
 
@@ -78,24 +76,13 @@ namespace ar
 
         settingsButton.setVisible (! model.isPlugin());   // 플러그인에는 Settings 가 없다 (장치는 호스트 몫)
 
-        model.addChangeListener (this);
-        updateFromModel();
-    }
-
-    EditTopBar::~EditTopBar()
-    {
-        model.removeChangeListener (this);
-    }
-
-    void EditTopBar::changeListenerCallback (juce::ChangeBroadcaster*)
-    {
         updateFromModel();
     }
 
     void EditTopBar::updateFromModel()
     {
-        previousPresetButton.setEnabled (model.neighbourPreset (-1).has_value());
-        nextPresetButton.setEnabled (model.neighbourPreset (1).has_value());
+        previousPresetButton.setEnabled (hasPreviousPreset());
+        nextPresetButton.setEnabled (hasNextPreset());
         undoButton.setEnabled (model.canUndo());
         redoButton.setEnabled (model.canRedo());
         repaint (titleBounds);   // 이름, *
@@ -104,7 +91,7 @@ namespace ar
     void EditTopBar::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.3f));
-        live::drawPresetTitle (g, titleBounds, model.getPresetName(), model.isModified(), fontSize);
+        drawPresetTitle (g, titleBounds, model.getPresetName(), model.isModified(), fontSize);
     }
 
     void EditTopBar::resized()
