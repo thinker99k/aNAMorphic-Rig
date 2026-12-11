@@ -1501,8 +1501,8 @@ namespace rig
         inline juce::Colour dimmed (juce::Colour c) { return c.withSaturation (0.1f).darker (0.5f); }
         inline juce::Colour dimmedText() { return juce::Colours::white.darker (0.5f); }
 
-        // 머리띠 글자 자리 하나로 그린다 (같은 역할의 글자는 화면·모드가 달라도 이 함수로: 위치를 따로 계산하지 않는다).
-        //  쓰는 곳: 패치맵 블록·IN / OUT 머리띠 (종류, 중요 값), Stomp 칸 머리띠 (EditFootBar, Live 패드), Scene 칸 왼쪽 위 번호.
+        // 머리띠 글자 자리 (Edit). Live 패드는 ScenePads 가 따로 그린다.
+        //  쓰는 곳: 패치맵 블록·IN / OUT 머리띠 (종류, 중요 값), EditFootBar Stomp 칸 머리띠, Scene 칸 왼쪽 위 번호.
         //  area 위쪽 bandHeight x scale 줄, 좌우 textInsetX x scale 안쪽, 세로 = 보이는 머리띠 가운데 (drawBandText)
         inline void drawBandLabel (juce::Graphics& g, const juce::String& text, const juce::Font& font, juce::Rectangle<int> area,
                                    float scale = 1.0f, juce::Justification justification = juce::Justification::left)
@@ -1571,9 +1571,9 @@ namespace rig
             }
         }
 
-        // Stomp 칸 (EditFootBar, Live 패드, EditFootBar 에서 끄는 그림): 블록 모양을 칸 크기로. 머리띠 = 종류 (왼쪽, 블록과 같게), 본문 = 파일명
+        // Stomp 칸 (EditFootBar, EditFootBar 에서 끄는 그림): 블록 모양을 칸 크기로. 머리띠 = 종류 (왼쪽, 블록과 같게), 본문 = 파일명
         // (가운데, 고정 글꼴로 줄마다 채우고 넘치면 말줄임, drawWrappedText). 중요 값·칸 번호 없음. 꺼진 블록은 패치맵처럼 흐리게.
-        // scale = 머리띠 높이·여백·테두리 배율 (EditFootBar 1, Live 패드는 크게), header / nameFont = 종류 / 파일명 글꼴
+        // scale = 머리띠 높이·여백·테두리 배율 (EditFootBar 1), header / nameFont = 종류 / 파일명 글꼴
         inline void drawStomp (juce::Graphics& g, juce::Rectangle<int> area, BlockType type, const juce::String& name, bool off,
                                float scale, const juce::Font& header, const juce::Font& nameFont)
         {
