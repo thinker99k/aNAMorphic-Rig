@@ -4,7 +4,7 @@
 #include "model/Model.h"
 #include "tuner/TunerAnalyzer.h"
 #include "tuner/TunerButton.h"
-#include "tuner/MiniTuner.h"
+#include "ui/live/MiniTuner.h"
 #include "ui/SceneStompSwitch.h"
 #include "ui/Widgets.h"
 

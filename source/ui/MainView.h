@@ -6,7 +6,7 @@
 #include "ui/edit/SpectrumWindow.h"   // [SPECTRUM]
 #include "ui/BottomBar.h"
 #include "ui/edit/EditTopBar.h"
-#include "tuner/TunerModal.h"
+#include "ui/edit/TunerModal.h"
 
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_gui_basics/juce_gui_basics.h>

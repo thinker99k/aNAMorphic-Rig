@@ -7,7 +7,7 @@ namespace ar
 {
     namespace
     {
-        // 동작 상수 (정확 범위는 TunerGauge::inTuneCents)
+        // 동작 상수 (정확 범위는 TunerAnalyzer::inTuneCents)
         constexpr int    silentAfter = 8;       // 연속 실패 프레임 (약 0.4 초)
         constexpr double jumpCents   = 100.0;   // 이만큼 뛰면 새 음으로 보고 다시 모은다
     }

@@ -1,6 +1,5 @@
 #include "TunerButton.h"
 
-#include "tuner/TunerGauge.h"
 #include "ui/LiveStyle.h"
 
 #include <cmath>
@@ -12,6 +11,8 @@ namespace ar
         constexpr float iconUnit = 14.0f;      // drawIcon 의 기준 크기 (여백·반지름 비율)
         constexpr float iconSize = 24.0f, iconThickness = 2.0f;
         constexpr float textGap = 4.0f;        // 아이콘과 "Tuner" 사이
+
+        const juce::Colour onColour { 0xffffa500 };   // 켜짐 테두리·글자
     }
 
     TunerButton::TunerButton() : LeftClickOnly ("Tuner")
@@ -33,10 +34,10 @@ namespace ar
     {
         // 켜짐 = Live 버튼처럼 바탕 + 2 px 테두리 (주황), 꺼짐 = 보통 버튼
         const auto area = getLocalBounds().toFloat();
-        const auto colour = active ? TunerGauge::offColour : live::textMuted;
+        const auto colour = active ? onColour : live::textMuted;
 
         if (active)
-            live::drawIndicatorBox (g, area, live::tunerFill, TunerGauge::offColour);
+            live::drawIndicatorBox (g, area, live::tunerFill, onColour);
         else
             live::drawButtonBox (g, area, live::stepBorder);
 

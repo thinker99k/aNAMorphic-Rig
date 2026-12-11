@@ -88,10 +88,9 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   ├── processor/
 │   │   ├── Processor.*                 엔진·모델의 주인 (juce::AudioProcessor). 처리 핵심 호출, CPU 부하 측정, 엔진 정리 타이머
 │   │   └── PluginEntry.cpp             플러그인 래퍼(AU)가 프로세서를 만드는 진입점
-│   ├── tuner/                          튜너 (모달 창)
+│   ├── tuner/                          튜너 분석 (화면 없음)
 │   │   ├── PitchDetector.*             YIN 피치 검출, 주파수 → 음 이름·cents
-│   │   ├── TunerModal.*                튜너 창 (게이지 + 기준음 값 상자), 20 Hz 로 엔진 입력 분석
-│   │   ├── TunerGauge.*                반원 게이지
+│   │   ├── TunerAnalyzer.*             엔진 입력 → 튜너 상태(TunerState), 중앙값·신호 없음 판단
 │   │   └── TunerButton.*               Tuner 버튼 (EditFootBar, LiveFootBar 공용)
 │   └── ui/                             화면
 │       ├── MainView.*                  전체 배치, Edit / Live 모드 전환, 저장 안 한 편집 경고(Save / Ignore / Cancel), 외부 파일 드롭과 가져오기 큐
@@ -112,11 +111,14 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │       │   ├── PresetSaveModal.*       Save 모달 (이름, Character, Instrument)
 │       │   ├── PresetBrowserModal.*    프리셋 목록 모달 (정렬, 검색, 더블클릭으로 열기. Close / X / Esc 로 닫힘)
 │       │   ├── SettingsModal.*         설정 모달 (오디오 장치·입출력 채널·형식, 저장/취소)
+│       │   ├── TunerModal.*            튜너 모달 (게이지 + 기준음 값 상자), 20 Hz 로 엔진 입력 분석
+│       │   ├── TunerGauge.*            튜너 모달의 반원 게이지
 │       │   ├── SpectrumWindow.*        출력 주파수 분석 창 (실행 인자 --spectrum 일 때만, 테스트용)
 │       │   └── EditFootBar.*           씬 버튼, Copy / Swap, Scene Reset, Live 버튼
 │       └── live/                       Live 모드 화면
 │           ├── LiveView.*              Live 화면 배치
 │           ├── PadGrid.*               Pad 4 x 2
+│           ├── MiniTuner.*             LiveFootBar 의 간이 튜너
 │           └── LiveTopBar.*            이전/다음 프리셋, 프리셋 이름
 ├── build.*                             <- 각 플랫폼용 빌드 스크립트 (Windows - ps1, macOS - zsh, Linux - bash)
 ├── build2.*                            <- 클린 빌드 스크립트

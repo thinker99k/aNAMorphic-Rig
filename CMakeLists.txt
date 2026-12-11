@@ -249,11 +249,11 @@ set(AR_SOURCES
         source/library/LibraryImport.cpp
         source/library/PresetLibrary.cpp
         source/tuner/PitchDetector.cpp
-        source/tuner/TunerGauge.cpp
-        source/tuner/TunerModal.cpp
+        source/ui/edit/TunerGauge.cpp
+        source/ui/edit/TunerModal.cpp
         source/tuner/TunerButton.cpp
         source/tuner/TunerAnalyzer.cpp
-        source/tuner/MiniTuner.cpp
+        source/ui/live/MiniTuner.cpp
         source/ui/MainView.cpp
         source/ui/PluginEditor.cpp
         source/ui/edit/EditTopBar.cpp

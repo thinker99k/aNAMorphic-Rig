@@ -82,7 +82,7 @@ namespace ar
         g.setColour (background.darker (0.3f));
         g.fillRect (juce::Rectangle<float> (panelWidth, panelHeight));
 
-        const bool inTune = state.hasSignal && std::abs (state.cents) <= inTuneCents;
+        const bool inTune = state.hasSignal && std::abs (state.cents) <= TunerAnalyzer::inTuneCents;
         const auto colour = ! state.hasSignal ? idleColour : (inTune ? inTuneColour : offColour);
         const auto scaleColour = state.hasSignal ? juce::Colours::white.withAlpha (0.7f) : idleColour;
         const float edge = toRadians (maxCents);
@@ -108,7 +108,7 @@ namespace ar
 
         // 정확 구간 (모든 상태)
         g.setColour (inTuneColour);
-        strokeArc (g, arcRadius, toRadians (-inTuneCents), toRadians (inTuneCents), zoneThickness);
+        strokeArc (g, arcRadius, toRadians (-TunerAnalyzer::inTuneCents), toRadians (TunerAnalyzer::inTuneCents), zoneThickness);
 
         if (state.hasSignal)
         {

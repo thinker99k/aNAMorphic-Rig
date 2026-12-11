@@ -13,7 +13,7 @@ namespace ar::live
     inline const juce::Colour border     { 0xff4c5860 };
     inline const juce::Colour liveFill   { 0xff1c3b22 };
     inline const juce::Colour liveGreen  { 0xff35c435 };
-    inline const juce::Colour tunerFill  { 0xff3b2c12 };   // 튜너 켜짐 바탕 (테두리·글자는 TunerGauge::offColour 주황)
+    inline const juce::Colour tunerFill  { 0xff3b2c12 };   // 튜너 켜짐 바탕 (테두리·글자는 TunerButton 의 주황)
     inline const juce::Colour stepFill   { 0xff2a343b };
     inline const juce::Colour boxFill    { 0xff1c2328 };   // 표시 칸 바탕 (프리셋 이름, 간이 튜너): 줄 바탕보다 어둡게
     inline const juce::Colour stepBorder { 0xff8a949b };
