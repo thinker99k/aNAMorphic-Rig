@@ -158,7 +158,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 프리셋
 
 - 디스크는 시작할 때와 Preset Browser 의 Refresh 때만 읽습니다(`PresetLibrary::refresh()`). 읽은 프리셋은 이름순 map(대소문자 무시, 숫자는 크기순)에 두고, ◀ ▶ 와 Preset Browser 가 같은 순서를 씁니다(끝에서 돌지 않음).
-- 작업본은 메모리에만 있고 Save 로만 파일에 씁니다(`RigModel::savePreset()` → `PresetLibrary::save()`). 지금 이름 그대로면 덮어쓰고 새 이름이면 새 프리셋입니다(옛 것은 남음). 다른 프리셋이 쓰는 이름은 Save 모달이 막습니다. Save 하면 Undo 이력을 비웁니다. 씬만 바꾼 것은 편집이 아닙니다.
+- 작업본은 메모리에만 있고 Save 로만 파일에 씁니다(`RigModel::savePreset()` → `PresetLibrary::save()`). 프리셋은 이름으로만 구분합니다. 없는 이름이면 바로 새 프리셋(옛 것은 남음), 이미 있는 이름이면 지금 열린 프리셋의 이름이어도 덮어쓰기 확인(Overwrite / Cancel) 뒤 덮어씁니다. Save 하면 Undo 이력을 비웁니다. 씬만 바꾼 것은 편집이 아닙니다.
 - 내장 프리셋 `Default` 는 코드에 든 빈 프리셋이고 파일이 아닙니다(목록에 없음, ◀ 없음, ▶ = 이름순 첫 프리셋). 시작할 때 `settings.json` 의 `preset` 이름이 목록에 없으면 이름순 첫 프리셋, 프리셋이 하나도 없으면 내장 프리셋으로 엽니다.
 - 이름은 파일명에만 있습니다(`Lead Boost.json`). 이름에는 `/ : \ * ? " < > |` 를 쓸 수 없습니다. 삭제는 Preset Browser 의 Delete...(`RigModel::deletePreset()`, 파일을 휴지통으로)이고, 열려 있는 프리셋을 지우면 이름순 다음 → 이전 → 내장 프리셋을 엽니다.
 

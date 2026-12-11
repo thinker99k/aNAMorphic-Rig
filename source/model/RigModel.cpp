@@ -270,9 +270,9 @@ namespace rig
         return delta < 0 ? presets.previous (presetName) : presets.next (presetName);
     }
 
-    bool RigModel::isNameOfOtherPreset (const juce::String& name) const
+    bool RigModel::isPresetName (const juce::String& name) const
     {
-        return presets.find (name) != nullptr && (presetBuiltIn || ! name.equalsIgnoreCase (presetName));
+        return presets.find (name) != nullptr;
     }
 
     //==============================================================================

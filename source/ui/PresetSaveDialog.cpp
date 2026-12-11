@@ -73,7 +73,6 @@ namespace rig
         const auto name = nameBox.getText().trim();
         const auto error = name.isEmpty()                                ? juce::String ("Enter a name")
                          : name.length() > PresetLibrary::maxNameLength  ? "Up to " + juce::String (PresetLibrary::maxNameLength) + " characters"
-                         : model.isNameOfOtherPreset (name)              ? juce::String ("Name is used by another preset")
                                                                          : juce::String();
 
         nameError.setText (error, juce::dontSendNotification);
@@ -100,6 +99,25 @@ namespace rig
 
         const auto name = nameBox.getText().trim();
 
+        if (! model.isPresetName (name))
+        {
+            write (name);
+            return;
+        }
+
+        juce::Component::SafePointer<PresetSaveDialog> safeThis (this);
+
+        showAlert (*this, "Overwrite Preset", "Preset \"" + name + "\" already exists.\n\nIt will be overwritten.",
+                   { { "Overwrite", 1 }, { "Cancel", 0 } },
+                   [safeThis, name] (int result)
+                   {
+                       if (safeThis != nullptr && result == 1)
+                           safeThis->write (name);
+                   });
+    }
+
+    void PresetSaveDialog::write (const juce::String& name)
+    {
         if (! model.savePreset (name, characterBox.getText(), instrumentBox.getText()))
         {
             // 아무것도 바뀌지 않았다. 모달은 열린 채

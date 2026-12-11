@@ -131,10 +131,10 @@ namespace rig
         // ◀ ▶ 가 갈 프리셋 (이름순 이웃, 끝에서 돌지 않는다). 내장 프리셋에서는 ▶ = 첫 프리셋, ◀ 없음
         std::optional<juce::String> neighbourPreset (int delta) const;
 
-        // 저장할 때 그 이름이 다른 프리셋의 것인가 (지금 열려 있는 프리셋의 이름은 자기 것)
-        bool isNameOfOtherPreset (const juce::String& name) const;
+        // 그 이름의 프리셋이 이미 있는가 (지금 열려 있는 프리셋 포함, 대소문자 무시). Save 모달의 덮어쓰기 확인
+        bool isPresetName (const juce::String& name) const;
 
-        // 작업본을 그 이름에 쓴다. 지금 이름 그대로 = 덮어쓰기, 새 이름 = 새 프리셋 (옛 것은 남는다).
+        // 작업본을 그 이름에 쓴다. 없는 이름 = 새 프리셋 (옛 것은 남는다), 있는 이름 = 덮어쓰기.
         // 써지면 작업본이 그 프리셋이 되고 * 와 Undo 를 비운다. 못 쓰면 false, 아무것도 바뀌지 않는다
         bool savePreset (const juce::String& name, const juce::String& character, const juce::String& instrument);
 
