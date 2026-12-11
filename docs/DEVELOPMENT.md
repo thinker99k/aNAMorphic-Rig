@@ -112,7 +112,8 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │       │   ├── ParamKnob.*             블록 파라미터 노브 ([노브][이름 / 값])
 │       │   ├── PresetSaveModal.*       Save 모달 (이름, Character, Instrument)
 │       │   ├── PresetBrowserModal.*    프리셋 목록 모달 (정렬, 검색, 더블클릭으로 열기. Close / X / Esc 로 닫힘)
-│       │   ├── SettingsModal.*         설정 모달 (오디오 장치·입출력 채널·형식, 저장/취소)
+│       │   ├── SettingsModal.*         설정 모달 (오디오 장치·입출력 채널·형식, 저장/취소, Open Source)
+│       │   ├── LicenseModal.*          라이선스 고지 모달 (이 프로그램 AGPLv3, 오픈 소스 목록과 원문)
 │       │   ├── TunerModal.*            튜너 모달 (게이지 + 기준음 값 상자), 20 Hz 로 엔진 입력 분석
 │       │   ├── TunerGauge.*            튜너 모달의 반원 게이지
 │       │   ├── Tile.h                  Map Tile(블록, IN / OUT)·Stomp 칸·끄는 그림의 모양과 끌기 내용 (tile::)

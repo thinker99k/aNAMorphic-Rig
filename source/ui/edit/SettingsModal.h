@@ -61,6 +61,7 @@ namespace ar
 
         LeftClickOnly<juce::TextButton> saveSettingsButton   { "Save" };
         LeftClickOnly<juce::TextButton> cancelButton { "Cancel" };
+        LeftClickOnly<juce::TextButton> openSourceButton { "Open Source" };   // 라이선스 고지 (LicenseModal)
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SettingsModal)
     };

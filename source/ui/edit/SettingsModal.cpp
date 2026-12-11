@@ -1,6 +1,7 @@
 #include "SettingsModal.h"
 
 #include "AppPaths.h"
+#include "ui/edit/LicenseModal.h"
 
 #include <tuple>
 
@@ -47,6 +48,9 @@ namespace ar
         cancelButton.onClick = [this] { close (false); };
         addAndMakeVisible (saveSettingsButton);
         addAndMakeVisible (cancelButton);
+
+        openSourceButton.onClick = [this] { LicenseModal::show (this); };
+        addAndMakeVisible (openSourceButton);
 
         refreshDeviceTypes();
         refreshFormatOptions();
@@ -365,5 +369,6 @@ namespace ar
         cancelButton.setBounds (buttons.removeFromRight (90));
         buttons.removeFromRight (8);
         saveSettingsButton.setBounds (buttons.removeFromRight (90));
+        openSourceButton.setBounds (buttons.removeFromLeft (110));   // 왼쪽 끝
     }
 }

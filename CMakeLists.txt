@@ -257,6 +257,7 @@ set(AR_SOURCES
         source/ui/PluginEditor.cpp
         source/ui/edit/EditTopBar.cpp
         source/ui/edit/SettingsModal.cpp
+        source/ui/edit/LicenseModal.cpp
         source/ui/edit/PresetSaveModal.cpp
         source/ui/edit/PresetBrowserModal.cpp
         source/ui/edit/Map.cpp
@@ -287,6 +288,18 @@ juce_add_binary_data(NotoSansFonts
     SOURCES
         resources/fonts/NotoSans-Regular.ttf
         resources/fonts/NotoSans-Bold.ttf)
+
+# 라이선스 고지 (Settings > Open Source): 원문을 실행 파일에 넣는다
+juce_add_binary_data(LicenseTexts
+    HEADER_NAME LicenseData.h
+    NAMESPACE LicenseData
+    SOURCES
+        LICENSE.txt
+        OFL.txt
+        "${AR_JUCE_DIR}/LICENSE.md"
+        "${AR_NAMCORE_DIR}/LICENSE"
+        "${AR_NAMCORE_DIR}/Dependencies/eigen/COPYING.MPL2"
+        resources/licenses/nlohmann_json.txt)
 
 juce_add_plugin(aNAMorphic-Rig
     VERSION "${PROJECT_VERSION}"
@@ -358,6 +371,7 @@ target_compile_definitions(aNAMorphic-Rig PRIVATE
 target_link_libraries(aNAMorphic-Rig
     PRIVATE
         NotoSansFonts
+        LicenseTexts
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC
