@@ -132,6 +132,8 @@ namespace rig
             // 글자를 가로로 찌그러뜨리지 않는다: 일반 글자는 자리가 모자라면 말줄임표(...)로 자르고,
             // 버튼 글자는 글꼴을 줄여 맞춘다 (앱 전체)
             juce::Font::setDefaultMinimumHorizontalScaleFactor (1.0f);
+            lookAndFeel.initialiseFonts();
+            juce::Typeface::clearTypefaceCache();
             juce::LookAndFeel::setDefaultLookAndFeel (&lookAndFeel);
 
             // RigModel 이 프리셋을 읽기 전에 기본 폴더/파일부터 준비
@@ -142,6 +144,7 @@ namespace rig
         void shutdown() override
         {
             mainWindow = nullptr;
+            juce::Typeface::clearTypefaceCache();
             juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
         }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "engine/Block.h"
+#include "NotoFontData.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -741,6 +742,30 @@ namespace rig
             setColour (juce::AlertWindow::outlineColourId, juce::Colours::transparentBlack);
         }
 
+        void initialiseFonts()
+        {
+            if (fontsInitialised)
+                return;
+
+            fontsInitialised = true;
+
+            // 글꼴 해석은 화면을 만들기 전에 한 번만 한다. 그리기와 검색에서는 준비된 글꼴을 재사용한다.
+            regularTypeface = juce::Typeface::createSystemTypefaceFor (NotoFontData::NotoSansRegular_ttf,
+                                                                      NotoFontData::NotoSansRegular_ttfSize);
+            boldTypeface = juce::Typeface::createSystemTypefaceFor (NotoFontData::NotoSansBold_ttf,
+                                                                   NotoFontData::NotoSansBold_ttfSize);
+            jassert (regularTypeface != nullptr && boldTypeface != nullptr);
+        }
+
+        juce::Typeface::Ptr getTypefaceForFont (const juce::Font& font) override
+        {
+            if (font.getTypefaceName() == juce::Font::getDefaultSansSerifFontName() && ! font.isItalic())
+                if (auto typeface = font.isBold() ? boldTypeface : regularTypeface)
+                    return typeface;
+
+            return juce::LookAndFeel_V4::getTypefaceForFont (font);
+        }
+
         // 창 제목 표시줄의 X 도 왼쪽 클릭만 (마우스 규칙). 모양은 LookAndFeel_V4 의 X 그대로 (V4 버튼 클래스는 JUCE 안에 숨어 있어 상속할 수 없다)
         struct WindowCloseButton final : public LeftClickOnly<juce::Button>
         {
@@ -888,6 +913,10 @@ namespace rig
             drawShrunkText (g, button.getButtonText(), button.getLocalBounds().reduced (3, 2).toFloat(),
                             juce::Font (juce::FontOptions (maxHeight, style)));
         }
+
+    private:
+        juce::Typeface::Ptr regularTypeface, boldTypeface;
+        bool fontsInitialised = false;
     };
 
     // 모달 창 (경고창, 알림창, ModalWindow, 튜너)은 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 띄운다

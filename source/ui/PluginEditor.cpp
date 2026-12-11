@@ -6,11 +6,14 @@ namespace rig
     {
         // Main.cpp 의 Application::initialise 와 같다
         juce::Font::setDefaultMinimumHorizontalScaleFactor (1.0f);
+        lookAndFeel.initialiseFonts();
+        juce::Typeface::clearTypefaceCache();
         juce::LookAndFeel::setDefaultLookAndFeel (&lookAndFeel);
     }
 
     PluginEditor::Look::~Look()
     {
+        juce::Typeface::clearTypefaceCache();
         juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
     }
 
