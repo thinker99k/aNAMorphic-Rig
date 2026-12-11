@@ -13,11 +13,11 @@
 
 namespace rig
 {
-    // 화면 아래 ssbar (Scene 모드 = 씬 바, Stomp 모드 = Stomp 바. 같은 자리 8칸이 모드를 따라 바뀐다)
+    // 화면 아래 EditFootBar (Scene 모드 = 씬 8칸, Stomp 모드 = Stomp 8칸. 같은 자리 8칸이 모드를 따라 바뀐다)
     //   Scene: [Scene Reset...] [ ] [Rename / Reset] [1] ... [8] [Tuner] [Scene|Stomp] [Live]
     //   Stomp: [Stomp Reset...] [ ] [ ]              [1] ... [8] [Tuner] [Scene|Stomp] [Live]
-    //  - Tuner: 튜너 창을 열고 닫는다 (Live 아래 줄 튜너 스위치와 같은 모양·같은 칸). 창이 열려 있는 동안 켜짐 표시
-    //  - 버튼은 모두 14칸 격자의 한 칸 (bottomBarCell, Live statbar 와 같음). 바깥 여백과 버튼 사이 모두 6 px
+    //  - Tuner: 튜너 창을 열고 닫는다 (LiveFootBar 튜너 스위치와 같은 모양·같은 칸). 창이 열려 있는 동안 켜짐 표시
+    //  - 버튼은 모두 14칸 격자의 한 칸 (bottomBarCell, LiveFootBar 와 같음). 바깥 여백과 버튼 사이 모두 6 px
     //  - 컨텍스트 메뉴 없음 (모바일 대비). 왼쪽 클릭만 (Widgets.h LeftClickOnly / isLeftClick)
     //  - 칸 클릭은 끌지 않고 뗐을 때 (끌기와 구분, Live 패드는 누르는 순간): Scene = 그 씬으로 전환, Stomp = 묶인 블록 켜고 끄기
     //  - 칸 모양: Scene = 번호 왼쪽 위 + 이름 가운데 (고정 글꼴로 줄마다 채우고 넘치면 말줄임), 현재 씬은 밝게.
@@ -37,14 +37,14 @@ namespace rig
     //    Reset  : 현재 씬의 모든 블록 On, 이름은 "Scene n" (중간 리셋이라 경고 없이 바로)
     //    Scene Reset... / Stomp Reset... : 씬 8개 초기화 / 8칸 모두 풀기 (경고창에서 Reset 을 눌러야)
     //  - 마우스를 올려도 칸과 Live 버튼은 강조하지 않는다 (Live 와 연관된 요소)
-    class SceneBar final : public juce::Component,
+    class EditFootBar final : public juce::Component,
                            public juce::DragAndDropTarget,
                            private juce::ChangeListener,
                            private juce::Timer
     {
     public:
-        explicit SceneBar (RigModel& model);
-        ~SceneBar() override;
+        explicit EditFootBar (RigModel& model);
+        ~EditFootBar() override;
 
         std::function<void()> onLiveClicked;   // Live 버튼
         std::function<void()> onTunerClicked;  // Tuner 버튼
@@ -72,7 +72,7 @@ namespace rig
         void itemDropped (const SourceDetails&) override;
 
     private:
-        // 끄는 것: ssbar 칸 하나 (cell) 또는 패치맵 블록 하나 (slotId)
+        // 끄는 것: EditFootBar 칸 하나 (cell) 또는 패치맵 블록 하나 (slotId)
         struct DragSource
         {
             int cell = -1;
@@ -86,7 +86,7 @@ namespace rig
         {
             int cell = -1;
             bool upper = false;    // 칸을 위아래로 나눌 때 위 절반인지
-            bool split = false;    // 칸을 나누는지 (ssbar 칸을 끌 때)
+            bool split = false;    // 칸을 나누는지 (EditFootBar 칸을 끌 때)
             Action action = Action::copy;
         };
 
@@ -135,9 +135,9 @@ namespace rig
         LeftClickOnly<juce::TextButton> resetAllButton { "Scene\nReset..." };   // 큰 리셋: 말줄임표 (경고창이 뜬다). Stomp 모드면 "Stomp\nReset..."
 
         int pressedCell = -1;                    // 왼쪽 버튼을 누른 칸 (뗄 때 같은 칸이면 클릭)
-        std::optional<DragSource> dragSource;    // 끄는 중인 것 (ssbar 칸이든 패치맵 블록이든)
+        std::optional<DragSource> dragSource;    // 끄는 중인 것 (EditFootBar 칸이든 패치맵 블록이든)
         std::optional<Drop> hoverDrop;           // 커서 밑 놓을 자리
-        juce::Image dragSnapshot;                // ssbar 칸을 끌기 시작할 때 칸 그림 (표시를 바꿀 때 다시 쓴다)
+        juce::Image dragSnapshot;                // EditFootBar 칸을 끌기 시작할 때 칸 그림 (표시를 바꿀 때 다시 쓴다)
         block::DragMark shownMark = block::DragMark::none;
         bool deletePreview = false;              // 끌던 Stomp 칸이 둘레 밖 (떼면 삭제): 원래 칸을 비워 보여 준다
         std::array<juce::uint32, RigModel::numScenes> flashStart {};   // 놓은 뒤 테두리 강조 시작 시각 (0 = 없음)
@@ -151,6 +151,6 @@ namespace rig
         bool shownStomp = false;                // Scene / Stomp 가 바뀌어도 취소한다
         HighlightRepaint highlightRepaint { *this, [this] { return model.getHighlightStart(); } };   // Undo / Redo 강조가 사라지는 동안
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SceneBar)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EditFootBar)
     };
 }

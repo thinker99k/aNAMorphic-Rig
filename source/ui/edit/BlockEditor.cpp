@@ -670,7 +670,7 @@ namespace rig
 
     void BlockEditor::resized()
     {
-        // 가로는 아래 ssbar 와 같은 14칸 격자 (바깥 여백·칸 사이 6 px): 카테고리 열 [0] : 목록 [1 ~ 12] : 버튼 줄 [13].
+        // 가로는 아래 EditFootBar 와 같은 14칸 격자 (바깥 여백·칸 사이 6 px): 카테고리 열 [0] : 목록 [1 ~ 12] : 버튼 줄 [13].
         // 세로는 위 12 (구분선 1 + 빈 공간 11), 아래 12
         constexpr int topGap = 12, bottomGap = 12;
         const auto grid = getLocalBounds().withTrimmedTop (topGap).withTrimmedBottom (bottomGap).reduced (bottomBarGap, 0);

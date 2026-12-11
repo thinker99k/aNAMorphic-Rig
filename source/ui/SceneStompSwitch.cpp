@@ -30,7 +30,7 @@ namespace rig
 
     void SceneStompSwitch::changeListenerCallback (juce::ChangeBroadcaster*)
     {
-        repaint();   // 모드가 바뀌면 (Edit 씬 바·Live 아래 줄 어느 쪽에서 바꿔도)
+        repaint();   // 모드가 바뀌면 (EditFootBar·LiveFootBar 어느 쪽에서 바꿔도)
     }
 
     // 마우스를 올려도 강조하지 않는다 (Live 에서 쓰는 버튼)

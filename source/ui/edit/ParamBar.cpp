@@ -251,10 +251,10 @@ namespace rig
 
     void ParamBar::resized()
     {
-        // 14칸 격자 (bottomBarCell, 아래 씬 바와 같은 격자). 바깥 여백 6 px
+        // 14칸 격자 (bottomBarCell, 아래 EditFootBar 와 같은 격자). 바깥 여백 6 px
         //   블록 : [Param Reset 0] [ 1 ] [패널: 종류별 칸 2 ~ 11] | [공용 Output 12] [전원 13]
         //   합류 : [Level Reset 0] [ 1 ] [위 갈래 2 ~ 5] [ 6 ] [아래 갈래 7 ~ 10] [ 11 ~ 13 ]
-        // 리셋은 왼쪽 끝 (리셋은 왼쪽). 중간 리셋이라 높이 = 큰 리셋(씬 바 Scene Reset, 같은 0번 칸)의 2/3, 세로 가운데
+        // 리셋은 왼쪽 끝 (리셋은 왼쪽). 중간 리셋이라 높이 = 큰 리셋(EditFootBar Scene Reset, 같은 0번 칸)의 2/3, 세로 가운데
         const auto grid = getLocalBounds().reduced (bottomBarGap);
         const auto bigReset = bottomBarCell (grid, 0);
         const auto resetArea = bigReset.withSizeKeepingCentre (bigReset.getWidth(), bigReset.getHeight() * 2 / 3);

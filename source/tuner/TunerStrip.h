@@ -6,7 +6,7 @@
 
 namespace rig
 {
-    // Live 아래 줄의 간이 튜너 (화살표형, 어두운 표시 칸). 상태만 받아서 그린다. 마우스 입력 없음, 기준음 Hz 는 표시하지 않는다
+    // LiveFootBar 의 간이 튜너 (화살표형, 어두운 표시 칸). 상태만 받아서 그린다. 마우스 입력 없음, 기준음 Hz 는 표시하지 않는다
     //   윗줄  : ▶ | | | | |  음 이름  | | | | | ◀    | 자리는 고정 (빈 자리는 어둡게), 해당하는 | 하나만 칠한다
     //   아랫줄: 오차 cents (가운데)
     //  - | 는 음 이름 안쪽부터 10 cents 씩: 1번째 = 3 ~ 10, 2번째 = ~ 20, 3번째 = ~ 30, 4번째 = ~ 40, 5번째 = 40 초과 ~ 50 (barCents).
@@ -19,7 +19,7 @@ namespace rig
     public:
         TunerStrip();
 
-        void setState (const TunerState& newState);   // 받을 때마다 repaint (Live 아래 줄 타이머 20 Hz)
+        void setState (const TunerState& newState);   // 받을 때마다 repaint (LiveFootBar 타이머 20 Hz)
         void paint (juce::Graphics&) override;
 
     private:

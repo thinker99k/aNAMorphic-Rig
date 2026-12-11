@@ -1,4 +1,4 @@
-#include "SceneBar.h"
+#include "EditFootBar.h"
 
 #include <algorithm>
 #include <cmath>
@@ -46,7 +46,7 @@ namespace rig
         }
     }
 
-    SceneBar::SceneBar (RigModel& m) : model (m), modeSwitch (m)
+    EditFootBar::EditFootBar (RigModel& m) : model (m), modeSwitch (m)
     {
         addAndMakeVisible (modeSwitch);
         shownPreset = model.getPresetSerial();
@@ -82,7 +82,7 @@ namespace rig
         {
             cancelRename();
 
-            juce::Component::SafePointer<SceneBar> safeThis (this);
+            juce::Component::SafePointer<EditFootBar> safeThis (this);
 
             if (stomp())
                 showResetWarning (*this, "Stomp Reset", "Unbind all 8 stomps?",
@@ -140,13 +140,13 @@ namespace rig
         updateButtons();
     }
 
-    SceneBar::~SceneBar()
+    EditFootBar::~EditFootBar()
     {
         model.removeChangeListener (this);
     }
 
     //==============================================================================
-    void SceneBar::changeListenerCallback (juce::ChangeBroadcaster*)
+    void EditFootBar::changeListenerCallback (juce::ChangeBroadcaster*)
     {
         // 프리셋이나 Scene / Stomp 가 바뀌면 이름 편집을 취소한다
         if (model.getPresetSerial() != shownPreset || stomp() != shownStomp)
@@ -161,7 +161,7 @@ namespace rig
         repaint();   // 이름과 현재 씬 / Stomp 칸
     }
 
-    void SceneBar::updateButtons()
+    void EditFootBar::updateButtons()
     {
         const bool s = stomp();
 
@@ -173,7 +173,7 @@ namespace rig
                                      : "Reset all scenes: every block On with default parameters, branches -3 dB, default names");
     }
 
-    int SceneBar::cellAt (juce::Point<int> position) const
+    int EditFootBar::cellAt (juce::Point<int> position) const
     {
         for (int i = 0; i < (int) cellBounds.size(); ++i)
             if (cellBounds[(size_t) i].contains (position))
@@ -184,12 +184,12 @@ namespace rig
 
     //==============================================================================
     // 클릭 = 누른 칸에서 끌지 않고 뗐을 때. 끌기 = 누른 칸에서 dragStartDistance 이상 움직였을 때 (빈 Stomp 칸은 끌 수 없다)
-    void SceneBar::mouseDown (const juce::MouseEvent& e)
+    void EditFootBar::mouseDown (const juce::MouseEvent& e)
     {
         pressedCell = isLeftClick (e) ? cellAt (e.getPosition()) : -1;
     }
 
-    void SceneBar::mouseDrag (const juce::MouseEvent& e)
+    void EditFootBar::mouseDrag (const juce::MouseEvent& e)
     {
         if (pressedCell < 0 || ! isLeftClick (e) || e.getDistanceFromDragStart() < dragStartDistance)
             return;
@@ -229,7 +229,7 @@ namespace rig
         const auto image = block::createDragImage (dragSnapshot, shownMark);
 
         auto obj = std::make_unique<juce::DynamicObject>();
-        obj->setProperty ("source", "ssbar");
+        obj->setProperty ("source", "EditFootBar");
         obj->setProperty ("cell", pressedCell);
 
         // 커서 = 칸 가운데 = 끄는 그림 가운데
@@ -239,7 +239,7 @@ namespace rig
 
     // 끌다 뗐을 때: 놓을 자리 위면 itemDropped 가 처리 (이 mouseUp 이 먼저 불린다), Stomp 칸을 둘레 밖에서 떼면 여기서 삭제.
     // Esc 로 취소했으면 끌기가 이미 끝나 있다
-    void SceneBar::mouseUp (const juce::MouseEvent& e)
+    void EditFootBar::mouseUp (const juce::MouseEvent& e)
     {
         const int pressed = std::exchange (pressedCell, -1);
 
@@ -263,7 +263,7 @@ namespace rig
             model.unbindStomp (pressed);
     }
 
-    void SceneBar::cellClicked (int cell)
+    void EditFootBar::cellClicked (int cell)
     {
         if (stomp())
             model.toggleStomp (cell);   // 안 묶인 칸은 아무 일 없음
@@ -272,21 +272,21 @@ namespace rig
     }
 
     //==============================================================================
-    std::optional<SceneBar::DragSource> SceneBar::readSource (const juce::var& description) const
+    std::optional<EditFootBar::DragSource> EditFootBar::readSource (const juce::var& description) const
     {
         const auto source = description.getProperty ("source", {}).toString();
 
-        if (source == "ssbar")
+        if (source == "EditFootBar")
             return DragSource { (int) description.getProperty ("cell", -1), 0 };
 
-        // 패치맵 블록은 Stomp 모드에서만 받는다 (Scene 모드는 패치맵과 ssbar 사이 동작 없음)
+        // 패치맵 블록은 Stomp 모드에서만 받는다 (Scene 모드는 패치맵과 EditFootBar 사이 동작 없음)
         if (source == "map" && stomp())
             return DragSource { -1, (juce::uint64) description.getProperty ("slot", {}).toString().getLargeIntValue() };
 
         return std::nullopt;
     }
 
-    std::optional<SceneBar::Drop> SceneBar::dropAt (const DragSource& source, juce::Point<int> position) const
+    std::optional<EditFootBar::Drop> EditFootBar::dropAt (const DragSource& source, juce::Point<int> position) const
     {
         const int cell = cellAt (position);
         if (cell < 0 || cell == source.cell)
@@ -305,7 +305,7 @@ namespace rig
         return Drop { cell, false, true, filled ? Action::swap : Action::move };
     }
 
-    block::DragMark SceneBar::markFor (const Drop& drop)
+    block::DragMark EditFootBar::markFor (const Drop& drop)
     {
         switch (drop.action)
         {
@@ -319,7 +319,7 @@ namespace rig
         return block::DragMark::none;   // 이동은 표시 없음 (패치맵 이동과 같다)
     }
 
-    void SceneBar::perform (const DragSource& source, const Drop& drop)
+    void EditFootBar::perform (const DragSource& source, const Drop& drop)
     {
         const int s = source.cell, d = drop.cell;
 
@@ -350,7 +350,7 @@ namespace rig
         flash (d);
     }
 
-    bool SceneBar::isDeleteAt (juce::Point<int> screen) const
+    bool EditFootBar::isDeleteAt (juce::Point<int> screen) const
     {
         if (! stomp() || ! dragSource.has_value() || dragSource->cell < 0)
             return false;
@@ -360,7 +360,7 @@ namespace rig
             && ! dropAt (*dragSource, local).has_value();
     }
 
-    block::DragMark SceneBar::mapDropMark (juce::Point<int> screen) const
+    block::DragMark EditFootBar::mapDropMark (juce::Point<int> screen) const
     {
         if (! dragSource.has_value() || dragSource->cell >= 0)
             return block::DragMark::none;
@@ -369,7 +369,7 @@ namespace rig
         return drop.has_value() ? markFor (*drop) : block::DragMark::none;
     }
 
-    juce::Image SceneBar::stompDragImage (juce::uint64 slotId, block::DragMark mark) const
+    juce::Image EditFootBar::stompDragImage (juce::uint64 slotId, block::DragMark mark) const
     {
         const auto area = cellBounds[0].withZeroOrigin();
         juce::Image image (juce::Image::ARGB, juce::jmax (1, area.getWidth()), juce::jmax (1, area.getHeight()), true);
@@ -385,14 +385,14 @@ namespace rig
     }
 
     //==============================================================================
-    void SceneBar::dragStarted (const juce::var& description)
+    void EditFootBar::dragStarted (const juce::var& description)
     {
         dragSource = readSource (description);
         hoverDrop.reset();
         repaint();
     }
 
-    void SceneBar::dragEnded()
+    void EditFootBar::dragEnded()
     {
         dragSource.reset();
         hoverDrop.reset();
@@ -400,12 +400,12 @@ namespace rig
         repaint();
     }
 
-    bool SceneBar::isInterestedInDragSource (const SourceDetails& details)
+    bool EditFootBar::isInterestedInDragSource (const SourceDetails& details)
     {
         return readSource (details.description).has_value();
     }
 
-    void SceneBar::itemDragMove (const SourceDetails& details)
+    void EditFootBar::itemDragMove (const SourceDetails& details)
     {
         const auto source = readSource (details.description);
         const auto drop = source.has_value() ? dropAt (*source, details.localPosition) : std::nullopt;
@@ -419,13 +419,13 @@ namespace rig
         }
     }
 
-    void SceneBar::itemDragExit (const SourceDetails&)
+    void EditFootBar::itemDragExit (const SourceDetails&)
     {
         hoverDrop.reset();
         repaint();
     }
 
-    void SceneBar::itemDropped (const SourceDetails& details)
+    void EditFootBar::itemDropped (const SourceDetails& details)
     {
         dragEnded();
 
@@ -438,7 +438,7 @@ namespace rig
     }
 
     //==============================================================================
-    void SceneBar::startRename (int scene)
+    void EditFootBar::startRename (int scene)
     {
         cancelRename();
         renamingScene = nameTargetScene = scene;
@@ -451,7 +451,7 @@ namespace rig
     }
 
     // 입력칸은 씬 버튼 전체, 정사각형 체크 버튼은 그 오른쪽 위 귀퉁이에 겹쳐 둔다
-    void SceneBar::layoutNameEditor()
+    void EditFootBar::layoutNameEditor()
     {
         const auto area = cellBounds[(size_t) renamingScene];
         nameEditor.setBounds (area);
@@ -459,26 +459,26 @@ namespace rig
         saveNameButton.toFront (false);
     }
 
-    void SceneBar::cancelRename()
+    void EditFootBar::cancelRename()
     {
         if (renamingScene >= 0)
             nameEditor.hideEditor (true);
     }
 
-    void SceneBar::cancelEditing()
+    void EditFootBar::cancelEditing()
     {
         cancelRename();
     }
 
     //==============================================================================
-    void SceneBar::flash (int cell)
+    void EditFootBar::flash (int cell)
     {
         flashStart[(size_t) cell] = juce::jmax<juce::uint32> (1, juce::Time::getMillisecondCounter());
         updateTimer();
         repaint();
     }
 
-    void SceneBar::updateTimer()
+    void EditFootBar::updateTimer()
     {
         if (std::any_of (flashStart.begin(), flashStart.end(), [] (auto t) { return t != 0; }))
         {
@@ -491,7 +491,7 @@ namespace rig
         }
     }
 
-    void SceneBar::timerCallback()
+    void EditFootBar::timerCallback()
     {
         const auto now = juce::Time::getMillisecondCounter();
 
@@ -504,7 +504,7 @@ namespace rig
     }
 
     //==============================================================================
-    void SceneBar::paint (juce::Graphics& g)
+    void EditFootBar::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.15f));
 
@@ -535,7 +535,7 @@ namespace rig
         paintDropHints (g);
     }
 
-    SceneBar::CellContent SceneBar::contentOf (int cell) const
+    EditFootBar::CellContent EditFootBar::contentOf (int cell) const
     {
         if (! stomp())
             return { cell, nullptr, false };
@@ -544,7 +544,7 @@ namespace rig
     }
 
     // cell = 자리 (번호·현재 씬 밝기·이름 입력칸), content = 그 자리에 그릴 내용 (미리보기는 다른 칸의 내용)
-    void SceneBar::paintCell (juce::Graphics& g, int cell, const CellContent& content) const
+    void EditFootBar::paintCell (juce::Graphics& g, int cell, const CellContent& content) const
     {
         const auto area = cellBounds[(size_t) cell];
         const auto bounds = area.toFloat();
@@ -587,7 +587,7 @@ namespace rig
     }
 
     // 미리보기 +(p,v): 그 자리를 바 바탕으로 비운 뒤 내용을 반투명하게 (끄는 그림과 같은 불투명도)
-    void SceneBar::paintGhost (juce::Graphics& g, int cell, const CellContent& content) const
+    void EditFootBar::paintGhost (juce::Graphics& g, int cell, const CellContent& content) const
     {
         g.setColour (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.15f));   // paint 의 바 바탕
         g.fillRect (cellBounds[(size_t) cell]);
@@ -597,7 +597,7 @@ namespace rig
     }
 
     // 미리보기 −(p): 칸 내용은 지우고 칸 테두리 자리에 흔적만 (되돌아올 수 있는 원래 자리)
-    void SceneBar::paintEmpty (juce::Graphics& g, int cell) const
+    void EditFootBar::paintEmpty (juce::Graphics& g, int cell) const
     {
         const auto area = cellBounds[(size_t) cell];
         g.setColour (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.15f));   // paint 의 바 바탕
@@ -607,7 +607,7 @@ namespace rig
     }
 
     // 놓을 자리 결과 미리보기 (드래그앤드롭 연산: −(p) = 테두리 흔적만, +(p,v) = v 를 반투명하게)
-    void SceneBar::paintDropPreview (juce::Graphics& g) const
+    void EditFootBar::paintDropPreview (juce::Graphics& g) const
     {
         if (! dragSource.has_value())
             return;
@@ -647,7 +647,7 @@ namespace rig
     }
 
     // 끄는 동안: 놓을 수 있는 칸 전부 희미하게 + 표시 기호 (나뉜 칸은 가운데 선, 위아래 반쪽마다), 커서 밑 자리는 진한 테두리
-    void SceneBar::paintDropHints (juce::Graphics& g)
+    void EditFootBar::paintDropHints (juce::Graphics& g)
     {
         if (! dragSource.has_value())
             return;
@@ -689,11 +689,11 @@ namespace rig
         }
     }
 
-    void SceneBar::resized()
+    void EditFootBar::resized()
     {
         const auto area = getLocalBounds().reduced (gap);
 
-        // 14칸 격자 (bottomBarCell, Live statbar 와 같은 격자):
+        // 14칸 격자 (bottomBarCell, LiveFootBar 와 같은 격자):
         //   [Scene / Stomp Reset] [ ] [Rename / Reset (Scene)] [1] ~ [8] [Tuner] [Scene|Stomp] [Live]
         // 전체 리셋은 왼쪽 끝, Live 는 오른쪽 끝. 버튼은 모두 같은 한 칸 (바깥 여백·버튼 사이 6 px). 위아래 두 버튼은 한 칸을 나눈다 (사이 6 px)
         resetAllButton.setBounds (bottomBarCell (area, resetCell));

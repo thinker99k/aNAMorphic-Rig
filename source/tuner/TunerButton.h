@@ -6,7 +6,7 @@
 
 namespace rig
 {
-    // 튜너 스위치 (편집 화면 ssbar, Live 아래 줄. 둘 다 14칸 격자의 11번 칸): 아이콘(반원 호와 바늘) 아래 "Tuner".
+    // 튜너 스위치 (EditFootBar, LiveFootBar. 둘 다 14칸 격자의 11번 칸): 아이콘(반원 호와 바늘) 아래 "Tuner".
     // 켜져 있는 동안(setActive (true)) = 주황 바탕 + 2 px 테두리, 글자 굵게. 꺼짐 = 보통 버튼. 호버·눌림 강조 없음
     class TunerButton final : public LeftClickOnly<juce::Button>
     {

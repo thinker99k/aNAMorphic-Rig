@@ -6,8 +6,8 @@
 
 namespace rig::live
 {
-    // Live 화면 위 줄(PresetBar)과 아래 줄(LiveStatusBar)이 같이 쓰는 색과 글꼴 (시안)
-    constexpr int gap = 6;   // 바깥 여백, 칸 사이 (편집 화면 SceneBar 와 같은 값)
+    // Live 화면 위 줄(PresetBar)과 LiveFootBar 가 같이 쓰는 색과 글꼴 (시안)
+    constexpr int gap = 6;   // 바깥 여백, 칸 사이 (EditFootBar 와 같은 값)
 
     inline const juce::Colour barFill    { 0xff323c44 };
     inline const juce::Colour border     { 0xff4c5860 };

@@ -2,7 +2,7 @@
 
 #include "engine/AudioEngine.h"
 #include "model/RigModel.h"
-#include "ui/live/LiveStatusBar.h"
+#include "ui/live/LiveFootBar.h"
 #include "ui/live/PresetBar.h"
 #include "ui/live/ScenePads.h"
 
@@ -18,7 +18,7 @@ namespace rig
     //  ├──────────────────────────────────────────────┤
     //  │ ScenePads     : 씬 패드 4 x 2 (나머지)        │
     //  ├──────────────────────────────────────────────┤
-    //  │ LiveStatusBar : 튜너 / 모드 / Live            │  barHeight (편집 화면 씬 바와 같은 높이·자리)
+    //  │ LiveFootBar : 튜너 / 모드 / Live              │  barHeight (EditFootBar 와 같은 높이·자리)
     //  └──────────────────────────────────────────────┘
     class LiveView final : public juce::Component
     {
@@ -28,7 +28,7 @@ namespace rig
         std::function<void()> onLiveOff;          // Live 버튼
         std::function<void (int)> onPresetStep;    // 이전 = -1, 다음 = +1
 
-        // 위·아래 줄 높이. 편집 화면 씬 바와 같게 MainComponent 가 넣는다 (모드를 바꿔도 Live 버튼이 같은 자리)
+        // 위·아래 줄 높이. EditFootBar 와 같게 MainComponent 가 넣는다 (모드를 바꿔도 Live 버튼이 같은 자리)
         void setBarHeight (int height);
 
         // Live 에 들어갈 때·나갈 때 튜너를 끈다 (무음 해제)
@@ -40,7 +40,7 @@ namespace rig
     private:
         PresetBar presetBar;
         ScenePads scenePads;
-        LiveStatusBar statusBar;
+        LiveFootBar footBar;
         int barHeight = 0;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LiveView)

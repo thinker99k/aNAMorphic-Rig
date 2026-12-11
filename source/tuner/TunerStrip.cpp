@@ -46,7 +46,7 @@ namespace rig
 
     void TunerStrip::paint (juce::Graphics& g)
     {
-        live::drawDisplayBox (g, getLocalBounds().toFloat());   // 어두운 표시 칸 (꺼져 있으면 LiveStatusBar 가 칸 전체를 흐리게)
+        live::drawDisplayBox (g, getLocalBounds().toFloat());   // 어두운 표시 칸 (꺼져 있으면 LiveFootBar 가 칸 전체를 흐리게)
 
         auto area = getLocalBounds().toFloat();
         const auto top = area.removeFromTop (area.getHeight() * topShare);

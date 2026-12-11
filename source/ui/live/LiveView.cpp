@@ -5,14 +5,14 @@ namespace rig
     LiveView::LiveView (RigModel& m, AudioEngine& e)
         : presetBar (m),
           scenePads (m),
-          statusBar (m, e)
+          footBar (m, e)
     {
-        statusBar.onLiveOff = [this] { if (onLiveOff) onLiveOff(); };
+        footBar.onLiveOff = [this] { if (onLiveOff) onLiveOff(); };
         presetBar.onPresetStep = [this] (int delta) { if (onPresetStep) onPresetStep (delta); };
 
         addAndMakeVisible (presetBar);
         addAndMakeVisible (scenePads);
-        addAndMakeVisible (statusBar);
+        addAndMakeVisible (footBar);
     }
 
     void LiveView::setBarHeight (int height)
@@ -23,19 +23,19 @@ namespace rig
 
     void LiveView::enter()
     {
-        statusBar.setTunerOn (false);
+        footBar.setTunerOn (false);
     }
 
     void LiveView::leave()
     {
-        statusBar.setTunerOn (false);
+        footBar.setTunerOn (false);
     }
 
     void LiveView::resized()
     {
         auto area = getLocalBounds();
         presetBar.setBounds (area.removeFromTop (barHeight));
-        statusBar.setBounds (area.removeFromBottom (barHeight));
+        footBar.setBounds (area.removeFromBottom (barHeight));
         scenePads.setBounds (area);
     }
 }

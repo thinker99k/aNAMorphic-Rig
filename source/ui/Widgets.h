@@ -80,7 +80,7 @@ namespace rig
         return count == 2 ? juce::String (first + 1) + "+" + juce::String (first + 2) : juce::String (first + 1);
     }
 
-    // 아래 줄 14칸 격자 (편집 화면 씬 바, Live 아래 줄, 파라미터 바의 리셋 폭이 같이 쓴다): 칸 사이 bottomBarGap (= 바깥 여백),
+    // 아래 줄 14칸 격자 (EditFootBar, LiveFootBar, 파라미터 바의 리셋 폭이 같이 쓴다): 칸 사이 bottomBarGap (= 바깥 여백),
     // 칸 폭 = (area 폭 - 13 x 간격) / 14 (1024 창에서 약 66.7 px), 칸 높이 = area 높이. first 번 칸부터 count 칸을 덮는 사각형
     constexpr int bottomBarCells = 14, bottomBarGap = 6;
 
@@ -1473,7 +1473,7 @@ namespace rig
         inline juce::Colour dimmedText() { return juce::Colours::white.darker (0.5f); }
 
         // 머리띠 글자 자리 하나로 그린다 (같은 역할의 글자는 화면·모드가 달라도 이 함수로: 위치를 따로 계산하지 않는다).
-        //  쓰는 곳: 패치맵 블록·IN / OUT 머리띠 (종류, 중요 값), Stomp 칸 머리띠 (ssbar, Live 패드), Scene 칸 왼쪽 위 번호.
+        //  쓰는 곳: 패치맵 블록·IN / OUT 머리띠 (종류, 중요 값), Stomp 칸 머리띠 (EditFootBar, Live 패드), Scene 칸 왼쪽 위 번호.
         //  area 위쪽 bandHeight x scale 줄, 좌우 textInsetX x scale 안쪽, 세로 = 보이는 머리띠 가운데 (drawBandText)
         inline void drawBandLabel (juce::Graphics& g, const juce::String& text, const juce::Font& font, juce::Rectangle<int> area,
                                    float scale = 1.0f, juce::Justification justification = juce::Justification::left)
@@ -1542,9 +1542,9 @@ namespace rig
             }
         }
 
-        // Stomp 칸 (Edit ssbar, Live 패드, ssbar 에서 끄는 그림): 블록 모양을 칸 크기로. 머리띠 = 종류 (왼쪽, 블록과 같게), 본문 = 파일명
+        // Stomp 칸 (EditFootBar, Live 패드, EditFootBar 에서 끄는 그림): 블록 모양을 칸 크기로. 머리띠 = 종류 (왼쪽, 블록과 같게), 본문 = 파일명
         // (가운데, 고정 글꼴로 줄마다 채우고 넘치면 말줄임, drawWrappedText). 중요 값·칸 번호 없음. 꺼진 블록은 패치맵처럼 흐리게.
-        // scale = 머리띠 높이·여백·테두리 배율 (ssbar 1, Live 패드는 크게), header / nameFont = 종류 / 파일명 글꼴
+        // scale = 머리띠 높이·여백·테두리 배율 (EditFootBar 1, Live 패드는 크게), header / nameFont = 종류 / 파일명 글꼴
         inline void drawStomp (juce::Graphics& g, juce::Rectangle<int> area, BlockType type, const juce::String& name, bool off,
                                float scale, const juce::Font& header, const juce::Font& nameFont)
         {
@@ -1598,15 +1598,15 @@ namespace rig
         //  드래그앤드롭 원칙 (n개에서): 추가 n→n+1 / 삭제 n→n−1 / 스왑 있는 둘이 맞바뀜 / 이동 있는 하나가 빈 자리로 /
         //                              대체 있는 하나가 새것으로 / 복제 있는 하나가 다른 있는 하나로 덮어씌워짐
         //  - remove : 빨간 원 + 흰 X (삭제: 패치맵 블록·Stomp 칸을 둘레 밖에서 뗄 때)
-        //  - add    : 초록 원 + 흰 + (추가·복제: 선택기 항목, ssbar 칸 위 절반, 패치맵 블록 → 빈 Stomp 칸)
+        //  - add    : 초록 원 + 흰 + (추가·복제: 선택기 항목, EditFootBar 칸 위 절반, 패치맵 블록 → 빈 Stomp 칸)
         //  - replace: 어두운 노란 원 + 흰 ↔ (대체: 선택기 항목을 기존 블록 위에, 패치맵 블록 → 묶인 Stomp 칸)
-        //  - swap   : 어두운 노란 원 + 흰 ⇄ (스왑: 패치맵 블록을 다른 블록 위에, ssbar 칸 아래 절반)
+        //  - swap   : 어두운 노란 원 + 흰 ⇄ (스왑: 패치맵 블록을 다른 블록 위에, EditFootBar 칸 아래 절반)
         //  - none   : 이동 (표시 없음, 놓을 자리 강조만)
         // 원이 블록 밖으로 나가므로 끄는 그림은 사방에 (반지름 - 안쪽) 만큼 여백을 둔다: 표시가 바뀌어도 블록 위치가 그대로, 그림 가운데 = 블록 가운데
         enum class DragMark { none, remove, add, replace, swap };
         constexpr float markRadius = 10.0f, markInset = 3.0f;
 
-        // 표시 기호만 (X / + / ↔ / ⇄), 지금 색으로. arm = 가운데에서 팔 끝까지. 끄는 그림의 원 안과 ssbar 놓을 자리 힌트가 같이 쓴다
+        // 표시 기호만 (X / + / ↔ / ⇄), 지금 색으로. arm = 가운데에서 팔 끝까지. 끄는 그림의 원 안과 EditFootBar 놓을 자리 힌트가 같이 쓴다
         inline void drawMarkSymbol (juce::Graphics& g, juce::Point<float> centre, DragMark mark, float arm, float thickness = 2.0f)
         {
             if (mark == DragMark::remove)

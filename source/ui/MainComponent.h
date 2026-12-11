@@ -24,10 +24,10 @@ namespace rig
     //  │ StatusBar (62): [노브] IN | CPU | [MUTE] OUT [노브] │
     //  └──────────────────────────────────────────────┘
     //  StatusBar 는 두 모드에서 그대로. 그 위가 모드마다 바뀐다
-    //   - Edit 모드: TopBar(40) + EditView = 패치맵 : 파라미터 바 : 블록 선택기 : 씬 바 = 3 : 1 : 3 : 1 (EditView.h 참고)
-    //   - Live 모드: LiveView = 프리셋 줄 + 씬 패드 4 x 2 + 아래 줄 [튜너][Scene/Stomp][Live] (LiveView.h 참고)
+    //   - Edit 모드: TopBar(40) + EditView = 패치맵 : 파라미터 바 : 블록 선택기 : EditFootBar = 3 : 1 : 3 : 1 (EditView.h 참고)
+    //   - Live 모드: LiveView = 프리셋 줄 + 씬 패드 4 x 2 + LiveFootBar [튜너][Scene/Stomp][Live] (LiveView.h 참고)
     //   - 두 뷰는 파괴하지 않고 setVisible 로 하나만 보인다 (편집 상태 유지). Live 에서는 TopBar 도 숨긴다
-    //   - Live 의 위·아래 줄 높이 = 편집 화면 씬 바 높이 (EditView 높이의 1/8) 라, 모드를 바꿔도 Live 버튼이 같은 자리에 있다
+    //   - Live 의 위·아래 줄 높이 = EditFootBar 높이 (EditView 높이의 1/8) 라, 모드를 바꿔도 Live 버튼이 같은 자리에 있다
     //
     // 저장 안 한 편집이 사라지는 동작 (프리셋 넘기기 ◀ ▶, Preset Browser 열기, Edit → Live, 종료) 앞에는 runGuarded 가
     // Save / Ignore / Cancel 을 묻는다. 그래서 Live 와 Preset Browser 는 늘 저장된 상태로만 들어간다

@@ -27,7 +27,7 @@ namespace rig
     //   - 파일 없는 카테고리(Built-in 등) : 내장 블록 목록. 새 카테고리는 categories 에 탭 이름과 내장 블록 목록만 추가하면 된다
     //   - 클릭한 행 = 강조 바탕 (둘러보기), 선택한 블록이 지금 쓰는 파일 / 내장 블록의 행 = 굵은 글씨
     //   - 선택된 블록이 없어도 끌어올 라이브러리로 활성 (둘러보던 탭과 강조 유지, 더블클릭은 무동작). 합류 버튼을 고른 동안만 비활성
-    //   - 오른쪽 끝 버튼 줄 (ssbar Live 칸과 같은 가로 자리): 행 컨텍스트 메뉴 대신. 위에서부터 검색 / Folder / 한 칸 띄고 / Refresh
+    //   - 오른쪽 끝 버튼 줄 (EditFootBar Live 칸과 같은 가로 자리): 행 컨텍스트 메뉴 대신. 위에서부터 검색 / Folder / 한 칸 띄고 / Refresh
     //       Folder: 보고 있는 카테고리의 폴더 (nam/ 또는 ir/) 를 OS 파일 관리자로 연다 (선택기와 같이 비활성, Built-in 에서도 비활성)
     //       Refresh: nam / ir 을 디스크에서 다시 읽는다 (onRefresh. 늘 활성)
     class BlockEditor final : public juce::Component,

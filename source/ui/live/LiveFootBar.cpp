@@ -1,4 +1,4 @@
-#include "LiveStatusBar.h"
+#include "LiveFootBar.h"
 
 #include "ui/live/LiveStyle.h"
 
@@ -6,14 +6,14 @@ namespace rig
 {
     namespace
     {
-        // 칸: 편집 화면 씬 바와 같은 14칸 격자 (bottomBarCell). Scene / Stomp, Live 는 씬 바와 같은 칸
+        // 칸: EditFootBar 와 같은 14칸 격자 (bottomBarCell). Scene / Stomp, Live 는 EditFootBar 와 같은 칸
         //   [빈칸 0~7] [간이 튜너 8~10] [튜너 스위치 11] [Scene / Stomp 12] [Live 13]
         constexpr int stripCell = 8, stripCells = 3, tunerCell = 11, modeCell = 12;
 
         constexpr float offAlpha = 0.35f;      // 튜너가 꺼져 있을 때 간이 튜너 칸
     }
 
-    LiveStatusBar::LiveStatusBar (RigModel& m, AudioEngine& e)
+    LiveFootBar::LiveFootBar (RigModel& m, AudioEngine& e)
         : model (m), engine (e), modeSwitch (m)
     {
         addAndMakeVisible (modeSwitch);
@@ -27,12 +27,12 @@ namespace rig
 
     }
 
-    LiveStatusBar::~LiveStatusBar()
+    LiveFootBar::~LiveFootBar()
     {
         setTunerOn (false);
     }
 
-    void LiveStatusBar::setTunerOn (bool shouldBeOn)
+    void LiveFootBar::setTunerOn (bool shouldBeOn)
     {
         if (tunerOn == shouldBeOn)
             return;
@@ -51,12 +51,12 @@ namespace rig
         tunerButton.setActive (tunerOn);
     }
 
-    void LiveStatusBar::timerCallback()
+    void LiveFootBar::timerCallback()
     {
         tunerStrip.setState (analyzer.update (engine, model.getTunerPitchHz()));
     }
 
-    void LiveStatusBar::resized()
+    void LiveFootBar::resized()
     {
         const auto area = getLocalBounds().reduced (live::gap);
         tunerButton.setBounds (bottomBarCell (area, tunerCell));
@@ -65,7 +65,7 @@ namespace rig
         liveBounds = bottomBarCell (area, bottomBarCells - 1);
     }
 
-    void LiveStatusBar::paint (juce::Graphics& g)
+    void LiveFootBar::paint (juce::Graphics& g)
     {
         g.fillAll (live::barFill);
         g.setColour (live::border);
@@ -79,7 +79,7 @@ namespace rig
         g.drawText ("Live", liveArea, juce::Justification::centred, false);
     }
 
-    void LiveStatusBar::mouseDown (const juce::MouseEvent& e)
+    void LiveFootBar::mouseDown (const juce::MouseEvent& e)
     {
         if (! isLeftClick (e))
             return;

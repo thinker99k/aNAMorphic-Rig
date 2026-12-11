@@ -131,7 +131,7 @@ namespace rig
 
         // 선택은 끌지 않고 뗐을 때 (누를 때 고르면 패치맵이 다시 만들어져 끌기가 끊긴다).
         // 끌다 뗐을 때: 놓을 자리 위면 Strip 이 미리보기대로 처리하고 (우선), 자리 밖이면 삭제 범위(isDeleteAt)일 때만 삭제.
-        // Edit Stomp 모드에서 ssbar 쪽(stompDrag)이면 지우지 않는다 (ssbar 칸 위면 ssbar 가 받는다).
+        // Edit Stomp 모드에서 EditFootBar 쪽(stompDrag)이면 지우지 않는다 (EditFootBar 칸 위면 EditFootBar 가 받는다).
         // (블록의 mouseUp 이 끌기 그림보다 먼저 불린다. Esc 로 취소했으면 끌기가 이미 끝나 있다)
         void mouseUp (const juce::MouseEvent& e) override
         {
@@ -168,7 +168,7 @@ namespace rig
 
         // 끌어서 다른 자리에 놓으면 이동
         // 끄는 동안 커서의 블록 그림 표시: 삭제 범위(isDeleteAt) = X, 다른 블록 위(Swap) = ⇄, 그 밖 = 없음 (떼면 일어날 일의 미리보기).
-        // Edit Stomp 모드에서 선택기·ssbar 쪽이면 Stomp 칸 모양 그림 + ssbar 표시 (+ / ↔ / 없음)
+        // Edit Stomp 모드에서 선택기·EditFootBar 쪽이면 Stomp 칸 모양 그림 + EditFootBar 표시 (+ / ↔ / 없음)
         void mouseDrag (const juce::MouseEvent& e) override
         {
             if (! isLeftClick (e) || e.getDistanceFromDragStart() < dragStartDistance)

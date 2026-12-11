@@ -291,7 +291,7 @@ namespace rig
         topBar.setBounds (area.removeFromTop (40));
 
         editView.setBounds (area);
-        liveView.setBarHeight (area.getHeight() / 8);   // 편집 화면 씬 바와 같은 높이 (EditView::resized)
+        liveView.setBarHeight (area.getHeight() / 8);   // EditFootBar 와 같은 높이 (EditView::resized)
     }
 
     void MainComponent::showView (RigModel::View view)

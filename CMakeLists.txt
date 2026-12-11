@@ -265,13 +265,13 @@ set(AR_SOURCES
         source/ui/edit/ParamPanel.cpp
         source/ui/edit/NamParamPanel.cpp
         source/ui/edit/IrParamPanel.cpp
-        source/ui/edit/SceneBar.cpp
+        source/ui/edit/EditFootBar.cpp
         source/ui/edit/BlockEditor.cpp
         source/ui/edit/EditView.cpp
         source/ui/live/LiveView.cpp
         source/ui/live/ScenePads.cpp
         source/ui/live/PresetBar.cpp
-        source/ui/live/LiveStatusBar.cpp
+        source/ui/live/LiveFootBar.cpp
         source/ui/StatusBar.cpp
         source/ui/SceneStompSwitch.cpp
         source/ui/GainKnob.cpp

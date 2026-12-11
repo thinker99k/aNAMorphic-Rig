@@ -92,7 +92,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   │   ├── PitchDetector.*             YIN 피치 검출, 주파수 → 음 이름·cents
 │   │   ├── TunerDialog.*               튜너 창 (게이지 + 기준음 값 상자), 20 Hz 로 엔진 입력 분석
 │   │   ├── TunerGauge.*                반원 게이지
-│   │   └── TunerButton.*               Tuner 버튼 (Edit 씬 바, Live 아래 줄 공용)
+│   │   └── TunerButton.*               Tuner 버튼 (EditFootBar, LiveFootBar 공용)
 │   └── ui/                             화면
 │       ├── MainComponent.*             전체 배치, Edit / Live 모드 전환, 저장 안 한 편집 경고(Save / Ignore / Cancel), 외부 파일 드롭과 가져오기 큐
 │       ├── PluginEditor.*              플러그인 화면 (MainComponent 를 그대로 담음, 1024 x 768 고정)
@@ -113,7 +113,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │       │   ├── NamParamPanel.*         NAM 파라미터 패널
 │       │   ├── IrParamPanel.*          IR 파라미터 패널
 │       │   ├── BlockEditor.*           블록 선택기
-│       │   └── SceneBar.*              씬 버튼, Copy / Swap, Scene Reset, Live 버튼
+│       │   └── EditFootBar.*           씬 버튼, Copy / Swap, Scene Reset, Live 버튼
 │       └── live/                       Live 모드 화면
 │           ├── LiveView.*              Live 화면 배치
 │           ├── ScenePads.*             씬 패드 4 x 2

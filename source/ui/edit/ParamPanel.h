@@ -11,7 +11,7 @@ namespace rig
 {
     class RigModel;
 
-    // ParamBar 에 들어가는, 블록 종류별 파라미터 화면. 패널 = 파라미터 바의 14칸 격자 영역 전체 (bottomBarCell, 씬 바와 같은 격자).
+    // ParamBar 에 들어가는, 블록 종류별 파라미터 화면. 패널 = 파라미터 바의 14칸 격자 영역 전체 (bottomBarCell, EditFootBar 와 같은 격자).
     // 패널이 bottomBarCell 로 칸을 직접 고르고, 항목 정렬은 패널마다 (NAM = 칸 가운데, IR = 두 칸 왼쪽 끝) (0 = 리셋, 13 = 블록 전원).
     // 패널 자체는 클릭을 받지 않는다 (같은 줄의 리셋·전원 버튼 위에 겹쳐 있으므로), 노브만 받는다
     class ParamPanel : public juce::Component
