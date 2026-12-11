@@ -13,20 +13,20 @@ namespace ar
     //  - 열 = 이름 / Character / Instrument. 모두 정렬할 수 있고, 열 때마다 이름순 (정렬·열 폭은 기억하지 않는다)
     //  - 클릭 = 행 고르기 (강조 바탕. Shift = 이어서 여러 행, Cmd(macOS) / Ctrl = 하나씩 더하거나 빼기), 더블클릭 = 그 프리셋을 연다 (모달은 열린 채). 열려 있는 프리셋의 행은 굵은 글씨.
     //    열 때는 열려 있는 프리셋의 행이 골라져 있다
-    //  - 목록 오른쪽 버튼 줄 (블록 선택기 버튼 줄과 같은 순서): 검색 / Folder / 한 칸 띄고 / Refresh / 한 칸 띄고 / Delete... / 맨 아래 Close
-    //      검색: 블록 선택기 검색과 같다 (공백으로 나눈 단어를 모두 포함하는 행, 대소문자 무시, Esc = 지우기)
+    //  - 목록 오른쪽 버튼 줄 (Selector 버튼 줄과 같은 순서): 검색 / Folder / 한 칸 띄고 / Refresh / 한 칸 띄고 / Delete... / 맨 아래 Close
+    //      검색: Selector 검색과 같다 (공백으로 나눈 단어를 모두 포함하는 행, 대소문자 무시, Esc = 지우기)
     //      Folder: preset/ 를 OS 파일 관리자로 연다
     //      Refresh: preset/ 를 디스크에서 다시 읽는다
     //      Delete...: 고른 프리셋 전부를 휴지통으로, 경고 한 번
     //  - [Close] 로만 닫는다. 창 닫기(X)와 ESC 는 없다
-    // 저장 안 한 편집이 있으면 이 모달을 띄우기 전에 MainComponent 가 Save / Ignore / Cancel 을 묻는다 (여기서는 늘 깨끗하다)
-    class PresetBrowser final : public juce::Component,
+    // 저장 안 한 편집이 있으면 이 모달을 띄우기 전에 MainView 가 Save / Ignore / Cancel 을 묻는다 (여기서는 늘 깨끗하다)
+    class PresetBrowserModal final : public juce::Component,
                                 private juce::TableListBoxModel,
                                 private juce::ChangeListener
     {
     public:
-        explicit PresetBrowser (Model& model);
-        ~PresetBrowser() override;
+        explicit PresetBrowserModal (Model& model);
+        ~PresetBrowserModal() override;
 
         static void show (Model& model, juce::Component* parent);
 
@@ -68,6 +68,6 @@ namespace ar
         juce::StringArray selectedNames;   // 고른 행들의 프리셋 (목록 순서). 목록을 다시 만들어도 유지
         bool restoringSelection = false;
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetBrowser)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetBrowserModal)
     };
 }

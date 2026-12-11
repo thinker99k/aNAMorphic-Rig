@@ -1,4 +1,4 @@
-#include "ChainView.h"
+#include "Map.h"
 
 #include "engine/param/common/BlockParams.h"
 #include "ui/Widgets.h"
@@ -19,7 +19,7 @@ namespace ar
         constexpr int dragStartDistance = 4;     // 블록을 이만큼 움직여야 끌기 (클릭과 구분)
         constexpr int keepMargin = gap / 2;      // 원래 블록을 사방으로 연결선 길이의 절반만큼 넓힌 범위: 놓을 자리 밖에서 커서가 이 밖이면 삭제
         constexpr int dropMargin = 12;           // 놓을 자리 반응 범위를 블록 줄 위 / 아래 줄 아래로 넓히는 폭 (줄 사이는 간격의 절반씩)
-        constexpr int autoScrollBorder = 40;     // 끄는 동안 패치맵 좌우 끝에서 이 폭 안에 들어가면 자동 스크롤
+        constexpr int autoScrollBorder = 40;     // 끄는 동안 Map 좌우 끝에서 이 폭 안에 들어가면 자동 스크롤
         constexpr int autoScrollSpeed = 12;      //                최대 px / 이벤트
         const juce::Colour dropHighlight (juce::Colours::white.withAlpha (0.35f));   // 놓을 자리 표시 (희미하게)
         const juce::Colour dropHint (juce::Colours::white.withAlpha (0.12f));        // 끄는 동안 놓을 수 있는 자리 전부 (더 희미하게)
@@ -72,9 +72,9 @@ namespace ar
         struct DragItem
         {
             bool fromLibrary = false;
-            BlockType type = BlockType::None;   // 선택기 항목
+            BlockType type = BlockType::None;   // Selector 항목
             juce::File file;
-            juce::uint64 slotId = 0;            // 패치맵 블록
+            juce::uint64 slotId = 0;            // Map 블록
         };
 
         std::optional<DragItem> readDrag (const juce::var& description)
@@ -117,7 +117,7 @@ namespace ar
     //==============================================================================
     // 블록 하나를 나타내는 타일 (Widgets.h block:: 양식): 머리띠 = 종류(NAM / IR), 본문 = 파일명 + 가장 중요한 값 (NAM Gain, IR Output).
     // 꺼진 블록(바이패스)과 꺼진 갈래(무음) 안의 블록은 같은 흐린 색, 꺼진 블록의 값 줄은 "off"
-    class ChainView::Tile final : public juce::Component
+    class Map::Tile final : public juce::Component
     {
     public:
         Tile (Model& m, juce::uint64 id, bool inActiveBranch, const juce::uint32& startMs, const StompDrag& stomp)
@@ -129,7 +129,7 @@ namespace ar
         std::function<bool (juce::Point<int>)> isOverDropZone, isOverSwap;
         std::function<void (bool)> onRemovePreview;   // 떼면 삭제되는 자리에 들어오고 나갈 때 (Strip 이 원래 자리를 비워 보여 준다)
 
-        // 선택은 끌지 않고 뗐을 때 (누를 때 고르면 패치맵이 다시 만들어져 끌기가 끊긴다).
+        // 선택은 끌지 않고 뗐을 때 (누를 때 고르면 Map 이 다시 만들어져 끌기가 끊긴다).
         // 끌다 뗐을 때: 놓을 자리 위면 Strip 이 미리보기대로 처리하고 (우선), 자리 밖이면 삭제 범위(isDeleteAt)일 때만 삭제.
         // Edit Stomp 모드에서 EditFootBar 쪽(stompDrag)이면 지우지 않는다 (EditFootBar 칸 위면 EditFootBar 가 받는다).
         // (블록의 mouseUp 이 끌기 그림보다 먼저 불린다. Esc 로 취소했으면 끌기가 이미 끝나 있다)
@@ -168,7 +168,7 @@ namespace ar
 
         // 끌어서 다른 자리에 놓으면 이동
         // 끄는 동안 커서의 블록 그림 표시: 삭제 범위(isDeleteAt) = X, 다른 블록 위(Swap) = ⇄, 그 밖 = 없음 (떼면 일어날 일의 미리보기).
-        // Edit Stomp 모드에서 선택기·EditFootBar 쪽이면 Stomp 칸 모양 그림 + EditFootBar 표시 (+ / ↔ / 없음)
+        // Edit Stomp 모드에서 Selector·EditFootBar 쪽이면 Stomp 칸 모양 그림 + EditFootBar 표시 (+ / ↔ / 없음)
         void mouseDrag (const juce::MouseEvent& e) override
         {
             if (! isLeftClick (e) || e.getDistanceFromDragStart() < dragStartDistance)
@@ -344,8 +344,8 @@ namespace ar
         Model& model;
         const juce::uint64 slotId;
         const bool branchActive;            // 블록이 있는 갈래가 현재 씬에서 켜져 있는지 (본 줄은 항상 true)
-        const juce::uint32& marqueeStart;   // ChainView 소유: 타일을 다시 만들어도 흘러가던 위치가 이어진다
-        const StompDrag& stompDrag;          // ChainView 소유
+        const juce::uint32& marqueeStart;   // Map 소유: 타일을 다시 만들어도 흘러가던 위치가 이어진다
+        const StompDrag& stompDrag;          // Map 소유
         juce::Image snapshot;                // 끄기 시작할 때 블록 그림 (표시를 바꿀 때 다시 쓴다)
         block::DragMark shownMark = block::DragMark::none;
         bool shownStomp = false;             // 지금 끄는 그림이 Stomp 칸 모양인지
@@ -357,7 +357,7 @@ namespace ar
     //  - 클릭(끌지 않고 뗌) = 합류 선택 (파라미터 바에 갈래 On/Off·레벨)
     //  - 끌기 = 합류 지점 옮기기 / 이어붙이기 (Strip 이 놓을 자리를 보여주고, 자리 위에서 뗄 때만 동작)
     //  - 마우스를 올리면 mergeHoverScale 까지 커진다 (화면 갱신마다 조금씩)
-    class ChainView::MergeButton final : public juce::Component
+    class Map::MergeButton final : public juce::Component
     {
     public:
         MergeButton (Model& m, juce::uint64 id) : model (m), parallelId (id) {}
@@ -426,12 +426,12 @@ namespace ar
     // 병렬은 위 갈래를 본 줄 높이에, 아래 갈래를 그 아래 줄에 그린다. 갈라지는 곳(Split)은 선만, 합쳐지는 곳 = 합류(Merge) 버튼.
     // 짧은 갈래는 선이 Merge 까지 늘어난다.
     //
-    // 끌어 놓기 (선택기 항목 또는 패치맵 블록). 놓을 자리를 희미하게 미리 보여준다
-    //  - 연결선 위   : 그 자리에 넣기 (패치맵 블록이면 이동)
-    //  - 블록 위     : 선택기 항목 = 그 블록의 파일 교체, 패치맵 블록 = 두 블록 자리 맞바꾸기 (Swap)
+    // 끌어 놓기 (Selector 항목 또는 Map 블록). 놓을 자리를 희미하게 미리 보여준다
+    //  - 연결선 위   : 그 자리에 넣기 (Map 블록이면 이동)
+    //  - 블록 위     : Selector 항목 = 그 블록의 파일 교체, Map 블록 = 두 블록 자리 맞바꾸기 (Swap)
     //  - 본 줄 블록 바로 아래 : 그 블록과 병렬 (위 갈래 = 그 블록, 아래 갈래 = 놓은 것). 갈래 안 블록 아래는 놓을 자리 아님
-    //  - 그 밖 / Esc : 취소. 제자리에 놓으면 아무 일도 없다. 패치맵 블록을 자리 밖, 원래 블록 + 사방 keepMargin 밖에서 떼면 삭제
-    class ChainView::Strip final : public juce::Component,
+    //  - 그 밖 / Esc : 취소. 제자리에 놓으면 아무 일도 없다. Map 블록을 자리 밖, 원래 블록 + 사방 keepMargin 밖에서 떼면 삭제
+    class Map::Strip final : public juce::Component,
                                    public juce::DragAndDropTarget
     {
     public:
@@ -717,7 +717,7 @@ namespace ar
 
             setHover (zoneAt (details));
 
-            // 선택기 항목: 기존 블록 위(교체)면 되돌아오는 화살표, 그 밖은 + (끌기 시작부터)
+            // Selector 항목: 기존 블록 위(교체)면 되돌아오는 화살표, 그 밖은 + (끌기 시작부터)
             if (activeDrag.has_value() && activeDrag->fromLibrary)
                 showLibraryMark (hover.has_value() && hover->kind == DropZone::replace ? block::DragMark::replace : block::DragMark::add);
         }
@@ -879,7 +879,7 @@ namespace ar
             {
                 auto* target = tileFor (hover->slotId);
 
-                // 스왑: src 에 dst 블록, dst 에 src 블록 / 추가 + 덮어쓰기 (선택기): dst 에 새 블록
+                // 스왑: src 에 dst 블록, dst 에 src 블록 / 추가 + 덮어쓰기 (Selector): dst 에 새 블록
                 if (source != nullptr && target != nullptr)
                     paintGhost (g, target->createComponentSnapshot (target->getLocalBounds()), source->getBounds());
 
@@ -891,7 +891,7 @@ namespace ar
                 return;
             }
 
-            // 이동 (패치맵 블록): src 비움. 추가 (선택기) 는 src 가 바깥이라 없음
+            // 이동 (Map 블록): src 비움. 추가 (Selector) 는 src 가 바깥이라 없음
             if (source != nullptr)
                 paintEmpty (g, source->getBounds());
 
@@ -929,10 +929,10 @@ namespace ar
             g.endTransparencyLayer();
         }
 
-        // 그 자리를 패치맵 바탕으로 덮는다
+        // 그 자리를 Map 바탕으로 덮는다
         void clearArea (juce::Graphics& g, juce::Rectangle<int> area) const
         {
-            g.setColour (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.15f));   // ChainView::paint 와 같은 바탕
+            g.setColour (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.15f));   // Map::paint 와 같은 바탕
             g.fillRect (area);
         }
 
@@ -1103,7 +1103,7 @@ namespace ar
             if (! from.has_value())
                 return false;
 
-            // 패치맵 블록: 다른 블록 위 = Swap, 본 줄 블록 아래 = 병렬. 자기 자신은 자리 아님
+            // Map 블록: 다른 블록 위 = Swap, 본 줄 블록 아래 = 병렬. 자기 자신은 자리 아님
             if (zone.kind == DropZone::replace || zone.kind == DropZone::parallel)
                 return zone.slotId != drag.slotId;
 
@@ -1116,7 +1116,7 @@ namespace ar
             return ! (sameList && (target == position || target == position + 1));
         }
 
-        // 패치맵 블록 id 를 화면 좌표 screen 에 놓을 때의 놓을 자리 (패치맵에 보이는 영역 안에서만)
+        // Map 블록 id 를 화면 좌표 screen 에 놓을 때의 놓을 자리 (Map 에 보이는 영역 안에서만)
         std::optional<DropZone> dropZoneAt (juce::uint64 id, juce::Point<int> screen) const
         {
             const auto* scroller = findParentComponentOfClass<juce::Viewport>();
@@ -1150,7 +1150,7 @@ namespace ar
             repaint();
         }
 
-        // 선택기 항목을 끄는 그림의 표시를 바꾼다 (같으면 그대로)
+        // Selector 항목을 끄는 그림의 표시를 바꾼다 (같으면 그대로)
         void showLibraryMark (block::DragMark mark)
         {
             if (mark == libraryMark || ! activeDrag.has_value())
@@ -1173,7 +1173,7 @@ namespace ar
         }
 
         // 끄는 동안 놓을 수 있는 자리 전부 (아주 희미한 테두리). 올라간 자리는 위 미리보기가 진하게 덮는다
-        //  - 선택기 항목 / 패치맵 블록 (activeDrag): dropZones 중 그 끌기로 놓을 수 있는 곳
+        //  - Selector 항목 / Map 블록 (activeDrag): dropZones 중 그 끌기로 놓을 수 있는 곳
         //  - 합류 버튼 (mergeDragging): 그 병렬의 mergeZones
         //  - 병렬 나누기 (splitFrom): 같은 병렬 다른 줄의 화살표
         void paintDropHints (juce::Graphics& g) const
@@ -1252,8 +1252,8 @@ namespace ar
 
         Model& model;
         const juce::String inputText, outputText;   // IN / OUT 본문 (비면 열린 채널 없음)
-        const juce::uint32& marqueeStart;   // ChainView 소유 (타일에 넘긴다)
-        const StompDrag& stompDrag;         // ChainView 소유 (타일에 넘긴다)
+        const juce::uint32& marqueeStart;   // Map 소유 (타일에 넘긴다)
+        const StompDrag& stompDrag;         // Map 소유 (타일에 넘긴다)
         bool hasParallel = false;
         std::vector<Item> items;                 // 본 줄 순서
         std::vector<ParallelView> parallels;
@@ -1263,7 +1263,7 @@ namespace ar
         std::vector<Line> lines;                     // resized 에서 계산
         std::vector<DropZone> dropZones;             // resized 에서 계산
         std::optional<DropZone> hover;               // 끄는 동안 놓을 자리
-        juce::uint64 removingId = 0;                 // 떼면 삭제되는 자리에 있는 패치맵 블록 (원래 자리를 비워 보여 준다, 0 = 없음)
+        juce::uint64 removingId = 0;                 // 떼면 삭제되는 자리에 있는 Map 블록 (원래 자리를 비워 보여 준다, 0 = 없음)
         std::vector<MergeTarget> mergeZones;         // resized 에서 계산
         std::vector<SplitEdge> splitEdges;           // resized 에서 계산
         std::optional<SplitEdge> splitFrom, splitTo; // 병렬 나누기: 누른 화살표 / 지금 놓을 화살표 (다른 줄, 같은 병렬)
@@ -1271,12 +1271,12 @@ namespace ar
         std::optional<MergeTarget> mergeTarget;      // 합류 버튼을 끄는 동안 놓을 자리 (자리 밖이면 없음)
         int mergeDragging = -1;                      // 끌고 있는 합류 버튼의 병렬 번호 (놓을 자리 전부 희미하게)
         juce::Point<int> mergeDragPos;               // 끄는 합류 버튼이 따라가는 커서 위치
-        std::optional<DragItem> activeDrag;          // 패치맵 위로 끌고 있는 선택기 항목 / 블록 (놓을 자리 전부 희미하게)
-        block::DragMark libraryMark = block::DragMark::add;   // 선택기 항목을 끄는 그림의 지금 표시
+        std::optional<DragItem> activeDrag;          // Map 위로 끌고 있는 Selector 항목 / 블록 (놓을 자리 전부 희미하게)
+        block::DragMark libraryMark = block::DragMark::add;   // Selector 항목을 끄는 그림의 지금 표시
     };
 
     //==============================================================================
-    ChainView::ChainView (Model& m, juce::AudioDeviceManager* dm, const juce::AudioProcessor& p)
+    Map::Map (Model& m, juce::AudioDeviceManager* dm, const juce::AudioProcessor& p)
         : model (m), deviceManager (dm), processor (p)
     {
         viewport.setScrollBarsShown (false, true);
@@ -1290,7 +1290,7 @@ namespace ar
             label->setJustificationType (juce::Justification::topLeft);
             label->setBorderSize ({});
             label->setMinimumHorizontalScale (1.0f);   // 찌그러뜨리지 않고 말줄임
-            label->setInterceptsMouseClicks (false, false);   // 아래 패치맵 조작을 막지 않는다
+            label->setInterceptsMouseClicks (false, false);   // 아래 Map 조작을 막지 않는다
             addChildComponent (label);   // viewport 다음에 넣어 위에 그린다
         }
         model.addChangeListener (this);
@@ -1301,7 +1301,7 @@ namespace ar
         rebuild();
     }
 
-    ChainView::~ChainView()
+    Map::~Map()
     {
         if (deviceManager != nullptr)
             deviceManager->removeChangeListener (this);
@@ -1309,14 +1309,14 @@ namespace ar
         model.removeChangeListener (this);
     }
 
-    void ChainView::changeListenerCallback (juce::ChangeBroadcaster*)
+    void Map::changeListenerCallback (juce::ChangeBroadcaster*)
     {
         if (! updatesPaused)
             rebuild();
     }
 
     // [SPECTRUM] begin (테스트용)
-    void ChainView::showSpectrumButton (std::function<void()> onClick)
+    void Map::showSpectrumButton (std::function<void()> onClick)
     {
         spectrumButton.onClick = std::move (onClick);
         addAndMakeVisible (spectrumButton);   // viewport 다음에 넣어 위에 그린다
@@ -1324,7 +1324,7 @@ namespace ar
     }
     // [SPECTRUM] end
 
-    void ChainView::setUpdatesPaused (bool paused)
+    void Map::setUpdatesPaused (bool paused)
     {
         if (paused == updatesPaused)
             return;
@@ -1337,7 +1337,7 @@ namespace ar
             rebuild();     // 숨겨진 동안 쌓인 변경을 한 번에 반영 (타이머도 필요하면 다시 켠다)
     }
 
-    void ChainView::rebuild()
+    void Map::rebuild()
     {
         // 블록 수가 작으므로 변경 때마다 통째로 다시 만든다 (단순함 우선)
         const auto scroll = viewport.getViewPosition();
@@ -1429,14 +1429,14 @@ namespace ar
         }
     }
 
-    juce::var ChainView::getViewState() const
+    juce::var Map::getViewState() const
     {
         auto obj = std::make_unique<juce::DynamicObject>();
         obj->setProperty ("scroll", viewport.getViewPositionX());
         return juce::var (obj.release());
     }
 
-    void ChainView::setViewState (const juce::var& state)
+    void Map::setViewState (const juce::var& state)
     {
         const auto scroll = state.getProperty ("scroll", {});
 
@@ -1447,18 +1447,18 @@ namespace ar
         viewport.setViewPosition ((int) scroll, 0);
     }
 
-    void ChainView::timerCallback()
+    void Map::timerCallback()
     {
         if (strip != nullptr)
             strip->repaintSelectedTile();
     }
 
-    void ChainView::paint (juce::Graphics& g)
+    void Map::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.15f));
     }
 
-    void ChainView::resized()
+    void Map::resized()
     {
         viewport.setBounds (getLocalBounds());
 

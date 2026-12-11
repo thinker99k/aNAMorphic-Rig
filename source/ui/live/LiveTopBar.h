@@ -34,7 +34,7 @@ namespace ar
         bool hasNext() const { return model.neighbourPreset (1).has_value(); }
 
         Model& model;
-        juce::Rectangle<int> prevBounds, nameBounds, nextBounds;
+        juce::Rectangle<int> previousPresetBounds, nameBounds, nextPresetBounds;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LiveTopBar)
     };

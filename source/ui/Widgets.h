@@ -140,7 +140,7 @@ namespace ar
         return id >= channelPairIdBase ? std::pair { id - channelPairIdBase, true } : std::pair { id - 1, false };
     }
 
-    // 표(TableListBox) 공통 모양 (블록 선택기의 표, Preset Browser 가 같이 쓴다)
+    // 표(TableListBox) 공통 모양 (Selector 의 표, Preset Browser 가 같이 쓴다)
     namespace table
     {
         constexpr float rowFontSize = 14.0f;
@@ -588,7 +588,7 @@ namespace ar
             {
                 juce::Path value;
                 value.addCentredArc (cx, cy, arcRadius, arcRadius, 0.0f, rotaryStartAngle, toAngle, true);
-                g.setColour (juce::Colour (0xffd9822b));   // ChainView 의 NAM 타일과 같은 주황
+                g.setColour (juce::Colour (0xffd9822b));   // Map 의 NAM 타일과 같은 주황
                 g.strokePath (value, stroke);
             }
 
@@ -1166,7 +1166,7 @@ namespace ar
     }
 
     //==============================================================================
-    // 블록 양식: 패치맵 블록, IN / OUT, 선택기에서 끌 때 보이는 블록이 같이 쓴다.
+    // 블록 양식: Map 블록, IN / OUT, Selector 에서 끌 때 보이는 블록이 같이 쓴다.
     // 색 하나로: 바탕 = 색.darker (0.6), 윗줄(종류 / IN·OUT) = 색.brighter (0.4) 굵게, 아랫줄(파일명 / 채널) = 흰색, 테두리 = 색
     // Undo / Redo 로 되돌아간 것 강조 (Model::getHighlight): 노란 테두리가 켜졌다가 highlightMs 동안 사라진다
     constexpr int highlightMs = 1000;
@@ -1497,12 +1497,12 @@ namespace ar
             g.fillRect (area.toFloat().reduced (frameInset));
         }
 
-        // 꺼진 블록(바이패스)·꺼진 갈래 안 블록의 색 (패치맵, Stomp 칸)
+        // 꺼진 블록(바이패스)·꺼진 갈래 안 블록의 색 (Map, Stomp 칸)
         inline juce::Colour dimmed (juce::Colour c) { return c.withSaturation (0.1f).darker (0.5f); }
         inline juce::Colour dimmedText() { return juce::Colours::white.darker (0.5f); }
 
-        // 머리띠 글자 자리 (Edit). Live 패드는 ScenePads 가 따로 그린다.
-        //  쓰는 곳: 패치맵 블록·IN / OUT 머리띠 (종류, 중요 값), EditFootBar Stomp 칸 머리띠, Scene 칸 왼쪽 위 번호.
+        // 머리띠 글자 자리 (Edit). Live Pad 는 PadGrid 가 따로 그린다.
+        //  쓰는 곳: Map 블록·IN / OUT 머리띠 (종류, 중요 값), EditFootBar Stomp 칸 머리띠, Scene 칸 왼쪽 위 번호.
         //  area 위쪽 bandHeight x scale 줄, 좌우 textInsetX x scale 안쪽, 세로 = 보이는 머리띠 가운데 (drawBandText)
         inline void drawBandLabel (juce::Graphics& g, const juce::String& text, const juce::Font& font, juce::Rectangle<int> area,
                                    float scale = 1.0f, juce::Justification justification = juce::Justification::left)
@@ -1572,7 +1572,7 @@ namespace ar
         }
 
         // Stomp 칸 (EditFootBar, EditFootBar 에서 끄는 그림): 블록 모양을 칸 크기로. 머리띠 = 종류 (왼쪽, 블록과 같게), 본문 = 파일명
-        // (가운데, 고정 글꼴로 줄마다 채우고 넘치면 말줄임, drawWrappedText). 중요 값·칸 번호 없음. 꺼진 블록은 패치맵처럼 흐리게.
+        // (가운데, 고정 글꼴로 줄마다 채우고 넘치면 말줄임, drawWrappedText). 중요 값·칸 번호 없음. 꺼진 블록은 Map 처럼 흐리게.
         // scale = 머리띠 높이·여백·테두리 배율 (EditFootBar 1), header / nameFont = 종류 / 파일명 글꼴
         inline void drawStomp (juce::Graphics& g, juce::Rectangle<int> area, BlockType type, const juce::String& name, bool off,
                                float scale, const juce::Font& header, const juce::Font& nameFont)
@@ -1601,8 +1601,8 @@ namespace ar
         }
 
         // 끌어 놓기 내용 (DragAndDropContainer 의 sourceDescription).
-        //  선택기 항목 : { "source": "library", "type": "nam" / "ir" / "none", "file": 절대 경로 }
-        //  패치맵 블록 : { "source": "map", "slot": 슬롯 id }
+        //  Selector 항목 : { "source": "library", "type": "nam" / "ir" / "none", "file": 절대 경로 }
+        //  Map 블록 : { "source": "map", "slot": 슬롯 id }
         inline juce::var libraryDrag (BlockType type, const juce::File& file)
         {
             auto obj = std::make_unique<juce::DynamicObject>();
@@ -1626,10 +1626,10 @@ namespace ar
         // 끄는 그림의 표시: 블록 오른쪽 위 꼭짓점에서 안쪽으로 markInset 들어간 곳을 중심으로 원 하나
         //  드래그앤드롭 원칙 (n개에서): 추가 n→n+1 / 삭제 n→n−1 / 스왑 있는 둘이 맞바뀜 / 이동 있는 하나가 빈 자리로 /
         //                              대체 있는 하나가 새것으로 / 복제 있는 하나가 다른 있는 하나로 덮어씌워짐
-        //  - remove : 빨간 원 + 흰 X (삭제: 패치맵 블록·Stomp 칸을 둘레 밖에서 뗄 때)
-        //  - add    : 초록 원 + 흰 + (추가·복제: 선택기 항목, EditFootBar 칸 위 절반, 패치맵 블록 → 빈 Stomp 칸)
-        //  - replace: 어두운 노란 원 + 흰 ↔ (대체: 선택기 항목을 기존 블록 위에, 패치맵 블록 → 묶인 Stomp 칸)
-        //  - swap   : 어두운 노란 원 + 흰 ⇄ (스왑: 패치맵 블록을 다른 블록 위에, EditFootBar 칸 아래 절반)
+        //  - remove : 빨간 원 + 흰 X (삭제: Map 블록·Stomp 칸을 둘레 밖에서 뗄 때)
+        //  - add    : 초록 원 + 흰 + (추가·복제: Selector 항목, EditFootBar 칸 위 절반, Map 블록 → 빈 Stomp 칸)
+        //  - replace: 어두운 노란 원 + 흰 ↔ (대체: Selector 항목을 기존 블록 위에, Map 블록 → 묶인 Stomp 칸)
+        //  - swap   : 어두운 노란 원 + 흰 ⇄ (스왑: Map 블록을 다른 블록 위에, EditFootBar 칸 아래 절반)
         //  - none   : 이동 (표시 없음, 놓을 자리 강조만)
         // 원이 블록 밖으로 나가므로 끄는 그림은 사방에 (반지름 - 안쪽) 만큼 여백을 둔다: 표시가 바뀌어도 블록 위치가 그대로, 그림 가운데 = 블록 가운데
         enum class DragMark { none, remove, add, replace, swap };
@@ -1708,7 +1708,7 @@ namespace ar
             return image;
         }
 
-        // 새 블록 그림 (선택기 항목): 미지정 블록은 emptyFill / emptyText, 그 밖은 머리띠 오른쪽에 새 블록의 기본값
+        // 새 블록 그림 (Selector 항목): 미지정 블록은 emptyFill / emptyText, 그 밖은 머리띠 오른쪽에 새 블록의 기본값
         inline juce::Image createBlockImage (BlockType type, const juce::String& name)
         {
             const juce::Rectangle<int> area (width, height);
@@ -1725,7 +1725,7 @@ namespace ar
             return block;
         }
 
-        // 선택기에서 끌 때 커서에 붙는 블록 그림 (mark 표시 포함)
+        // Selector 에서 끌 때 커서에 붙는 블록 그림 (mark 표시 포함)
         inline juce::Image createImage (BlockType type, const juce::String& name, DragMark mark = DragMark::add)
         {
             return createDragImage (createBlockImage (type, name), mark);

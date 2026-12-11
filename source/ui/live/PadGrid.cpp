@@ -1,4 +1,4 @@
-#include "ScenePads.h"
+#include "PadGrid.h"
 
 namespace ar
 {
@@ -106,22 +106,22 @@ namespace ar
         }
     }
 
-    ScenePads::ScenePads (Model& m) : model (m)
+    PadGrid::PadGrid (Model& m) : model (m)
     {
         model.addChangeListener (this);
     }
 
-    ScenePads::~ScenePads()
+    PadGrid::~PadGrid()
     {
         model.removeChangeListener (this);
     }
 
-    void ScenePads::changeListenerCallback (juce::ChangeBroadcaster*)
+    void PadGrid::changeListenerCallback (juce::ChangeBroadcaster*)
     {
         repaint();   // 현재 씬 / 켜진 Stomp 강조와 이름
     }
 
-    void ScenePads::resized()
+    void PadGrid::resized()
     {
         // 여백과 간격은 고정, 남는 크기를 나눠 갖는다. float 로 계산한 뒤 가장자리를 반올림 (양 끝은 정확히 여백에 닿는다)
         const auto area = getLocalBounds().reduced (padMargin);
@@ -138,7 +138,7 @@ namespace ar
         }
     }
 
-    void ScenePads::paint (juce::Graphics& g)
+    void PadGrid::paint (juce::Graphics& g)
     {
         const int current = model.getCurrentScene();
         const bool stomp = model.isStompMode();
@@ -189,7 +189,7 @@ namespace ar
         }
     }
 
-    void ScenePads::mouseDown (const juce::MouseEvent& e)
+    void PadGrid::mouseDown (const juce::MouseEvent& e)
     {
         if (! isLeftClick (e))
             return;

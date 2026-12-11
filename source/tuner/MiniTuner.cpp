@@ -1,4 +1,4 @@
-#include "TunerStrip.h"
+#include "MiniTuner.h"
 
 #include "ui/LiveStyle.h"
 
@@ -33,18 +33,18 @@ namespace ar
         }
     }
 
-    TunerStrip::TunerStrip()
+    MiniTuner::MiniTuner()
     {
         setInterceptsMouseClicks (false, false);
     }
 
-    void TunerStrip::setState (const TunerState& newState)
+    void MiniTuner::setState (const TunerState& newState)
     {
         state = newState;
         repaint();
     }
 
-    void TunerStrip::paint (juce::Graphics& g)
+    void MiniTuner::paint (juce::Graphics& g)
     {
         live::drawDisplayBox (g, getLocalBounds().toFloat());   // 어두운 표시 칸 (꺼져 있으면 LiveFootBar 가 칸 전체를 흐리게)
 

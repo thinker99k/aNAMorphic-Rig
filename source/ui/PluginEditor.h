@@ -1,14 +1,14 @@
 #pragma once
 
-#include "ui/MainComponent.h"
+#include "ui/MainView.h"
 #include "ui/Widgets.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
 namespace ar
 {
-    // 플러그인 화면: Standalone 과 같은 MainComponent 를 그대로 넣는다 (1024 x 768 고정).
-    // Settings 는 없다 (MainComponent 에 장치 관리자를 넘기지 않는다)
+    // 플러그인 화면: Standalone 과 같은 MainView 를 그대로 넣는다 (1024 x 768 고정).
+    // Settings 는 없다 (MainView 에 장치 관리자를 넘기지 않는다)
     class PluginEditor final : public juce::AudioProcessorEditor
     {
     public:
@@ -26,7 +26,7 @@ namespace ar
         };
 
         juce::SharedResourcePointer<Look> look;   // main 보다 먼저 선언: 나중에 소멸한다
-        MainComponent main;
+        MainView main;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)
     };

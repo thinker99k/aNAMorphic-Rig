@@ -11,11 +11,11 @@
 
 namespace ar
 {
-    // 블록 선택기 (화면 중간). 모든 블록이 함께 쓰며, 선택된 블록에 내장 블록이나 파일을 지정한다.
+    // Selector (화면 중간). 모든 블록이 함께 쓰며, 선택된 블록에 내장 블록이나 파일을 지정한다.
     //   14칸 격자 (bottomBarCell): 카테고리 열 [0] : 그 카테고리의 목록 [1 ~ 12] : 버튼 줄 [13] = 1 : 12 : 1
     //   네 목록 모두 같은 모양의 표 (머리글 + 같은 행 높이와 색). 머리글 높이가 같아 왼쪽과 오른쪽의 윗선이 맞는다
     //   - 더블클릭해야 블록에 지정된다. 탭 클릭/클릭/방향키는 둘러보기(강조)만
-    //   - 항목을 끌어 패치맵에 놓으면 추가 / 교체 / 병렬 (패치맵이 놓은 자리로 판단)
+    //   - 항목을 끌어 Map 에 놓으면 추가 / 교체 / 병렬 (Map 이 놓은 자리로 판단)
     //   - 왼쪽 열 아래 검색창: 현재 카테고리만, 공백으로 나눈 단어를 모두 포함하는 행 (대소문자 무시).
     //     검색은 한 블록의 한 카테고리 안에서만: 카테고리 변경(탭 클릭, 다른 카테고리 블록 선택), 다른 블록 선택,
     //     합류 버튼 선택, 프리셋 전환, Refresh 면 검색어를 지운다. 씬 전환은 같은 블록이라 유지
@@ -28,15 +28,15 @@ namespace ar
     //   - 클릭한 행 = 강조 바탕 (둘러보기), 선택한 블록이 지금 쓰는 파일 / 내장 블록의 행 = 굵은 글씨
     //   - 선택된 블록이 없어도 끌어올 라이브러리로 활성 (둘러보던 탭과 강조 유지, 더블클릭은 무동작). 합류 버튼을 고른 동안만 비활성
     //   - 오른쪽 끝 버튼 줄 (EditFootBar Live 칸과 같은 가로 자리): 행 컨텍스트 메뉴 대신. 위에서부터 검색 / Folder / 한 칸 띄고 / Refresh
-    //       Folder: 보고 있는 카테고리의 폴더 (nam/ 또는 ir/) 를 OS 파일 관리자로 연다 (선택기와 같이 비활성, Built-in 에서도 비활성)
+    //       Folder: 보고 있는 카테고리의 폴더 (nam/ 또는 ir/) 를 OS 파일 관리자로 연다 (Selector 와 같이 비활성, Built-in 에서도 비활성)
     //       Refresh: nam / ir 을 디스크에서 다시 읽는다 (onRefresh. 늘 활성)
-    class BlockEditor final : public juce::Component,
+    class Selector final : public juce::Component,
                               private juce::ChangeListener,
                               private juce::TableListBoxModel
     {
     public:
-        explicit BlockEditor (Model& model);
-        ~BlockEditor() override;
+        explicit Selector (Model& model);
+        ~Selector() override;
 
         // 편집 화면이 숨겨진 동안(Live 모드) 변경 알림으로 목록을 다시 고르지 않는다. 다시 켜면 한 번 맞춘다
         void setUpdatesPaused (bool paused);
@@ -116,7 +116,7 @@ namespace ar
         // 내장 블록 목록 (getNumRows 가 파일 표 모델과 겹치므로 따로 둔다). 열 하나 (Name)
         struct BuiltInListModel final : juce::TableListBoxModel
         {
-            explicit BuiltInListModel (BlockEditor& e) : owner (e) {}
+            explicit BuiltInListModel (Selector& e) : owner (e) {}
 
             int getNumRows() override;
             void paintRowBackground (juce::Graphics&, int row, int width, int height, bool selected) override;
@@ -124,13 +124,13 @@ namespace ar
             juce::Component* refreshComponentForCell (int row, int columnId, bool, juce::Component* existing) override
                 { return owner.builtInRowMouse.refreshCell (row, columnId, existing); }
 
-            BlockEditor& owner;
+            Selector& owner;
         };
 
         // 카테고리 목록 (왼쪽, 열 하나 = Category, 넘치면 스크롤). 클릭/방향키는 둘러보기만, 더블클릭 동작 없음
         struct CategoryListModel final : juce::TableListBoxModel
         {
-            explicit CategoryListModel (BlockEditor& e) : owner (e) {}
+            explicit CategoryListModel (Selector& e) : owner (e) {}
 
             int getNumRows() override;
             void paintRowBackground (juce::Graphics&, int row, int width, int height, bool selected) override;
@@ -139,7 +139,7 @@ namespace ar
             juce::Component* refreshComponentForCell (int row, int columnId, bool, juce::Component* existing) override
                 { return owner.categoryRowMouse.refreshCell (row, columnId, existing); }
 
-            BlockEditor& owner;
+            Selector& owner;
         };
 
         static constexpr float rowFontSize = table::rowFontSize;
@@ -185,6 +185,6 @@ namespace ar
 
         bool updatesPaused = false;
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BlockEditor)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Selector)
     };
 }

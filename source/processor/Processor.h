@@ -65,7 +65,7 @@ namespace ar
         void getStateInformation (juce::MemoryBlock&) override;
         void setStateInformation (const void*, int) override;
 
-        // 화면 상태 (선택기의 탭·검색어·정렬·열 폭·스크롤·강조, 패치맵 스크롤): 화면 객체는 창을 닫으면 지워지므로
+        // 화면 상태 (Selector 의 탭·검색어·정렬·열 폭·스크롤·강조, Map 스크롤): 화면 객체는 창을 닫으면 지워지므로
         // 닫힐 때 여기에 맡기고 (viewState), 새 화면이 읽어 맞춘다. 화면이 열려 있는 동안은 화면에 직접 묻고 (captureView) 넘긴다 (applyView)
         juce::var viewState;
         std::function<juce::var()> captureView;

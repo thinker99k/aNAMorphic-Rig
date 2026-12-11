@@ -16,12 +16,12 @@ namespace ar
     //  - 440 Hz = 기준음 값 상자 (게이지 위에 겹침. 클릭 = 직접 입력, 위아래로 끌기 = 조절, 1 Hz 단위)
     //  - 열려 있는 동안 엔진을 튜너 모드로 (출력 무음), 엔진이 기록한 입력(Settings 에서 고른 입력 채널)을 20 Hz 로 분석한다
     //  - 닫기: 창의 X, ESC. 기준음은 Model 에 바로 넣고, 저장은 끌기 끝·입력 적용·앱 종료 때
-    class TunerDialog final : public juce::Component,
+    class TunerModal final : public juce::Component,
                               private juce::Timer
     {
     public:
-        TunerDialog (AudioEngine& engine, Model& model);
-        ~TunerDialog() override;
+        TunerModal (AudioEngine& engine, Model& model);
+        ~TunerModal() override;
 
         void close();   // 튜너를 끄고 (무음 해제) onClosed 호출. 두 번 불러도 한 번만
         std::function<void()> onClosed;
@@ -49,13 +49,13 @@ namespace ar
         TunerGauge gauge;
         LeftClickOnly<juce::Label> pitchLabel;   // 클릭하면 직접 입력
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TunerDialog)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TunerModal)
     };
 
     // 튜너 창 (모달): 열려 있는 동안 메인 창은 조작할 수 없다. 만들 때 메인 창 가운데에 띄우고 포커스를 가져온다
     //  - 다른 모달과 달리 X 와 ESC 로 닫는다: 튜너를 끄고 숨는다 (창 객체는 주인이 다음에 열 때 새로 만들거나 함께 지운다)
     //  - 모바일로 옮길 때는 모달 대신 전체 화면 모드로 (Live 처럼)
-    //  - 제목 표시줄 끌기도 왼쪽 클릭만 (SettingsDialog 와 같은 방식)
+    //  - 제목 표시줄 끌기도 왼쪽 클릭만 (SettingsModal 와 같은 방식)
     class TunerWindow final : public LeftClickOnly<juce::DialogWindow>
     {
     public:
@@ -67,7 +67,7 @@ namespace ar
         bool escapeKeyPressed() override;
 
     private:
-        TunerDialog& dialog;
+        TunerModal& dialog;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TunerWindow)
     };

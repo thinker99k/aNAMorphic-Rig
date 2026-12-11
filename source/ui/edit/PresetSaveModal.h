@@ -17,10 +17,10 @@ namespace ar
     //      비었음 / 32자 초과 (앞뒤 공백은 잘라 낸다)
     //  - 저장 뒤 알림은 없다. 못 쓰면 "Could not save file" 경고, 모달은 열린 채 (아무것도 바뀌지 않음)
     //  - [Cancel] 은 아무것도 하지 않고 닫는다. 창 닫기(X)와 ESC 는 없다
-    class PresetSaveDialog final : public juce::Component
+    class PresetSaveModal final : public juce::Component
     {
     public:
-        explicit PresetSaveDialog (Model& model);
+        explicit PresetSaveModal (Model& model);
 
         // 모달 창으로 띄운다. 닫힐 때 onClosed (saved)
         static void show (Model& model, juce::Component* parent, std::function<void (bool saved)> onClosed);
@@ -42,8 +42,8 @@ namespace ar
         LeftClickOnly<juce::TextEditor> nameBox;
         juce::Label nameError;
         LeftClickOnly<juce::ComboBox> characterBox, instrumentBox;
-        LeftClickOnly<juce::TextButton> saveButton { "Save" }, cancelButton { "Cancel" };
+        LeftClickOnly<juce::TextButton> savePresetButton { "Save" }, cancelButton { "Cancel" };
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetSaveDialog)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetSaveModal)
     };
 }

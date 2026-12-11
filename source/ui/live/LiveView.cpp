@@ -4,14 +4,14 @@ namespace ar
 {
     LiveView::LiveView (Model& m, AudioEngine& e)
         : topBar (m),
-          scenePads (m),
+          padGrid (m),
           footBar (m, e)
     {
         footBar.onLiveOff = [this] { if (onLiveOff) onLiveOff(); };
         topBar.onPresetStep = [this] (int delta) { if (onPresetStep) onPresetStep (delta); };
 
         addAndMakeVisible (topBar);
-        addAndMakeVisible (scenePads);
+        addAndMakeVisible (padGrid);
         addAndMakeVisible (footBar);
     }
 
@@ -36,6 +36,6 @@ namespace ar
         auto area = getLocalBounds();
         topBar.setBounds (area.removeFromTop (barHeight));
         footBar.setBounds (area.removeFromBottom (barHeight));
-        scenePads.setBounds (area);
+        padGrid.setBounds (area);
     }
 }

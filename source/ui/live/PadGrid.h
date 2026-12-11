@@ -15,12 +15,12 @@ namespace ar
     //    Stomp: 묶인 패드 = 블록 모양의 패드 (drawStompPad, 번호·중요 값 없음, 꺼지면 흐리게), 안 묶인 패드 = 빈 패드
     //  - 왼쪽 클릭하는 순간 그 씬으로 전환 (현재 씬이면 무시) / 묶인 블록 켜고 끄기. 오른쪽·가운데 클릭은 동작 없음 (메뉴 없음)
     //  - 마우스를 올려도 강조하지 않는다
-    class ScenePads final : public juce::Component,
+    class PadGrid final : public juce::Component,
                             private juce::ChangeListener
     {
     public:
-        explicit ScenePads (Model& model);
-        ~ScenePads() override;
+        explicit PadGrid (Model& model);
+        ~PadGrid() override;
 
         void paint (juce::Graphics&) override;
         void resized() override;
@@ -32,6 +32,6 @@ namespace ar
         Model& model;
         std::array<juce::Rectangle<int>, Model::numScenes> padBounds;
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ScenePads)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PadGrid)
     };
 }

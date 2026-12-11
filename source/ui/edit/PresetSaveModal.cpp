@@ -1,4 +1,4 @@
-#include "PresetSaveDialog.h"
+#include "PresetSaveModal.h"
 
 #include "AppPaths.h"
 
@@ -20,7 +20,7 @@ namespace ar
         };
     }
 
-    PresetSaveDialog::PresetSaveDialog (Model& m) : model (m)
+    PresetSaveModal::PresetSaveModal (Model& m) : model (m)
     {
         for (auto* l : { &nameLabel, &characterLabel, &instrumentLabel })
         {
@@ -48,9 +48,9 @@ namespace ar
         addAndMakeVisible (characterBox);
         addAndMakeVisible (instrumentBox);
 
-        saveButton.onClick = [this] { save(); };
+        savePresetButton.onClick = [this] { save(); };
         cancelButton.onClick = [this] { close (false); };
-        addAndMakeVisible (saveButton);
+        addAndMakeVisible (savePresetButton);
         addAndMakeVisible (cancelButton);
 
         validate();
@@ -59,16 +59,16 @@ namespace ar
         setSize (520, 162);
     }
 
-    void PresetSaveDialog::show (Model& model, juce::Component* parent, std::function<void (bool)> onClosed)
+    void PresetSaveModal::show (Model& model, juce::Component* parent, std::function<void (bool)> onClosed)
     {
-        auto content = std::make_unique<PresetSaveDialog> (model);
+        auto content = std::make_unique<PresetSaveModal> (model);
         content->onClosed = std::move (onClosed);
         auto* nameBox = &content->nameBox;
         ModalWindow::show ("Save Preset", std::move (content), parent);
         nameBox->grabKeyboardFocus();
     }
 
-    void PresetSaveDialog::validate()
+    void PresetSaveModal::validate()
     {
         const auto name = nameBox.getText().trim();
         const auto error = name.isEmpty()                                ? juce::String ("Enter a name")
@@ -89,12 +89,12 @@ namespace ar
         }
 
         nameBox.repaint();
-        saveButton.setEnabled (error.isEmpty());
+        savePresetButton.setEnabled (error.isEmpty());
     }
 
-    void PresetSaveDialog::save()
+    void PresetSaveModal::save()
     {
-        if (! saveButton.isEnabled())   // Enter 로 들어온 경우
+        if (! savePresetButton.isEnabled())   // Enter 로 들어온 경우
             return;
 
         const auto name = nameBox.getText().trim();
@@ -105,7 +105,7 @@ namespace ar
             return;
         }
 
-        juce::Component::SafePointer<PresetSaveDialog> safeThis (this);
+        juce::Component::SafePointer<PresetSaveModal> safeThis (this);
 
         showAlert (*this, "Overwrite Preset", "Preset \"" + name + "\" already exists.\n\nIt will be overwritten.",
                    { { "Overwrite", 1 }, { "Cancel", 0 } },
@@ -116,7 +116,7 @@ namespace ar
                    });
     }
 
-    void PresetSaveDialog::write (const juce::String& name)
+    void PresetSaveModal::write (const juce::String& name)
     {
         if (! model.savePreset (name, characterBox.getText(), instrumentBox.getText()))
         {
@@ -131,7 +131,7 @@ namespace ar
         close (true);
     }
 
-    void PresetSaveDialog::close (bool saved)
+    void PresetSaveModal::close (bool saved)
     {
         auto callback = onClosed;
         ModalWindow::close (*this, saved ? 1 : 0);   // 창은 이후 스스로 삭제됨
@@ -140,12 +140,12 @@ namespace ar
             callback (saved);
     }
 
-    void PresetSaveDialog::paint (juce::Graphics& g)
+    void PresetSaveModal::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
     }
 
-    void PresetSaveDialog::resized()
+    void PresetSaveModal::resized()
     {
         auto area = getLocalBounds().reduced (16);
 
@@ -173,6 +173,6 @@ namespace ar
         auto buttons = area.removeFromBottom (rowHeight);
         cancelButton.setBounds (buttons.removeFromRight (90));
         buttons.removeFromRight (8);
-        saveButton.setBounds (buttons.removeFromRight (90));
+        savePresetButton.setBounds (buttons.removeFromRight (90));
     }
 }

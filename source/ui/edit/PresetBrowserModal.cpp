@@ -1,4 +1,4 @@
-#include "PresetBrowser.h"
+#include "PresetBrowserModal.h"
 
 #include "AppPaths.h"
 
@@ -9,7 +9,7 @@ namespace ar
         constexpr int buttonWidth = 90, buttonHeight = 28, columnGap = 8;
     }
 
-    const juce::String& PresetBrowser::Row::get (int columnId) const
+    const juce::String& PresetBrowserModal::Row::get (int columnId) const
     {
         switch (columnId)
         {
@@ -19,9 +19,9 @@ namespace ar
         }
     }
 
-    PresetBrowser::PresetBrowser (Model& m) : model (m)
+    PresetBrowserModal::PresetBrowserModal (Model& m) : model (m)
     {
-        // 블록 선택기의 표와 같은 모양 (머리글도 왼쪽 클릭만)
+        // Selector 의 표와 같은 모양 (머리글도 왼쪽 클릭만)
         list.setHeader (std::make_unique<LeftClickOnly<juce::TableHeaderComponent>>());
         list.getHeader().setStretchToFitActive (true);
         list.getHeader().setLookAndFeel (&headerLookAndFeel);
@@ -61,7 +61,7 @@ namespace ar
         };
         addAndMakeVisible (searchBox);
 
-        // 프리셋 폴더를 OS 파일 관리자로 연다 (선택기 Folder 와 같다: 안 떠도 경고 없음)
+        // 프리셋 폴더를 OS 파일 관리자로 연다 (Selector Folder 와 같다: 안 떠도 경고 없음)
         folderButton.onClick = [] { paths::presetDir().startAsProcess(); };
         refreshButton.onClick = [this]
         {
@@ -85,24 +85,24 @@ namespace ar
         setSize (640, 480);
     }
 
-    PresetBrowser::~PresetBrowser()
+    PresetBrowserModal::~PresetBrowserModal()
     {
         model.removeChangeListener (this);
         list.setModel (nullptr);
     }
 
-    void PresetBrowser::show (Model& model, juce::Component* parent)
+    void PresetBrowserModal::show (Model& model, juce::Component* parent)
     {
-        ModalWindow::show ("Preset Browser", std::make_unique<PresetBrowser> (model), parent, true);   // X / ESC 로도 닫힌다 (튜너처럼)
+        ModalWindow::show ("Preset Browser", std::make_unique<PresetBrowserModal> (model), parent, true);   // X / ESC 로도 닫힌다 (튜너처럼)
     }
 
-    void PresetBrowser::changeListenerCallback (juce::ChangeBroadcaster*)
+    void PresetBrowserModal::changeListenerCallback (juce::ChangeBroadcaster*)
     {
         rebuild();   // 프리셋을 열었다 / 지웠다 / 목록을 다시 읽었다
     }
 
     // 메모리의 목록만 본다 (디스크 읽기 없음). 이름순은 ◀ ▶ 와 같은 순서 (PresetLibrary::NameLess)
-    void PresetBrowser::rebuild()
+    void PresetBrowserModal::rebuild()
     {
         allRows.clear();
 
@@ -125,7 +125,7 @@ namespace ar
         applyFilter();
     }
 
-    void PresetBrowser::applyFilter()
+    void PresetBrowserModal::applyFilter()
     {
         const auto columnIds = table::allColumnIds (list.getHeader());
         rows.clear();
@@ -160,7 +160,7 @@ namespace ar
         list.repaint();
     }
 
-    void PresetBrowser::selectedRowsChanged (int)
+    void PresetBrowserModal::selectedRowsChanged (int)
     {
         if (restoringSelection)
             return;
@@ -176,7 +176,7 @@ namespace ar
     }
 
     // 프리셋 파일이 사라지므로 경고를 한 번 띄운다. 되돌리기(Undo)는 없다 (휴지통에서 꺼낼 수 있다)
-    void PresetBrowser::deleteSelected()
+    void PresetBrowserModal::deleteSelected()
     {
         if (selectedNames.isEmpty())
             return;
@@ -192,7 +192,7 @@ namespace ar
             ? "Delete preset \"" + names[0] + "\"?\n\nIts file is moved to the trash."
             : "Delete " + juce::String (names.size()) + " presets?\n\nTheir files are moved to the trash.";
 
-        juce::Component::SafePointer<PresetBrowser> safeThis (this);
+        juce::Component::SafePointer<PresetBrowserModal> safeThis (this);
 
         showAlert (*this, "Delete Preset", question,
                    { { "Delete", 1 }, { "Cancel", 0 } },
@@ -218,7 +218,7 @@ namespace ar
                    });
     }
 
-    void PresetBrowser::paintRowBackground (juce::Graphics& g, int row, int width, int height, bool selected)
+    void PresetBrowserModal::paintRowBackground (juce::Graphics& g, int row, int width, int height, bool selected)
     {
         const bool open = juce::isPositiveAndBelow (row, (int) rows.size()) && ! model.isBuiltInPreset()
                           && rows[(size_t) row].name.equalsIgnoreCase (model.getPresetName());
@@ -226,7 +226,7 @@ namespace ar
         table::drawRowBackground (g, *this, row, width, height, selected, open);
     }
 
-    void PresetBrowser::paintCell (juce::Graphics& g, int row, int columnId, int width, int height, bool selected)
+    void PresetBrowserModal::paintCell (juce::Graphics& g, int row, int columnId, int width, int height, bool selected)
     {
         if (! juce::isPositiveAndBelow (row, (int) rows.size()))
             return;
@@ -239,13 +239,13 @@ namespace ar
         table::drawColumnLine (g, list.getHeader(), columnId, width, height);
     }
 
-    void PresetBrowser::paint (juce::Graphics& g)
+    void PresetBrowserModal::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
     }
 
     // [목록] 8 [버튼 줄 90: 검색 / Folder / 한 칸 띄고 / Refresh / 한 칸 띄고 / Delete... / ... / 맨 아래 Close]
-    void PresetBrowser::resized()
+    void PresetBrowserModal::resized()
     {
         auto area = getLocalBounds().reduced (16);
 

@@ -9,22 +9,22 @@
 
 namespace ar
 {
-    // 화면 상단: 패치맵 (직렬/병렬 체인).
+    // 화면 상단: Map (직렬/병렬 체인).
     //   [IN] --- [블록1] ---+--- [블록2] ---[⚙]--- [OUT]      갈라지는 곳 = 선만, [⚙] = 합류 버튼 (누르면 선택, 끌면 합류 지점 이동)
     //                       └--- [블록3] ----┘
     // IN / OUT 은 표시만 (고를 수 없다): Settings 에서 골라 지금 열려 있는 장치 채널 번호. 열린 채널이 없으면 블록의 로딩 실패와 같은 빨간 빗금.
-    // 블록 추가·교체·이동은 끌어 놓기로 (선택기 항목 → 패치맵, 패치맵 블록 → 다른 자리). 놓을 자리 규칙은 Strip 참고.
+    // 블록 추가·교체·이동은 끌어 놓기로 (Selector 항목 → Map, Map 블록 → 다른 자리). 놓을 자리 규칙은 Strip 참고.
     // 커서 밑 놓을 자리는 결과 미리보기 (드래그앤드롭 연산): 들어갈 자리 = 블록을 반투명하게, 비는 자리 = 블록 없이 테두리 흔적만. 다른 블록은 당기지 않는다.
     // 블록 수 제한 없음. 넘치면 가로 스크롤.
     // 선택된 블록의 파일명이 블록보다 길면 이름 칸 안에서 왼쪽으로 흘러간다 (멈춤 → 흐름 → 멈춤 → 처음으로, 반복).
-    class ChainView final : public juce::Component,
+    class Map final : public juce::Component,
                             private juce::ChangeListener,
                             private juce::Timer
     {
     public:
         // 플러그인은 장치가 없다 (nullptr): IN / OUT 채널을 프로세서의 버스에서 읽는다
-        ChainView (Model& model, juce::AudioDeviceManager* deviceManager, const juce::AudioProcessor& processor);
-        ~ChainView() override;
+        Map (Model& model, juce::AudioDeviceManager* deviceManager, const juce::AudioProcessor& processor);
+        ~Map() override;
 
         // 편집 화면이 숨겨진 동안(Live 모드) 변경 알림으로 다시 만들지 않는다. 다시 켜면 한 번 다시 만든다
         void setUpdatesPaused (bool paused);
@@ -32,8 +32,8 @@ namespace ar
         // [SPECTRUM] 오른쪽 위 고정 [Spectrum] 버튼을 보이고 누르면 onClick (실행 인자 --spectrum 일 때만 부른다)
         void showSpectrumButton (std::function<void()> onClick);   // [SPECTRUM]
 
-        // Edit Stomp 모드에서 패치맵 블록을 선택기·EditFootBar 쪽으로 끌면 EditFootBar 로 가는 것 (EditView 가 EditFootBar 와 이어 준다). 화면 좌표.
-        //  markAt: 그쪽이면 떼면 일어날 일 (추가 + / 대체 ↔ / none = 아무 일 없음), 아니면 nullopt (패치맵 규칙 그대로).
+        // Edit Stomp 모드에서 Map 블록을 Selector·EditFootBar 쪽으로 끌면 EditFootBar 로 가는 것 (EditView 가 EditFootBar 와 이어 준다). 화면 좌표.
+        //  markAt: 그쪽이면 떼면 일어날 일 (추가 + / 대체 ↔ / none = 아무 일 없음), 아니면 nullopt (Map 규칙 그대로).
         //          그쪽에서 떼면 블록은 지워지지 않고 EditFootBar 가 받는다
         //  image : Stomp 칸 모양 끄는 그림
         struct StompDrag
@@ -87,6 +87,6 @@ namespace ar
         bool updatesPaused = false;
         HighlightRepaint highlightRepaint { *this, [this] { return model.getHighlightStart(); } };   // Undo / Redo 강조가 사라지는 동안
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ChainView)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Map)
     };
 }

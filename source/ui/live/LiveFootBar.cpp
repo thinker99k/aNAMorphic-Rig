@@ -22,8 +22,8 @@ namespace ar
         tunerButton.onClick = [this] { setTunerOn (! tunerOn); };
         addAndMakeVisible (tunerButton);
 
-        tunerStrip.setAlpha (offAlpha);
-        addAndMakeVisible (tunerStrip);
+        miniTuner.setAlpha (offAlpha);
+        addAndMakeVisible (miniTuner);
 
     }
 
@@ -40,8 +40,8 @@ namespace ar
         tunerOn = shouldBeOn;
         engine.setTunerActive (tunerOn);   // 켜져 있는 동안 출력 무음. 켜고 끌 때 페이드는 엔진이 한다
         analyzer.reset();
-        tunerStrip.setState ({});
-        tunerStrip.setAlpha (tunerOn ? 1.0f : offAlpha);   // 꺼져 있으면 튜너 칸 전체를 흐리게
+        miniTuner.setState ({});
+        miniTuner.setAlpha (tunerOn ? 1.0f : offAlpha);   // 꺼져 있으면 튜너 칸 전체를 흐리게
 
         if (tunerOn)
             startTimerHz (TunerAnalyzer::refreshHz);
@@ -53,14 +53,14 @@ namespace ar
 
     void LiveFootBar::timerCallback()
     {
-        tunerStrip.setState (analyzer.update (engine, model.getTunerPitchHz()));
+        miniTuner.setState (analyzer.update (engine, model.getTunerPitchHz()));
     }
 
     void LiveFootBar::resized()
     {
         const auto area = getLocalBounds().reduced (live::gap);
         tunerButton.setBounds (bottomBarCell (area, tunerCell));
-        tunerStrip.setBounds (bottomBarCell (area, stripCell, stripCells));
+        miniTuner.setBounds (bottomBarCell (area, stripCell, stripCells));
         modeSwitch.setBounds (bottomBarCell (area, modeCell));
         liveBounds = bottomBarCell (area, bottomBarCells - 1);
     }

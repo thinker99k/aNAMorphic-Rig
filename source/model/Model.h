@@ -158,7 +158,7 @@ namespace ar
         const Mode& getMode() const noexcept { return mode; }
         bool isLive() const noexcept { return mode.view == View::live; }
         bool isStompMode() const noexcept { return mode.play == PlayMode::stomp; }
-        void setView (View);              // 알림만 (화면 전환은 MainComponent 가 알림을 받아서)
+        void setView (View);              // 알림만 (화면 전환은 MainView 가 알림을 받아서)
         void setPlayMode (PlayMode);      // Stomp 로 들어가면 묶인 블록의 Stomp 상태를 지금 씬 값으로
 
         // 입력/출력 볼륨 (dB, 프리셋과 무관. Standalone 은 settings.json, 플러그인은 덩어리에 저장). UI 재구성을 막기 위해 변경 알림은 보내지 않는다
@@ -187,7 +187,7 @@ namespace ar
         juce::uint64 getSelectedSlotId() const noexcept { return selectedSlotId; }
         const Slot* getSelectedSlot() const { return findSlot (selectedSlotId); }
         juce::uint64 getSelectedParallelId() const noexcept { return selectedParallelId; }
-        void selectSlot (juce::uint64 id);   // 0 = 미선택 (패치맵 빈 바탕 클릭)
+        void selectSlot (juce::uint64 id);   // 0 = 미선택 (Map 빈 바탕 클릭)
         void selectParallel (juce::uint64 id);
 
         // 편집 (모두 * 표시 + 크로스페이드 + 알림). 자리가 바뀌는 블록은 새 인스턴스로 다시 로딩하고, 준비될 때까지 옛 소리 유지
@@ -256,7 +256,7 @@ namespace ar
         // Undo / Redo 로 되돌아간 것 (UI 가 노란 테두리로 잠깐 강조). 편집 함수가 touch 로 정한 대상, 되돌아간 쪽 상태의 id
         struct Touched
         {
-            std::vector<juce::uint64> slots {}, parallels {};   // 패치맵 블록 타일 / 합류 버튼
+            std::vector<juce::uint64> slots {}, parallels {};   // Map 블록 타일 / 합류 버튼
             std::vector<int> params {};                         // 선택된 블록의 파라미터 번호 (파라미터 바)
             bool power = false;                                 // 선택된 블록의 전원 (파라미터 바 [14])
             std::vector<int> branchPower {}, branchLevel {};    // 선택된 합류의 갈래 전원 / 레벨 (파라미터 바)

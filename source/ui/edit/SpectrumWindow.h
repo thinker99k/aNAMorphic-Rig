@@ -1,10 +1,10 @@
 #pragma once
 
 // [SPECTRUM] 테스트용 보조 기능. 제거 방법:
-//   실행 인자 --spectrum 을 줬을 때만 패치맵 오른쪽 위에 [Spectrum] 버튼이 생긴다
+//   실행 인자 --spectrum 을 줬을 때만 Map 오른쪽 위에 [Spectrum] 버튼이 생긴다
 //   1. 이 파일과 SpectrumWindow.cpp 를 지운다
 //   2. 프로젝트에서 "[SPECTRUM]" 을 검색해, "begin" ~ "end" 사이 블록과 "[SPECTRUM]" 이 붙은 한 줄을 지운다
-//      (AudioEngine.h/.cpp, ChainView.h/.cpp, EditView.h, MainComponent.h/.cpp, CMakeLists.txt)
+//      (AudioEngine.h/.cpp, Map.h/.cpp, EditView.h, MainView.h/.cpp, CMakeLists.txt)
 
 #include "engine/AudioEngine.h"
 
@@ -51,7 +51,7 @@ namespace ar
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpectrumView)
     };
 
-    // 모달이 아닌 스펙트럼 창. 닫기 버튼은 창을 지우지 않고 숨기기만 한다 (MainComponent 가 소유)
+    // 모달이 아닌 스펙트럼 창. 닫기 버튼은 창을 지우지 않고 숨기기만 한다 (MainView 가 소유)
     class SpectrumWindow final : public juce::DocumentWindow
     {
     public:

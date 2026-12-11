@@ -17,10 +17,10 @@ namespace ar
     //  - [Save] 를 누르면 장치에 적용하고 ~/Documents/aNAMorphic-Rig/audio-device.xml 에 저장
     //  - [Cancel] 을 누르면 오디오 설정을 적용하지 않고 닫힘
     //  - 창 닫기(X)와 ESC 는 없앰: 저장/취소 중 하나로만 나갈 수 있음
-    class SettingsDialog final : public juce::Component
+    class SettingsModal final : public juce::Component
     {
     public:
-        explicit SettingsDialog (juce::AudioDeviceManager& deviceManager);
+        explicit SettingsModal (juce::AudioDeviceManager& deviceManager);
 
         // 모달 창으로 띄운다. 닫힐 때 saved=true/false 로 onClosed 호출
         static void show (juce::AudioDeviceManager& deviceManager,
@@ -59,9 +59,9 @@ namespace ar
         juce::Array<double> sampleRates;
         juce::Array<int> bufferSizes;
 
-        LeftClickOnly<juce::TextButton> saveButton   { "Save" };
+        LeftClickOnly<juce::TextButton> saveSettingsButton   { "Save" };
         LeftClickOnly<juce::TextButton> cancelButton { "Cancel" };
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SettingsDialog)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SettingsModal)
     };
 }

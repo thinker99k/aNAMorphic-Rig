@@ -90,11 +90,11 @@ namespace ar
                 addChildComponent (c);
         }
 
-        levelResetButton.onClick = [this] { model.resetLevels (model.getSelectedParallelId()); };
-        addChildComponent (levelResetButton);
+        resetLevelsButton.onClick = [this] { model.resetLevels (model.getSelectedParallelId()); };
+        addChildComponent (resetLevelsButton);
 
-        paramResetButton.onClick = [this] { model.resetBlockParams (model.getSelectedSlotId()); };
-        addChildComponent (paramResetButton);
+        resetParamsButton.onClick = [this] { model.resetBlockParams (model.getSelectedSlotId()); };
+        addChildComponent (resetParamsButton);
 
         // 공용 Output: 파라미터가 있는 블록 종류 모두 (번호는 종류마다 BlockParams::outputIndex). 드래그가 끝나면 저장
         auto setOutput = [this] (bool save)
@@ -135,8 +135,8 @@ namespace ar
                                                                      &levelSlider[(size_t) b], &levelValue[(size_t) b] })
                 c->setVisible (isMerge);
 
-        levelResetButton.setVisible (isMerge);
-        paramResetButton.setVisible (false);   // 블록이면 아래에서 패널이 있을 때만
+        resetLevelsButton.setVisible (isMerge);
+        resetParamsButton.setVisible (false);   // 블록이면 아래에서 패널이 있을 때만
         outputKnob.setVisible (false);
         repaint();   // 공용 Output 앞 구분선 (Output 이 보일 때만 그린다)
 
@@ -171,7 +171,7 @@ namespace ar
             panel->refresh();
         }
 
-        paramResetButton.setVisible (panel != nullptr);
+        resetParamsButton.setVisible (panel != nullptr);
         outputKnob.setVisible (panel != nullptr);
 
         if (panel != nullptr)
@@ -258,8 +258,8 @@ namespace ar
         const auto grid = getLocalBounds().reduced (bottomBarGap);
         const auto bigReset = bottomBarCell (grid, 0);
         const auto resetArea = bigReset.withSizeKeepingCentre (bigReset.getWidth(), bigReset.getHeight() * 2 / 3);
-        paramResetButton.setBounds (resetArea);
-        levelResetButton.setBounds (resetArea);
+        resetParamsButton.setBounds (resetArea);
+        resetLevelsButton.setBounds (resetArea);
 
         // 블록 전원: 마지막 칸 가운데, 크기는 그대로
         const int size = juce::jmin (PowerButton::size, getHeight() - 8);

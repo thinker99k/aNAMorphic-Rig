@@ -9,7 +9,7 @@ namespace ar
         constexpr int stepCells = 2;       // 14칸 격자: 이전 2, 이름 10, 다음 2
         constexpr int iconSize = 34;
         constexpr int triangleInset = 4;   // 아이콘 칸 안에서 삼각형이 줄어드는 만큼
-        constexpr float titleFontSize = 40.0f;   // ScenePads 의 씬 번호와 같은 글꼴
+        constexpr float titleFontSize = 40.0f;   // PadGrid 의 씬 번호와 같은 글꼴
 
         // iconSize x iconSize 안에 채워진 삼각형 (◀ / ▶)
         void drawTriangle (juce::Graphics& g, juce::Rectangle<float> box, bool pointsLeft)
@@ -53,9 +53,9 @@ namespace ar
     void LiveTopBar::resized()
     {
         const auto area = getLocalBounds().reduced (live::gap);
-        prevBounds = bottomBarCell (area, 0, stepCells);
+        previousPresetBounds = bottomBarCell (area, 0, stepCells);
         nameBounds = bottomBarCell (area, stepCells, bottomBarCells - 2 * stepCells);
-        nextBounds = bottomBarCell (area, bottomBarCells - stepCells, stepCells);
+        nextPresetBounds = bottomBarCell (area, bottomBarCells - stepCells, stepCells);
     }
 
     void LiveTopBar::paint (juce::Graphics& g)
@@ -64,8 +64,8 @@ namespace ar
         g.setColour (live::border);
         g.drawRect (getLocalBounds(), 1);
 
-        drawStepButton (g, prevBounds, true, hasPrev());
-        drawStepButton (g, nextBounds, false, hasNext());
+        drawStepButton (g, previousPresetBounds, true, hasPrev());
+        drawStepButton (g, nextPresetBounds, false, hasNext());
 
         // Live 는 늘 저장된 상태로만 들어오므로 * 가 없다
         live::drawPresetTitle (g, nameBounds, model.getPresetName(), false, titleFontSize);
@@ -78,9 +78,9 @@ namespace ar
 
         const auto pos = e.getPosition();
 
-        if (prevBounds.contains (pos) && hasPrev())
+        if (previousPresetBounds.contains (pos) && hasPrev())
             onPresetStep (-1);
-        else if (nextBounds.contains (pos) && hasNext())
+        else if (nextPresetBounds.contains (pos) && hasNext())
             onPresetStep (1);
     }
 }

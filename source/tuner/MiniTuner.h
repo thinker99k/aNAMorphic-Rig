@@ -14,10 +14,10 @@ namespace ar
     //  - 맞음 (|cents| <= TunerGauge::inTuneCents): 음 이름만 초록, | 와 화살표는 꺼짐
     //  - 어긋남: 음 이름 + 해당 | + 어긋난 쪽 화살표 (낮으면 ▶, 높으면 ◀) 를 주황
     //  - 신호 없음 · 튜너 꺼짐: 모두 회색, 음 이름 "-"
-    class TunerStrip final : public juce::Component
+    class MiniTuner final : public juce::Component
     {
     public:
-        TunerStrip();
+        MiniTuner();
 
         void setState (const TunerState& newState);   // 받을 때마다 repaint (LiveFootBar 타이머 20 Hz)
         void paint (juce::Graphics&) override;
@@ -25,6 +25,6 @@ namespace ar
     private:
         TunerState state;
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TunerStrip)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MiniTuner)
     };
 }

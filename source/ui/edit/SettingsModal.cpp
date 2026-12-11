@@ -1,4 +1,4 @@
-#include "SettingsDialog.h"
+#include "SettingsModal.h"
 
 #include "AppPaths.h"
 
@@ -11,7 +11,7 @@ namespace ar
         constexpr int noDeviceId = 1;   // deviceBox 의 "(none)" 항목 id
     }
 
-    SettingsDialog::SettingsDialog (juce::AudioDeviceManager& dm) : deviceManager (dm)
+    SettingsModal::SettingsModal (juce::AudioDeviceManager& dm) : deviceManager (dm)
     {
         for (auto* l : { &typeLabel, &deviceLabel, &outputDeviceLabel, &inputChannelLabel, &outputChannelLabel, &rateLabel, &bufferLabel })
         {
@@ -43,9 +43,9 @@ namespace ar
             refreshFormatOptions();
         };
 
-        saveButton.onClick   = [this] { save(); };
+        saveSettingsButton.onClick   = [this] { save(); };
         cancelButton.onClick = [this] { close (false); };
-        addAndMakeVisible (saveButton);
+        addAndMakeVisible (saveSettingsButton);
         addAndMakeVisible (cancelButton);
 
         refreshDeviceTypes();
@@ -53,18 +53,18 @@ namespace ar
         setSize (540, 260);   // 16 + 장치 줄 3개·채널 줄 1개·샘플레이트/버퍼 줄 1개 (28 + 8) + 여백 20 + 버튼 28 + 16
     }
 
-    void SettingsDialog::show (juce::AudioDeviceManager& dm,
+    void SettingsModal::show (juce::AudioDeviceManager& dm,
                                juce::Component* parent,
                                std::function<void (bool)> onClosed)
     {
-        auto content = std::make_unique<SettingsDialog> (dm);
+        auto content = std::make_unique<SettingsModal> (dm);
         content->onClosed = std::move (onClosed);
 
         ModalWindow::show ("Settings", std::move (content), parent);
     }
 
     //==============================================================================
-    void SettingsDialog::refreshDeviceTypes()
+    void SettingsModal::refreshDeviceTypes()
     {
         typeBox.clear (juce::dontSendNotification);
 
@@ -86,14 +86,14 @@ namespace ar
         refreshOutputDevices();
     }
 
-    juce::AudioIODeviceType* SettingsDialog::selectedType() const
+    juce::AudioIODeviceType* SettingsModal::selectedType() const
     {
         const auto& types = deviceManager.getAvailableDeviceTypes();
         const int index = typeBox.getSelectedId() - 1;
         return juce::isPositiveAndBelow (index, types.size()) ? types[index] : nullptr;
     }
 
-    void SettingsDialog::refreshInputDevices()
+    void SettingsModal::refreshInputDevices()
     {
         deviceBox.clear (juce::dontSendNotification);
         deviceBox.addItem ("(none)", noDeviceId);
@@ -124,7 +124,7 @@ namespace ar
         }
     }
 
-    void SettingsDialog::refreshOutputDevices()
+    void SettingsModal::refreshOutputDevices()
     {
         outputDeviceBox.clear (juce::dontSendNotification);
 
@@ -174,12 +174,12 @@ namespace ar
     }
 
     //==============================================================================
-    juce::String SettingsDialog::selectedInputName() const
+    juce::String SettingsModal::selectedInputName() const
     {
         return deviceBox.getSelectedId() > noDeviceId ? deviceBox.getText() : juce::String();
     }
 
-    void SettingsDialog::refreshFormatOptions()
+    void SettingsModal::refreshFormatOptions()
     {
         auto* type = selectedType();
         const auto setup = deviceManager.getAudioDeviceSetup();
@@ -232,7 +232,7 @@ namespace ar
               [] (int samples) { return juce::String (samples); });
     }
 
-    void SettingsDialog::save()
+    void SettingsModal::save()
     {
         auto* type = selectedType();
 
@@ -313,7 +313,7 @@ namespace ar
         reportWriteResult (*this, written, file);
     }
 
-    void SettingsDialog::close (bool saved)
+    void SettingsModal::close (bool saved)
     {
         auto callback = onClosed;
 
@@ -324,12 +324,12 @@ namespace ar
     }
 
     //==============================================================================
-    void SettingsDialog::paint (juce::Graphics& g)
+    void SettingsModal::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
     }
 
-    void SettingsDialog::resized()
+    void SettingsModal::resized()
     {
         auto area = getLocalBounds().reduced (16);
 
@@ -364,6 +364,6 @@ namespace ar
         auto buttons = area.removeFromBottom (28);
         cancelButton.setBounds (buttons.removeFromRight (90));
         buttons.removeFromRight (8);
-        saveButton.setBounds (buttons.removeFromRight (90));
+        saveSettingsButton.setBounds (buttons.removeFromRight (90));
     }
 }

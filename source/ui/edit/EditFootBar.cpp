@@ -18,11 +18,11 @@ namespace ar
         constexpr int nameInset = 6;            // 이름 칸 좌우 여백
         constexpr int numberRowHeight = 20;     // 씬 번호 줄 (왼쪽 위). 이름 칸은 위아래를 이만큼 똑같이 비워 가운데에 둔다
         constexpr float stompNameSize = block::bodyFontSize;   // Stomp 칸 파일명 (블록 본문과 같게 12, 머리띠는 블록과 같은 14)
-        constexpr int dragStartDistance = 4;    // 칸을 이만큼 움직여야 끌기 (클릭과 구분, 패치맵과 같다)
-        constexpr int keepMargin = 22;          // 끌던 Stomp 칸의 둘레 = 원래 칸 + 사방 이만큼 (패치맵 keepMargin 과 같은 값). 밖에서 떼면 삭제
+        constexpr int dragStartDistance = 4;    // 칸을 이만큼 움직여야 끌기 (클릭과 구분, Map 과 같다)
+        constexpr int keepMargin = 22;          // 끌던 Stomp 칸의 둘레 = 원래 칸 + 사방 이만큼 (Map keepMargin 과 같은 값). 밖에서 떼면 삭제
         constexpr float markArm = 6.0f;         // 놓을 자리 힌트의 표시 기호 크기 (가운데에서 팔 끝까지)
 
-        // 놓을 자리 표시 (ChainView 와 같은 색): 놓을 수 있는 칸 전부 희미하게, 나뉜 칸의 선·기호, 커서 밑 자리 진하게
+        // 놓을 자리 표시 (Map 와 같은 색): 놓을 수 있는 칸 전부 희미하게, 나뉜 칸의 선·기호, 커서 밑 자리 진하게
         const juce::Colour dropHint (juce::Colours::white.withAlpha (0.12f));
         const juce::Colour dropHighlight (juce::Colours::white.withAlpha (0.35f));
         const juce::Colour dropHover (juce::Colours::white.withAlpha (0.8f));
@@ -59,7 +59,7 @@ namespace ar
         tunerButton.onClick = [this] { if (onTunerClicked) onTunerClicked(); };
         addAndMakeVisible (tunerButton);
 
-        for (auto* b : { &renameButton, &sceneResetButton, &resetAllButton })
+        for (auto* b : { &renameButton, &resetSceneButton, &resetCellsButton })
         {
             b->setWantsKeyboardFocus (false);
             b->setMouseClickGrabsKeyboardFocus (false);
@@ -70,15 +70,15 @@ namespace ar
         renameButton.onClick = [this] { startRename (model.getCurrentScene()); };
 
         // 씬 하나 = 중간 리셋이라 경고 없이 바로
-        sceneResetButton.setTooltip ("Reset the current scene: every block On with default parameters, branches -3 dB, default name");
-        sceneResetButton.onClick = [this]
+        resetSceneButton.setTooltip ("Reset the current scene: every block On with default parameters, branches -3 dB, default name");
+        resetSceneButton.onClick = [this]
         {
             cancelRename();
             model.resetScene (model.getCurrentScene());
         };
 
         // 경고창에서 Reset 을 눌러야 초기화
-        resetAllButton.onClick = [this]
+        resetCellsButton.onClick = [this]
         {
             cancelRename();
 
@@ -166,10 +166,10 @@ namespace ar
         const bool s = stomp();
 
         renameButton.setVisible (! s);
-        sceneResetButton.setVisible (! s);
-        resetAllButton.setVisible (true);
-        resetAllButton.setButtonText (s ? "Stomp\nReset..." : "Scene\nReset...");
-        resetAllButton.setTooltip (s ? "Unbind all stomps"
+        resetSceneButton.setVisible (! s);
+        resetCellsButton.setVisible (true);
+        resetCellsButton.setButtonText (s ? "Stomp\nReset..." : "Scene\nReset...");
+        resetCellsButton.setTooltip (s ? "Unbind all stomps"
                                      : "Reset all scenes: every block On with default parameters, branches -3 dB, default names");
     }
 
@@ -279,7 +279,7 @@ namespace ar
         if (source == "EditFootBar")
             return DragSource { (int) description.getProperty ("cell", -1), 0 };
 
-        // 패치맵 블록은 Stomp 모드에서만 받는다 (Scene 모드는 패치맵과 EditFootBar 사이 동작 없음)
+        // Map 블록은 Stomp 모드에서만 받는다 (Scene 모드는 Map 과 EditFootBar 사이 동작 없음)
         if (source == "map" && stomp())
             return DragSource { -1, (juce::uint64) description.getProperty ("slot", {}).toString().getLargeIntValue() };
 
@@ -292,7 +292,7 @@ namespace ar
         if (cell < 0 || cell == source.cell)
             return std::nullopt;   // 자기 칸은 놓을 자리가 아니다
 
-        // 패치맵 블록 → Stomp 칸: 칸을 나누지 않는다
+        // Map 블록 → Stomp 칸: 칸을 나누지 않는다
         if (source.cell < 0)
             return Drop { cell, false, false, bound (cell) ? Action::replace : Action::add };
 
@@ -316,7 +316,7 @@ namespace ar
             case Action::move:    break;
         }
 
-        return block::DragMark::none;   // 이동은 표시 없음 (패치맵 이동과 같다)
+        return block::DragMark::none;   // 이동은 표시 없음 (Map 이동과 같다)
     }
 
     void EditFootBar::perform (const DragSource& source, const Drop& drop)
@@ -624,7 +624,7 @@ namespace ar
 
         const int dst = hoverDrop->cell;
         const auto moved = src >= 0 ? contentOf (src)   // 끄는 칸의 내용
-                                    : CellContent { -1, model.findSlot (dragSource->slotId), true };   // new: 패치맵 블록
+                                    : CellContent { -1, model.findSlot (dragSource->slotId), true };   // new: Map 블록
 
         switch (hoverDrop->action)
         {
@@ -696,7 +696,7 @@ namespace ar
         // 14칸 격자 (bottomBarCell, LiveFootBar 와 같은 격자):
         //   [Scene / Stomp Reset] [ ] [Rename / Reset (Scene)] [1] ~ [8] [Tuner] [Scene|Stomp] [Live]
         // 전체 리셋은 왼쪽 끝, Live 는 오른쪽 끝. 버튼은 모두 같은 한 칸 (바깥 여백·버튼 사이 6 px). 위아래 두 버튼은 한 칸을 나눈다 (사이 6 px)
-        resetAllButton.setBounds (bottomBarCell (area, resetCell));
+        resetCellsButton.setBounds (bottomBarCell (area, resetCell));
         liveButton.setBounds (bottomBarCell (area, bottomBarCells - 1));
         modeSwitch.setBounds (bottomBarCell (area, bottomBarCells - 2));
         tunerButton.setBounds (bottomBarCell (area, bottomBarCells - 3));
@@ -704,7 +704,7 @@ namespace ar
         for (int i = 0; i < (int) cellBounds.size(); ++i)
             cellBounds[(size_t) i] = bottomBarCell (area, firstCell + i);
 
-        stack (bottomBarCell (area, actionCell), renameButton, sceneResetButton);
+        stack (bottomBarCell (area, actionCell), renameButton, resetSceneButton);
 
         if (renamingScene >= 0)
             layoutNameEditor();

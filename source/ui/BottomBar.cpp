@@ -1,4 +1,4 @@
-#include "StatusBar.h"
+#include "BottomBar.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
@@ -24,9 +24,9 @@ namespace ar
         constexpr int valueFieldH = 18;          // 볼륨 dB 값 칸 높이 (이름 줄 16 을 위아래 1 px 씩 넘는다)
     }
 
-    Gauge::Gauge (juce::String c, juce::Colour col) : caption (std::move (c)), colour (col) {}
+    Meter::Meter (juce::String c, juce::Colour col) : caption (std::move (c)), colour (col) {}
 
-    void Gauge::setValue (float f, const juce::String& text)
+    void Meter::setValue (float f, const juce::String& text)
     {
         f = juce::jlimit (0.0f, 1.0f, f);
 
@@ -38,7 +38,7 @@ namespace ar
         }
     }
 
-    void Gauge::paint (juce::Graphics& g)
+    void Meter::paint (juce::Graphics& g)
     {
         auto area = getLocalBounds();
 
@@ -65,7 +65,7 @@ namespace ar
     }
 
     //==============================================================================
-    StatusBar::StatusBar()
+    BottomBar::BottomBar()
     {
         addAndMakeVisible (input);
         addAndMakeVisible (cpu);
@@ -90,12 +90,12 @@ namespace ar
         addAndMakeVisible (muteButton);
     }
 
-    float StatusBar::toMeterFraction (float dB)
+    float BottomBar::toMeterFraction (float dB)
     {
         return juce::jmap (juce::jlimit (meterFloorDb, 0.0f, dB), meterFloorDb, 0.0f, 0.0f, 1.0f);
     }
 
-    void StatusBar::update (float inputPeak, double cpuUsage, float outputPeak)
+    void BottomBar::update (float inputPeak, double cpuUsage, float outputPeak)
     {
         auto follow = [] (float& shown, float peak)
         {
@@ -114,12 +114,12 @@ namespace ar
         cpu.setValue ((float) cpuUsage, juce::String (cpuUsage * 100.0, 1) + " %");   // 성능 측정용 수치
     }
 
-    void StatusBar::paint (juce::Graphics& g)
+    void BottomBar::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.3f));
     }
 
-    void StatusBar::resized()
+    void BottomBar::resized()
     {
         // 노브와 게이지는 위쪽 topExtra 를 뺀 영역의 세로 가운데를 공유한다
         auto area = getLocalBounds().withTrimmedTop (topExtra).reduced (8, 0);
@@ -143,7 +143,7 @@ namespace ar
                                                     muteW, captionH + captionGap + barH).withTrimmedTop (4));
 
         // 볼륨 dB 값 칸: 게이지 이름 줄의 오른쪽 끝 (칸 오른쪽 끝 = 막대 오른쪽 끝)
-        const auto placeValue = [] (ValueField& field, const Gauge& gauge, const GainKnob& knob)
+        const auto placeValue = [] (ValueField& field, const Meter& gauge, const VolumeKnob& knob)
         {
             const int width = field.widthFor (knob.getLongestValueTexts());
             const int captionY = gauge.getBounds().getCentreY() - captionGap / 2 - captionH;

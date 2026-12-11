@@ -1,4 +1,4 @@
-#include "TunerDialog.h"
+#include "TunerModal.h"
 
 namespace ar
 {
@@ -18,7 +18,7 @@ namespace ar
                          false,   // ESC 는 escapeKeyPressed 가 받는다 (닫기 버튼 단축키로 걸면 값 입력칸의 Esc 취소에도 닫힌다)
                          false,   // 별도 창이 아니다 (embedModal)
                          parent != nullptr ? juce::Component::getApproximateScaleFactorForComponent (parent) : 1.0f),
-          dialog (*new TunerDialog (engine, model))
+          dialog (*new TunerModal (engine, model))
     {
         dialog.onClosed = std::move (onClosed);
 
@@ -54,7 +54,7 @@ namespace ar
         return true;
     }
 
-    TunerDialog::TunerDialog (AudioEngine& e, Model& m)
+    TunerModal::TunerModal (AudioEngine& e, Model& m)
         : engine (e),
           model (m)
     {
@@ -90,13 +90,13 @@ namespace ar
         startTimerHz (TunerAnalyzer::refreshHz);
     }
 
-    TunerDialog::~TunerDialog()
+    TunerModal::~TunerModal()
     {
         stopTimer();
         engine.setTunerActive (false);   // close() 에서 이미 했어도 안전하다
     }
 
-    void TunerDialog::close()
+    void TunerModal::close()
     {
         if (closed)
             return;
@@ -111,7 +111,7 @@ namespace ar
             callback();
     }
 
-    void TunerDialog::pitchTyped()
+    void TunerModal::pitchTyped()
     {
         const auto typed = pitchLabel.getText().retainCharacters ("0123456789");
 
@@ -124,30 +124,30 @@ namespace ar
             updatePitchLabel();   // 빈 값이면 원래 값으로 되돌려 보인다
     }
 
-    void TunerDialog::setPitchHz (int hz)
+    void TunerModal::setPitchHz (int hz)
     {
         model.setTunerPitchHz (hz);   // 범위 밖은 Model 이 끝 값으로
         updatePitchLabel();
     }
 
-    void TunerDialog::updatePitchLabel()
+    void TunerModal::updatePitchLabel()
     {
         pitchLabel.setText (juce::String (model.getTunerPitchHz()) + " Hz", juce::dontSendNotification);
     }
 
-    void TunerDialog::timerCallback()
+    void TunerModal::timerCallback()
     {
         gauge.setState (analyzer.update (engine, model.getTunerPitchHz()));
     }
 
     // 값 상자 끌기 (pitchLabel 의 마우스 이벤트를 받는다). 왼쪽 버튼만, 입력 중에는 무시
-    void TunerDialog::mouseDown (const juce::MouseEvent& e)
+    void TunerModal::mouseDown (const juce::MouseEvent& e)
     {
         if (e.eventComponent == &pitchLabel && isLeftClick (e))
             dragStartHz = model.getTunerPitchHz();
     }
 
-    void TunerDialog::mouseDrag (const juce::MouseEvent& e)
+    void TunerModal::mouseDrag (const juce::MouseEvent& e)
     {
         if (e.eventComponent != &pitchLabel || ! isLeftClick (e) || pitchLabel.isBeingEdited())
             return;
@@ -155,18 +155,18 @@ namespace ar
         setPitchHz (dragStartHz - e.getDistanceFromDragStartY() / pixelsPerHz);
     }
 
-    void TunerDialog::mouseUp (const juce::MouseEvent& e)
+    void TunerModal::mouseUp (const juce::MouseEvent& e)
     {
         if (e.eventComponent == &pitchLabel && isLeftClick (e) && e.mouseWasDraggedSinceMouseDown() && ! pitchLabel.isBeingEdited())
             model.saveAppSettings();
     }
 
-    void TunerDialog::paint (juce::Graphics& g)
+    void TunerModal::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
     }
 
-    void TunerDialog::resized()
+    void TunerModal::resized()
     {
         gauge.setBounds (gaugeBounds);
 

@@ -9,12 +9,12 @@
 namespace ar
 {
     // 볼륨 노브 하나: 회전 노브 / 아래쪽 이름 (INPUT, OUTPUT). dB 값은 노브 옆(상태바 게이지 이름 줄 오른쪽 값 칸)에 늘 표시, 눌러서 고친다
-    class GainKnob final : public juce::Component
+    class VolumeKnob final : public juce::Component
     {
     public:
         // minIsInf: true 면 최솟값을 "-inf dB" 로 표시 (출력), false 면 실제 dB 로 표시 (입력)
-        GainKnob (const juce::String& name, float minDb, float maxDb, bool minIsInf);
-        ~GainKnob() override;
+        VolumeKnob (const juce::String& name, float minDb, float maxDb, bool minIsInf);
+        ~VolumeKnob() override;
 
         // 사용자가 노브를 돌렸을 때만 호출 (dB)
         std::function<void (float)> onValueChanged;
@@ -51,6 +51,6 @@ namespace ar
         LeftClickOnly<juce::Slider> slider;
         juce::Label nameLabel;
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GainKnob)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VolumeKnob)
     };
 }

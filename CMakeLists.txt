@@ -250,31 +250,31 @@ set(AR_SOURCES
         source/library/PresetLibrary.cpp
         source/tuner/PitchDetector.cpp
         source/tuner/TunerGauge.cpp
-        source/tuner/TunerDialog.cpp
+        source/tuner/TunerModal.cpp
         source/tuner/TunerButton.cpp
         source/tuner/TunerAnalyzer.cpp
-        source/tuner/TunerStrip.cpp
-        source/ui/MainComponent.cpp
+        source/tuner/MiniTuner.cpp
+        source/ui/MainView.cpp
         source/ui/PluginEditor.cpp
         source/ui/edit/EditTopBar.cpp
-        source/ui/edit/SettingsDialog.cpp
-        source/ui/edit/PresetSaveDialog.cpp
-        source/ui/edit/PresetBrowser.cpp
-        source/ui/edit/ChainView.cpp
+        source/ui/edit/SettingsModal.cpp
+        source/ui/edit/PresetSaveModal.cpp
+        source/ui/edit/PresetBrowserModal.cpp
+        source/ui/edit/Map.cpp
         source/ui/edit/ParamBar.cpp
         source/ui/edit/ParamPanel.cpp
         source/ui/edit/NamParamPanel.cpp
         source/ui/edit/IrParamPanel.cpp
         source/ui/edit/EditFootBar.cpp
-        source/ui/edit/BlockEditor.cpp
+        source/ui/edit/Selector.cpp
         source/ui/edit/EditView.cpp
         source/ui/live/LiveView.cpp
-        source/ui/live/ScenePads.cpp
+        source/ui/live/PadGrid.cpp
         source/ui/live/LiveTopBar.cpp
         source/ui/live/LiveFootBar.cpp
-        source/ui/StatusBar.cpp
+        source/ui/BottomBar.cpp
         source/ui/SceneStompSwitch.cpp
-        source/ui/GainKnob.cpp
+        source/ui/VolumeKnob.cpp
         source/ui/edit/ParamKnob.cpp
         source/ui/edit/SpectrumWindow.cpp   # [SPECTRUM] 테스트용
 )

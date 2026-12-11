@@ -9,7 +9,7 @@ namespace ar
         constexpr float fontSize = 16.0f;       // 이름 글자. 버튼도 JUCE 기본 계산으로 16 (높이 28)
         constexpr int browserWidth = 120;       // Preset Browser 버튼
         constexpr int stepWidth = 28, gap = 4;  // ◀ ▶ / Undo Redo 버튼과 그 사이
-        constexpr int settingsWidth = 90;       // Settings... 버튼 폭 (패치맵 [SPECTRUM] 버튼도 같은 크기)
+        constexpr int settingsWidth = 90;       // Settings... 버튼 폭 (Map [SPECTRUM] 버튼도 같은 크기)
         constexpr int saveWidth = 70, resetWidth = 70;   // 이름 칸 바로 오른쪽 Save, Reset...
         constexpr int titleWidth = 420;         // 이름 칸
     }
@@ -63,14 +63,14 @@ namespace ar
         nextPresetButton.setTooltip ("Next preset");
 
         browserButton.onClick = [this] { if (onBrowser) onBrowser(); };
-        saveButton.onClick = [this] { if (onSave) onSave(); };
+        savePresetButton.onClick = [this] { if (onSave) onSave(); };
         settingsButton.onClick = [this] { if (onSettingsClicked) onSettingsClicked(); };
 
         resetPresetButton.setTooltip ("Reset this preset: remove all blocks, default scenes");
         resetPresetButton.onClick = [this] { resetPresetWithWarning(); };
 
         for (auto* b : std::initializer_list<juce::Button*> { &browserButton, &previousPresetButton, &nextPresetButton, &undoButton,
-                                                              &redoButton, &saveButton, &resetPresetButton, &settingsButton })
+                                                              &redoButton, &savePresetButton, &resetPresetButton, &settingsButton })
         {
             b->setWantsKeyboardFocus (false);
             addAndMakeVisible (b);
@@ -124,8 +124,8 @@ namespace ar
         redoButton.setBounds (left);
         undoButton.setBounds (left.translated (-(stepWidth + gap), 0));
 
-        saveButton.setBounds (titleBounds.getRight() + gap, area.getY(), saveWidth, area.getHeight());
-        resetPresetButton.setBounds (saveButton.getRight() + gap, area.getY(), resetWidth, area.getHeight());
+        savePresetButton.setBounds (titleBounds.getRight() + gap, area.getY(), saveWidth, area.getHeight());
+        resetPresetButton.setBounds (savePresetButton.getRight() + gap, area.getY(), resetWidth, area.getHeight());
     }
 
     // 씬 8개가 함께 바뀌는 큰 리셋이므로 경고를 띄운다 (리셋 단계는 Widgets.h showResetWarning)

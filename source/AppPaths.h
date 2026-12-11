@@ -12,8 +12,8 @@
 //   aNAMorphic-Rig/
 //   ├── settings.json        앱 전역 설정: 입력/출력 볼륨, 튜너 기준음, 마지막 프리셋 번호
 //   ├── audio-device.xml     오디오 장치 설정
-//   ├── nam/                 *.nam 캡처 (BlockEditor 목록)
-//   ├── ir/                  *.wav IR   (BlockEditor 목록)
+//   ├── nam/                 *.nam 캡처 (Selector 목록)
+//   ├── ir/                  *.wav IR   (Selector 목록)
 //   └── preset/              {번호}_{이름}.json 프리셋 (PresetLibrary)
 //
 // 처음 실행할 때 빠진 폴더/파일은 defaults::ensureAll() 이 만든다.

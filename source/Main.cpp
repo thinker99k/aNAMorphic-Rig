@@ -1,7 +1,7 @@
 #include "AppPaths.h"
 #include "Defaults.h"
 #include "processor/Processor.h"
-#include "ui/MainComponent.h"
+#include "ui/MainView.h"
 #include "ui/Widgets.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -74,7 +74,7 @@ namespace ar
 
             // 제목 표시줄은 JUCE 가 직접 그린다 (세 OS 모두 같은 모양, 닫기 버튼만)
             setUsingNativeTitleBar (false);
-            setContentOwned (new MainComponent (&deviceManager, processor), true);
+            setContentOwned (new MainView (&deviceManager, processor), true);
             // 창 크기 고정 (1024 x 768). 크기 조절은 추후 추가 예정
             setResizable (false, false);
             centreWithSize (getWidth(), getHeight());
@@ -95,14 +95,14 @@ namespace ar
             juce::JUCEApplication::getInstance()->systemRequestedQuit();
         }
 
-        // 종료 요청 (창 X, 시스템): 저장 안 한 편집이 있으면 MainComponent 가 Save / Ignore / Cancel 을 묻는다.
+        // 종료 요청 (창 X, 시스템): 저장 안 한 편집이 있으면 MainView 가 Save / Ignore / Cancel 을 묻는다.
         // 이미 모달(경고, 설정, Save 등)이 떠 있으면 그 모달부터 닫아야 하므로 무시한다
         void requestQuit()
         {
             if (juce::ModalComponentManager::getInstance()->getNumModalComponents() > 0)
                 return;
 
-            if (auto* main = dynamic_cast<MainComponent*> (getContentComponent()))
+            if (auto* main = dynamic_cast<MainView*> (getContentComponent()))
                 main->requestQuit();
         }
 

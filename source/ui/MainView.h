@@ -4,9 +4,9 @@
 #include "ui/edit/EditView.h"
 #include "ui/live/LiveView.h"
 #include "ui/edit/SpectrumWindow.h"   // [SPECTRUM]
-#include "ui/StatusBar.h"
+#include "ui/BottomBar.h"
 #include "ui/edit/EditTopBar.h"
-#include "tuner/TunerDialog.h"
+#include "tuner/TunerModal.h"
 
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -21,25 +21,25 @@ namespace ar
     //  ├──────────────────────────────────────────────┤
     //  │ 중앙   : EditView or LiveView                 │
     //  ├──────────────────────────────────────────────┤
-    //  │ StatusBar (62): [노브] IN | CPU | [MUTE] OUT [노브] │
+    //  │ BottomBar (62): [노브] IN | CPU | [MUTE] OUT [노브] │
     //  └──────────────────────────────────────────────┘
-    //  StatusBar 는 두 모드에서 그대로. 그 위가 모드마다 바뀐다
-    //   - Edit 모드: EditTopBar(40) + EditView = 패치맵 : 파라미터 바 : 블록 선택기 : EditFootBar = 3 : 1 : 3 : 1 (EditView.h 참고)
-    //   - Live 모드: LiveView = LiveTopBar + 씬 패드 4 x 2 + LiveFootBar [튜너][Scene/Stomp][Live] (LiveView.h 참고)
+    //  BottomBar 는 두 모드에서 그대로. 그 위가 모드마다 바뀐다
+    //   - Edit 모드: EditTopBar(40) + EditView = Map : 파라미터 바 : Selector : EditFootBar = 3 : 1 : 3 : 1 (EditView.h 참고)
+    //   - Live 모드: LiveView = LiveTopBar + Pad 4 x 2 + LiveFootBar [튜너][Scene/Stomp][Live] (LiveView.h 참고)
     //   - 두 뷰는 파괴하지 않고 setVisible 로 하나만 보인다 (편집 상태 유지). Live 에서는 EditTopBar 도 숨긴다
     //   - Live 의 위·아래 줄 높이 = EditFootBar 높이 (EditView 높이의 1/8) 라, 모드를 바꿔도 Live 버튼이 같은 자리에 있다
     //
     // 저장 안 한 편집이 사라지는 동작 (프리셋 넘기기 ◀ ▶, Preset Browser 열기, Edit → Live, 종료) 앞에는 runGuarded 가
     // Save / Ignore / Cancel 을 묻는다. 그래서 Live 와 Preset Browser 는 늘 저장된 상태로만 들어간다
-    class MainComponent final : public juce::Component,
+    class MainView final : public juce::Component,
                                 public juce::FileDragAndDropTarget,
                                 private juce::Timer,
                                 private juce::ChangeListener
     {
     public:
         // Standalone 은 장치 관리자를 넘긴다. 플러그인(PluginEditor)은 nullptr: Settings 가 없다 (버튼은 EditTopBar 가 숨긴다)
-        MainComponent (juce::AudioDeviceManager* deviceManager, Processor& processor);
-        ~MainComponent() override;
+        MainView (juce::AudioDeviceManager* deviceManager, Processor& processor);
+        ~MainView() override;
 
         // 창 크기 (고정)
         static constexpr int minWidth  = 1024;
@@ -87,16 +87,16 @@ namespace ar
         EditTopBar topBar;
         EditView editView;
         LiveView liveView;
-        StatusBar statusBar;   // 볼륨 노브와 MUTE 버튼도 여기 있다
+        BottomBar bottomBar;   // 볼륨 노브와 MUTE 버튼도 여기 있다
 
         Model::View shownView = Model::View::edit;   // 지금 보이는 화면 (Model 의 모드를 따라간다)
 
-        std::unique_ptr<TunerWindow> tunerWindow;   // 닫으면 숨기만 하고, 다음에 열 때 새로 만들거나 MainComponent 와 함께 지워진다
+        std::unique_ptr<TunerWindow> tunerWindow;   // 닫으면 숨기만 하고, 다음에 열 때 새로 만들거나 MainView 와 함께 지워진다
 
-        std::unique_ptr<SpectrumWindow> spectrumWindow;   // [SPECTRUM] 비모달 창. 닫으면 숨기기만 하고 MainComponent 와 함께 지워진다
+        std::unique_ptr<SpectrumWindow> spectrumWindow;   // [SPECTRUM] 비모달 창. 닫으면 숨기기만 하고 MainView 와 함께 지워진다
 
         juce::ThreadPool libraryImports { 1 };   // 외부 파일 복사만 순차 실행. 완료 알림은 메시지 스레드로
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainView)
     };
 }

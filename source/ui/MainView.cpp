@@ -1,14 +1,14 @@
-#include "MainComponent.h"
+#include "MainView.h"
 
 #include "AppPaths.h"
 #include "library/LibraryImport.h"
-#include "ui/edit/PresetBrowser.h"
-#include "ui/edit/PresetSaveDialog.h"
-#include "ui/edit/SettingsDialog.h"
+#include "ui/edit/PresetBrowserModal.h"
+#include "ui/edit/PresetSaveModal.h"
+#include "ui/edit/SettingsModal.h"
 
 namespace ar
 {
-    MainComponent::MainComponent (juce::AudioDeviceManager* dm, Processor& p)
+    MainView::MainView (juce::AudioDeviceManager* dm, Processor& p)
         : deviceManager (dm),
           processor (p),
           engine (p.getEngine()),
@@ -23,7 +23,7 @@ namespace ar
         topBar.onBrowser = [this]
         {
             // Ignore 면 모달이 뜨기 전에 편집을 버린다 (안 고르고 닫아도 돌아오지 않는다)
-            runGuarded ([this] { PresetBrowser::show (model, this); }, true);
+            runGuarded ([this] { PresetBrowserModal::show (model, this); }, true);
         };
         topBar.onSave = [this] { openSaveDialog(); };
         topBar.onPresetReset = [this] { model.resetPreset(); };
@@ -36,23 +36,23 @@ namespace ar
             showNotice (*this, "Library Refresh", "Library refreshed.");
         };
 
-        // [SPECTRUM] begin (테스트용) 실행 인자 --spectrum 을 줬을 때만 패치맵 오른쪽 위에 버튼
+        // [SPECTRUM] begin (테스트용) 실행 인자 --spectrum 을 줬을 때만 Map 오른쪽 위에 버튼
         if (! model.isPlugin() && juce::JUCEApplicationBase::getCommandLineParameterArray().contains ("--spectrum"))
             editView.showSpectrumButton ([this] { openSpectrum(); });
         // [SPECTRUM] end
 
-        statusBar.inputKnob.onValueChanged  = [this] (float db) { model.setInputGainDb (db); };
-        statusBar.outputKnob.onValueChanged = [this] (float db)
+        bottomBar.inputKnob.onValueChanged  = [this] (float db) { model.setInputGainDb (db); };
+        bottomBar.outputKnob.onValueChanged = [this] (float db)
         {
             model.setOutputGainDb (db);   // 뮤트도 함께 해제됨
             updateMuteButton();
         };
 
         // 볼륨 저장은 드래그가 끝났을 때 한 번만
-        statusBar.inputKnob.onDragEnded  = [this] { model.saveAppSettings(); };
-        statusBar.outputKnob.onDragEnded = [this] { model.saveAppSettings(); };
+        bottomBar.inputKnob.onDragEnded  = [this] { model.saveAppSettings(); };
+        bottomBar.outputKnob.onDragEnded = [this] { model.saveAppSettings(); };
 
-        statusBar.muteButton.onClick = [this]
+        bottomBar.muteButton.onClick = [this]
         {
             model.setOutputMuted (! model.isOutputMuted());
             updateVolumeKnobs();
@@ -67,7 +67,7 @@ namespace ar
         addAndMakeVisible (topBar);
         addAndMakeVisible (editView);
         addAndMakeVisible (liveView);
-        addAndMakeVisible (statusBar);
+        addAndMakeVisible (bottomBar);
         liveView.setVisible (false);   // Edit 모양으로 만든 뒤 아래에서 모델의 모드로 맞춘다
 
         updateVolumeKnobs();
@@ -79,7 +79,7 @@ namespace ar
         setSize (minWidth, minHeight);
 
         // 플러그인은 창을 닫았다 열 때마다 화면을 새로 만든다: 닫기 전 화면 상태와 모델의 모드 그대로.
-        // 화면 상태를 먼저 (Edit 화면이 보이는 동안 맞춘다. Live 로 숨으면 선택기가 갱신을 멈춘다)
+        // 화면 상태를 먼저 (Edit 화면이 보이는 동안 맞춘다. Live 로 숨으면 Selector 가 갱신을 멈춘다)
         setViewState (processor.viewState);
         showView (model.getMode().view);
 
@@ -87,7 +87,7 @@ namespace ar
         processor.applyView = [this] (const juce::var& state) { setViewState (state); };
     }
 
-    MainComponent::~MainComponent()
+    MainView::~MainView()
     {
         processor.viewState = getViewState();
         processor.captureView = nullptr;
@@ -97,7 +97,7 @@ namespace ar
         model.removeChangeListener (this);
     }
 
-    void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
+    void MainView::changeListenerCallback (juce::ChangeBroadcaster*)
     {
         showView (model.getMode().view);
 
@@ -106,29 +106,29 @@ namespace ar
         updateMuteButton();
     }
 
-    void MainComponent::updateVolumeKnobs()
+    void MainView::updateVolumeKnobs()
     {
-        statusBar.inputKnob.setValueDb (model.getInputGainDb());
-        statusBar.outputKnob.setValueDb (model.isOutputMuted() ? AudioEngine::outputMinDb : model.getOutputGainDb());
+        bottomBar.inputKnob.setValueDb (model.getInputGainDb());
+        bottomBar.outputKnob.setValueDb (model.isOutputMuted() ? AudioEngine::outputMinDb : model.getOutputGainDb());
     }
 
-    juce::var MainComponent::getViewState() const
+    juce::var MainView::getViewState() const
     {
         return editView.getViewState();
     }
 
-    void MainComponent::setViewState (const juce::var& state)
+    void MainView::setViewState (const juce::var& state)
     {
         editView.setViewState (state);
     }
 
     //==============================================================================
-    void MainComponent::runGuarded (std::function<void()> action, bool discard)
+    void MainView::runGuarded (std::function<void()> action, bool discard)
     {
         if (! model.isModified())
             return action();
 
-        juce::Component::SafePointer<MainComponent> safeThis (this);
+        juce::Component::SafePointer<MainView> safeThis (this);
 
         showAlert (*this, "Unsaved Changes",
                    "Preset \"" + model.getPresetName() + "\" has unsaved changes.",
@@ -148,9 +148,9 @@ namespace ar
                    });
     }
 
-    void MainComponent::openSaveDialog (std::function<void()> afterSave)
+    void MainView::openSaveDialog (std::function<void()> afterSave)
     {
-        PresetSaveDialog::show (model, this, [then = std::move (afterSave)] (bool saved)
+        PresetSaveModal::show (model, this, [then = std::move (afterSave)] (bool saved)
         {
             if (saved && then != nullptr)
                 then();
@@ -158,19 +158,19 @@ namespace ar
     }
 
     // 목적지는 지금(경고가 뜨기 전) 목록의 이웃으로 정한다. 다른 프리셋을 여니 Ignore 여도 따로 버릴 것이 없다
-    void MainComponent::stepPreset (int delta)
+    void MainView::stepPreset (int delta)
     {
         if (const auto target = model.neighbourPreset (delta))
             runGuarded ([this, name = *target] { model.loadPreset (name); }, false);
     }
 
-    void MainComponent::requestQuit()
+    void MainView::requestQuit()
     {
         runGuarded ([] { juce::JUCEApplication::quit(); }, false);
     }
 
     // [SPECTRUM] begin (테스트용)
-    void MainComponent::openSpectrum()
+    void MainView::openSpectrum()
     {
         if (spectrumWindow == nullptr)
         {
@@ -194,14 +194,14 @@ namespace ar
     }
     // [SPECTRUM] end
 
-    void MainComponent::openSettings()
+    void MainView::openSettings()
     {
         if (deviceManager == nullptr)
             return;
 
-        juce::Component::SafePointer<MainComponent> safeThis (this);
+        juce::Component::SafePointer<MainView> safeThis (this);
 
-        SettingsDialog::show (*deviceManager, this, [safeThis] (bool saved)
+        SettingsModal::show (*deviceManager, this, [safeThis] (bool saved)
         {
             if (safeThis != nullptr && saved)
                 safeThis->model.deviceChanged();
@@ -209,20 +209,20 @@ namespace ar
     }
 
     // Edit 모드에서만 받는다. 받은 항목은 모두 처리하고 결과를 알린다 (폴더, 다른 파일도 실패로 보여 준다)
-    bool MainComponent::isInterestedInFileDrag (const juce::StringArray&)
+    bool MainView::isInterestedInFileDrag (const juce::StringArray&)
     {
         return ! model.isLive();
     }
 
-    void MainComponent::filesDropped (const juce::StringArray& files, int x, int y)
+    void MainView::filesDropped (const juce::StringArray& files, int x, int y)
     {
-        // MainComponent 만 파일 드롭 대상이다. 제목 표시줄은 부모 DocumentWindow 영역.
+        // MainView 만 파일 드롭 대상이다. 제목 표시줄은 부모 DocumentWindow 영역.
         if (model.isLive() || ! getLocalBounds().contains (x, y) || isCurrentlyBlockedByAnotherModalComponent())
             return;
 
         const auto namDirectory = paths::namDir();
         const auto irDirectory = paths::irDir();
-        juce::Component::SafePointer<MainComponent> safeThis (this);
+        juce::Component::SafePointer<MainView> safeThis (this);
 
         libraryImports.addJob ([files, namDirectory, irDirectory, safeThis]
         {
@@ -241,7 +241,7 @@ namespace ar
     }
 
     // 드롭 한 번에 결과 알림 하나: 성공 x / 실패 y, 실패가 있으면 그 이름 목록
-    void MainComponent::libraryImported (const LibraryImportResult& result)
+    void MainView::libraryImported (const LibraryImportResult& result)
     {
         editView.addLibraryFiles (result.imported);
 
@@ -261,31 +261,31 @@ namespace ar
                     failed > 0 ? juce::MessageBoxIconType::WarningIcon : juce::MessageBoxIconType::InfoIcon);
     }
 
-    void MainComponent::updateMuteButton()
+    void MainView::updateMuteButton()
     {
-        // 상태의 주인은 Model. 버튼 토글 상태는 보여주기만 한다 (켜짐 표시 주황, 색은 StatusBar)
-        statusBar.muteButton.setToggleState (model.isOutputMuted(), juce::dontSendNotification);
+        // 상태의 주인은 Model. 버튼 토글 상태는 보여주기만 한다 (켜짐 표시 주황, 색은 BottomBar)
+        bottomBar.muteButton.setToggleState (model.isOutputMuted(), juce::dontSendNotification);
     }
 
-    void MainComponent::timerCallback()
+    void MainView::timerCallback()
     {
-        statusBar.update (engine.takeInputPeak(), processor.getCpuLoad(), engine.takeOutputPeak());
+        bottomBar.update (engine.takeInputPeak(), processor.getCpuLoad(), engine.takeOutputPeak());
     }
 
-    void MainComponent::paint (juce::Graphics& g)
+    void MainView::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
 
 
     }
 
-    void MainComponent::resized()
+    void MainView::resized()
     {
-        constexpr int statusBarHeight = 62;   // 노브 호 위 여백 9 px, 몸통 아래 여백 7 px (StatusBar.cpp topExtra 참고)
+        constexpr int bottomBarHeight = 62;   // 노브 호 위 여백 9 px, 몸통 아래 여백 7 px (BottomBar.cpp topExtra 참고)
 
         auto area = getLocalBounds();
 
-        statusBar.setBounds (area.removeFromBottom (statusBarHeight));
+        bottomBar.setBounds (area.removeFromBottom (bottomBarHeight));
         liveView.setBounds (area);   // EditTopBar 자리까지. 보이는 쪽만 그려진다
 
         topBar.setBounds (area.removeFromTop (40));
@@ -294,7 +294,7 @@ namespace ar
         liveView.setBarHeight (area.getHeight() / 8);   // EditFootBar 와 같은 높이 (EditView::resized)
     }
 
-    void MainComponent::showView (Model::View view)
+    void MainView::showView (Model::View view)
     {
         if (view == shownView)
             return;
@@ -317,7 +317,7 @@ namespace ar
         liveView.setVisible (live);
     }
 
-    void MainComponent::openTuner()
+    void MainView::openTuner()
     {
         // 튜너가 열려 있는 동안 출력은 엔진이 무음으로 한다 (MUTE 버튼·출력 노브는 그대로)
         editView.setTunerActive (true);

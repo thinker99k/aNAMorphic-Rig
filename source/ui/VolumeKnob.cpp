@@ -1,4 +1,4 @@
-#include "GainKnob.h"
+#include "VolumeKnob.h"
 
 #include "ValueSteps.h"
 
@@ -13,7 +13,7 @@ namespace ar
 
     //==============================================================================
 
-    GainKnob::GainKnob (const juce::String& name, float min, float max, bool minShowsInf)
+    VolumeKnob::VolumeKnob (const juce::String& name, float min, float max, bool minShowsInf)
         : minDb (min), maxDb (max), minIsInf (minShowsInf)
     {
         slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
@@ -79,22 +79,22 @@ namespace ar
         addAndMakeVisible (nameLabel);
     }
 
-    GainKnob::~GainKnob()
+    VolumeKnob::~VolumeKnob()
     {
         slider.setLookAndFeel (nullptr);
     }
 
-    void GainKnob::setValueDb (float db)
+    void VolumeKnob::setValueDb (float db)
     {
         slider.setValue (db, juce::dontSendNotification);
     }
 
-    juce::StringArray GainKnob::getLongestValueTexts() const
+    juce::StringArray VolumeKnob::getLongestValueTexts() const
     {
         return { toText (minDb), toText (minDb + 0.1), toText (maxDb) };   // "-inf dB" / "-59.9 dB" / "+18.0 dB"
     }
 
-    void GainKnob::setValueFromText (const juce::String& typed)
+    void VolumeKnob::setValueFromText (const juce::String& typed)
     {
         if (const auto db = parseValueText (typed, minIsInf ? std::optional<double> (minDb) : std::nullopt))
         {
@@ -108,7 +108,7 @@ namespace ar
         }
     }
 
-    void GainKnob::setNameVisible (bool shouldBeVisible)
+    void VolumeKnob::setNameVisible (bool shouldBeVisible)
     {
         if (nameVisible == shouldBeVisible)
             return;
@@ -118,7 +118,7 @@ namespace ar
         resized();
     }
 
-    juce::String GainKnob::toText (double db) const
+    juce::String VolumeKnob::toText (double db) const
     {
         if (minIsInf && db <= minDb)
             return "-inf dB";
@@ -136,7 +136,7 @@ namespace ar
         return text;
     }
 
-    void GainKnob::resized()
+    void VolumeKnob::resized()
     {
         auto area = getLocalBounds();
 

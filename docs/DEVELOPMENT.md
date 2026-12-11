@@ -33,7 +33,7 @@
 
 macOS 의 AU 플러그인은 빌드가 이 맥의 아키텍처에 맞는 쪽을 `~/Library/Audio/Plug-Ins/Components/aNAMorphic-Rig.component` 에 설치합니다(다른 맥에는 맞는 `.component` 를 그 자리에 복사). 호스트(Logic 등)가 켜져 있었다면 다시 켭니다.
 
-실행 인자 `--spectrum` 을 주면 패치맵 오른쪽 위에 **Spectrum** 버튼이 생깁니다 (출력 주파수 분석 창, 개발·테스트용).
+실행 인자 `--spectrum` 을 주면 Map 오른쪽 위에 **Spectrum** 버튼이 생깁니다 (출력 주파수 분석 창, 개발·테스트용).
 Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args --spectrum`, Linux `./aNAMorphic-Rig --spectrum`.
 
 ## 3. Build Rules
@@ -61,8 +61,8 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   ├── JUCE/juce-9.0.4-windows/JUCE
 │   └── NeuralAmpModelerCore-0.6.0      <- Dependencies/eigen, nlohmann 까지 받아져 있어야 함
 ├── script/                             <- 각 플랫폼용 스크립트 (Windows - ps1, macOS - zsh, Linux - bash)
-│   ├── setup.*                             빌드 도구/의존 패키지 설치
-│   └── dropbox-ignore.*                    빌드 폴더를 Dropbox 동기화에서 제외
+│   ├── setup.*                         빌드 도구/의존 패키지 설치
+│   └── dropbox-ignore.*                빌드 폴더를 Dropbox 동기화에서 제외
 ├── source/                             <- 모든 소스
 │   ├── Main.cpp                        앱 시작, 메인 창, 오디오 장치 초기화, 장치 콜백 → 프로세서 (DeviceBridge)
 │   ├── AppPaths.*                      사용자 데이터(~/Documents/aNAMorphic-Rig) 경로 모음
@@ -90,33 +90,33 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   │   └── PluginEntry.cpp             플러그인 래퍼(AU)가 프로세서를 만드는 진입점
 │   ├── tuner/                          튜너 (모달 창)
 │   │   ├── PitchDetector.*             YIN 피치 검출, 주파수 → 음 이름·cents
-│   │   ├── TunerDialog.*               튜너 창 (게이지 + 기준음 값 상자), 20 Hz 로 엔진 입력 분석
+│   │   ├── TunerModal.*                튜너 창 (게이지 + 기준음 값 상자), 20 Hz 로 엔진 입력 분석
 │   │   ├── TunerGauge.*                반원 게이지
 │   │   └── TunerButton.*               Tuner 버튼 (EditFootBar, LiveFootBar 공용)
 │   └── ui/                             화면
-│       ├── MainComponent.*             전체 배치, Edit / Live 모드 전환, 저장 안 한 편집 경고(Save / Ignore / Cancel), 외부 파일 드롭과 가져오기 큐
-│       ├── PluginEditor.*              플러그인 화면 (MainComponent 를 그대로 담음, 1024 x 768 고정)
-│       ├── StatusBar.*                 입출력 볼륨 노브, IN / OUT 미터, CPU, 출력 뮤트
-│       ├── GainKnob.*                  볼륨 노브
+│       ├── MainView.*                  전체 배치, Edit / Live 모드 전환, 저장 안 한 편집 경고(Save / Ignore / Cancel), 외부 파일 드롭과 가져오기 큐
+│       ├── PluginEditor.*              플러그인 화면 (MainView 를 그대로 담음, 1024 x 768 고정)
+│       ├── BottomBar.*                 입출력 볼륨 노브, IN / OUT 미터, CPU, 출력 뮤트
+│       ├── VolumeKnob.*                볼륨 노브
 │       ├── Widgets.h                   공용 위젯, 마우스 규칙, 기본 LookAndFeel, 노브 외형, 전원 버튼, 경고창(버튼으로만 닫힘) / 알림창(Esc·Enter도)
 │       ├── edit/                       Edit 모드 화면
 │       │   ├── EditView.*              Edit 화면 배치
 │       │   ├── EditTopBar.*            Preset Browser, 이전/다음, Undo / Redo, 프리셋 이름(`*` = 저장 안 한 편집), Save, Reset..., 설정 버튼
-│       │   ├── ChainView.*             패치맵 (직렬/병렬 체인, 합류 버튼), 왼쪽 위 오류·경고 문구
+│       │   ├── Map.*                   Map (직렬/병렬 체인, 합류 버튼), 왼쪽 위 오류·경고 문구
 │       │   ├── ParamBar.*              선택 블록 / 합류 파라미터, Param Reset / Level Reset
 │       │   ├── ParamPanel.h            블록 종류별 파라미터 패널 틀, 영역 묶음(ParamGroup)
 │       │   ├── NamParamPanel.*         NAM 파라미터 패널
 │       │   ├── IrParamPanel.*          IR 파라미터 패널
-│       │   ├── BlockEditor.*           블록 선택기
+│       │   ├── Selector.*              블록 고르기 (Built-in / NAM / IR 라이브러리 표, Search / Folder / Refresh)
 │       │   ├── ParamKnob.*             블록 파라미터 노브 ([노브][이름 / 값])
-│       │   ├── PresetSaveDialog.*      Save 모달 (이름, Character, Instrument)
-│       │   ├── PresetBrowser.*         프리셋 목록 모달 (정렬, 검색, 더블클릭으로 열기. Close / X / Esc 로 닫힘)
-│       │   ├── SettingsDialog.*        설정 모달 (오디오 장치·입출력 채널·형식, 저장/취소)
+│       │   ├── PresetSaveModal.*       Save 모달 (이름, Character, Instrument)
+│       │   ├── PresetBrowserModal.*    프리셋 목록 모달 (정렬, 검색, 더블클릭으로 열기. Close / X / Esc 로 닫힘)
+│       │   ├── SettingsModal.*         설정 모달 (오디오 장치·입출력 채널·형식, 저장/취소)
 │       │   ├── SpectrumWindow.*        출력 주파수 분석 창 (실행 인자 --spectrum 일 때만, 테스트용)
 │       │   └── EditFootBar.*           씬 버튼, Copy / Swap, Scene Reset, Live 버튼
 │       └── live/                       Live 모드 화면
 │           ├── LiveView.*              Live 화면 배치
-│           ├── ScenePads.*             씬 패드 4 x 2
+│           ├── PadGrid.*               Pad 4 x 2
 │           └── LiveTopBar.*            이전/다음 프리셋, 프리셋 이름
 ├── build.*                             <- 각 플랫폼용 빌드 스크립트 (Windows - ps1, macOS - zsh, Linux - bash)
 ├── build2.*                            <- 클린 빌드 스크립트
@@ -135,8 +135,8 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 ├── settings.json                       앱 전역 설정: 입력/출력 볼륨 dB(소수 1자리), 튜너 기준음 Hz(정수, 410~470, 기본 440), 마지막으로 열려 있던 프리셋 이름 `preset` (없거나 깨지면 기본값으로 생성, 볼륨 노브·튜너 기준음 드래그 끝, 기준음 입력 적용, 종료 시 저장)
 ├── settings.json.bak                   깨진 settings.json 을 다시 만들 때 남기는 백업
 ├── audio-device.xml                    오디오 장치 설정 (처음 실행 시 기본 장치로 생성, Settings 에서 Save 하거나 종료할 때 저장). 입력 채널 하나, 출력 채널 하나 또는 스테레오 쌍도 여기에 (JUCE 형식, 고른 채널만 연다)
-├── nam/                                *.nam 캡처를 여기에 넣으면 블록 선택기 NAM 목록에 표시
-├── ir/                                 *.wav IR 을 여기에 넣으면 블록 선택기 IR 목록에 표시
+├── nam/                                *.nam 캡처를 여기에 넣으면 Selector NAM 목록에 표시
+├── ir/                                 *.wav IR 을 여기에 넣으면 Selector IR 목록에 표시
 └── preset/
     ├── {이름}.json                     프리셋 (JSON). 이름 32자까지, 대소문자 구분 없음. Save 를 누를 때만 씀
     └── *.json.bak                      JSON 객체로 읽히지 않는(깨진) 프리셋 파일은 이 이름으로 바꿔 두고 목록에서 뺌
@@ -146,14 +146,14 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 
 라이브러리 가져오기와 갱신
 
-- `MainComponent`가 OS 파일 드롭을 Edit 모드에서만 받습니다(Live 모드는 `isInterestedInFileDrag`가 false). 제목표시줄은 부모 `DocumentWindow`이므로 제외되며, Edit의 모든 자식 영역은 메인 컴포넌트로 전달됩니다. 앱 내부의 블록 드래그와는 별도 경로입니다.
+- `MainView`가 OS 파일 드롭을 Edit 모드에서만 받습니다(Live 모드는 `isInterestedInFileDrag`가 false). 제목표시줄은 부모 `DocumentWindow`이므로 제외되며, Edit의 모든 자식 영역은 메인 컴포넌트로 전달됩니다. 앱 내부의 블록 드래그와는 별도 경로입니다.
 - 드롭한 항목마다 성공 / 실패만 있습니다. `.nam` / `.wav`는 대소문자 구분 없이 받아 `nam/` / `ir/` 바로 아래에 같은 이름으로 저장하고(확장자는 소문자), 같은 이름이 있으면 덮어씁니다. 라이브러리 안의 파일도 예외 없이 다시 씁니다. 폴더, 다른 확장자, 복사 오류는 실패입니다(이유는 따로 보여 주지 않음).
 - `LibraryImport`는 UI·모델·오디오를 참조하지 않습니다. 단일 `ThreadPool`에서 드롭 순서대로 복사합니다. 같은 폴더의 숨은 임시 파일에 다 쓴 뒤 교체하므로(`paths::writeText`와 같은 방식) 실패·취소해도 기존 파일은 그대로이고, 자기 자신을 다시 드롭해도 안전합니다.
 - 종료 시 대기 작업을 취소하고 진행 중 작업은 버퍼 단위로 중단합니다(최대 10초, `Model` 로더와 같음). 완료 콜백은 메시지 스레드에서 `SafePointer`를 확인한 뒤 드롭당 한 번 결과 알림(`showNotice`: `x imported` / `y failed` + 실패 이름 목록)을 띄웁니다.
-- 드롭 뒤 목록은 전체 스캔(`refreshLibrary()`) 대신 `EditView::addLibraryFiles()` → `BlockEditor::addFiles()`로 저장한 파일만 메타데이터를 읽어 캐시에 넣습니다(같은 경로면 교체). 검색어만 지웁니다(탭·강조는 그대로).
+- 드롭 뒤 목록은 전체 스캔(`refreshLibrary()`) 대신 `EditView::addLibraryFiles()` → `Selector::addFiles()`로 저장한 파일만 메타데이터를 읽어 캐시에 넣습니다(같은 경로면 교체). 검색어만 지웁니다(탭·강조는 그대로).
 - 같은 이름을 덮어써 지금 프리셋이 그 파일을 쓰고 있으면 `Model::reloadFile()`이 그 블록을 다시 로딩합니다(옛 소리 유지 → 준비되면 20 ms 크로스페이드, 파라미터 유지, Undo·저장 없음). 되돌리기 이력은 파일 경로 단위라, 이력 안의 같은 파일 블록에 로딩 표시를 해 두어 되돌릴 때 `step()`이 새 내용으로 다시 로딩합니다.
-- 블록 선택기 오른쪽 Refresh는 `EditView::refreshLibrary()` → `BlockEditor::refreshLibrary()`(NAM / IR 하위 폴더 재귀)로 다시 읽은 뒤 "Library refreshed." 알림을 띄웁니다. 선택기는 블록을 다시 고른 것처럼 맞춥니다(검색어 지움, 정렬·열 폭 유지). 스캔은 심볼릭 링크를 따라가지 않습니다. 프리셋 목록은 Preset Browser 의 Refresh(`Model::refreshPreset()`, `preset/` 바로 아래만)가 따로 읽습니다.
-- 블록 선택기의 `Folder`는 보고 있는 카테고리의 폴더(`paths::namDir()` / `paths::irDir()`)를, Preset Browser 의 `Folder`는 `paths::presetDir()`를 `startAsProcess()`로 엽니다(Linux xdg-open, macOS Finder, Windows 탐색기). 선택기 것은 합류 버튼 선택 중과 Built-in 카테고리에서 비활성입니다. 파일 관리자가 뜨지 않아도 경고는 띄우지 않습니다. 파일 이동 추적이나 프리셋 경로 마이그레이션은 하지 않으므로, 사용 중인 파일을 옮겼다면 블록에 새 경로를 다시 지정해야 합니다.
+- Selector 오른쪽 Refresh는 `EditView::refreshLibrary()` → `Selector::refreshLibrary()`(NAM / IR 하위 폴더 재귀)로 다시 읽은 뒤 "Library refreshed." 알림을 띄웁니다. Selector 는 블록을 다시 고른 것처럼 맞춥니다(검색어 지움, 정렬·열 폭 유지). 스캔은 심볼릭 링크를 따라가지 않습니다. 프리셋 목록은 Preset Browser 의 Refresh(`Model::refreshPreset()`, `preset/` 바로 아래만)가 따로 읽습니다.
+- Selector 의 `Folder`는 보고 있는 카테고리의 폴더(`paths::namDir()` / `paths::irDir()`)를, Preset Browser 의 `Folder`는 `paths::presetDir()`를 `startAsProcess()`로 엽니다(Linux xdg-open, macOS Finder, Windows 탐색기). Selector 것은 합류 버튼 선택 중과 Built-in 카테고리에서 비활성입니다. 파일 관리자가 뜨지 않아도 경고는 띄우지 않습니다. 파일 이동 추적이나 프리셋 경로 마이그레이션은 하지 않으므로, 사용 중인 파일을 옮겼다면 블록에 새 경로를 다시 지정해야 합니다.
 
 프리셋
 
@@ -230,8 +230,8 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 
 플러그인 (AU) 의 화면
 
-- 플러그인 화면은 Standalone 과 같은 `MainComponent` 입니다(`PluginEditor`). 플러그인에는 Settings 버튼만 없습니다(`Model::isPlugin()`. 오디오 장치·채널은 호스트가 정합니다). 그 밖에는 Live 모드까지 Standalone 과 같습니다.
-- 패치맵 IN / OUT 은 호스트가 정한 버스의 채널을 보여 줍니다(Standalone 은 Settings 에서 고른 장치 채널).
+- 플러그인 화면은 Standalone 과 같은 `MainView` 입니다(`PluginEditor`). 플러그인에는 Settings 버튼만 없습니다(`Model::isPlugin()`. 오디오 장치·채널은 호스트가 정합니다). 그 밖에는 Live 모드까지 Standalone 과 같습니다.
+- Map IN / OUT 은 호스트가 정한 버스의 채널을 보여 줍니다(Standalone 은 Settings 에서 고른 장치 채널).
 - 모달(경고창, 알림창, Settings, Save, Preset Browser, 튜너)과 콤보박스 목록은 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 그립니다(Standalone 도 같음. `Widgets.h` 의 `embedModal`, `AppLookAndFeel::getParentComponentForMenuOptions`). 플러그인의 별도 창은 호스트의 플러그인 창 뒤로 숨을 수 있습니다.
 
 플러그인 (AU) 의 상태
@@ -240,7 +240,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 - 상태는 호스트가 달라 할 때 덩어리(JSON 글, UTF-8)로 넘기고 호스트 프로젝트에 들어갑니다(`Processor::getStateInformation()` / `setStateInformation()` → `Model::getState()` / `setState()`).
 - 플러그인은 꺼지지 않는 Standalone 입니다: 창을 닫았다 열어도, 프로젝트를 다시 열어도 닫기 전 그대로입니다. 덩어리 = `{ "version", "model", "view" }`.
   - `model` = 모델(`Model`)이 가진 것 전부: 프리셋 이름(내장이면 빈 글), 저장 안 한 편집 표시(`*`), 볼륨, MUTE, 튜너 기준음, 모드(Edit / Live, Scene / Stomp), Stomp On/Off, 선택, 작업본 내용(프리셋 파일과 같은 내용), Undo / Redo 이력. 다시 열 때 이력의 블록까지 미리 로딩해 Undo 가 바로 됩니다(같은 DSP 를 쓰던 블록끼리는 한 번만).
-  - `view` = 화면이 직접 가진 값 전부: 선택기의 탭·검색어·강조한 행·스크롤·표의 열 폭과 정렬, 패치맵 스크롤. 화면 객체는 창을 닫으면 지워지므로 프로세서가 맡아 두고(`Processor::viewState`) 새 화면이 읽어 맞춥니다.
+  - `view` = 화면이 직접 가진 값 전부: Selector 의 탭·검색어·강조한 행·스크롤·표의 열 폭과 정렬, Map 스크롤. 화면 객체는 창을 닫으면 지워지므로 프로세서가 맡아 두고(`Processor::viewState`) 새 화면이 읽어 맞춥니다.
   - 돌아오지 않는 것: 모달(닫힌 상태로), 튜너(꺼진 상태로), 조작 도중의 순간 상태.
   - Standalone 은 지금처럼 켤 때 기본값으로 시작합니다(`model` / `view` 를 어디에도 적지 않음).
 - 다시 열 때 이름과 `*` 는 덩어리의 것을 그대로 씁니다(라이브러리와 비교하지 않음: 그사이 라이브러리가 바뀌어도 프로젝트의 소리는 그대로).

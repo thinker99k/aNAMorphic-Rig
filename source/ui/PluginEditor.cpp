@@ -23,7 +23,7 @@ namespace ar
     {
         addAndMakeVisible (main);
         setResizable (false, false);
-        setSize (MainComponent::minWidth, MainComponent::minHeight);
+        setSize (MainView::minWidth, MainView::minHeight);
     }
 
     void PluginEditor::resized()

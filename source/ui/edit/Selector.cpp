@@ -1,4 +1,4 @@
-#include "BlockEditor.h"
+#include "Selector.h"
 
 #include "AppPaths.h"
 #include "ui/Widgets.h"
@@ -11,7 +11,7 @@ namespace ar
         juce::File folderFor (BlockType t)    { return t == BlockType::Nam ? paths::namDir() : paths::irDir(); }
     }
 
-    BlockEditor::BlockEditor (Model& m) : model (m)
+    Selector::Selector (Model& m) : model (m)
     {
         // 카테고리 목록 순서 = 이 순서. 카테고리 추가는 여기에 한 줄 (파일 없는 카테고리는 내장 블록 목록만 채우면 된다)
         categories = {
@@ -94,7 +94,7 @@ namespace ar
         refreshButton.setWantsKeyboardFocus (false);
         refreshButton.onClick = [this] { if (onRefresh) onRefresh(); };
         addAndMakeVisible (refreshButton);
-        // 끌어서 패치맵에 놓으면 추가 / 교체 / 병렬 (패치맵이 판단). 커서에는 패치맵 블록과 같은 모양
+        // 끌어서 Map 에 놓으면 추가 / 교체 / 병렬 (Map 이 판단). 커서에는 Map 블록과 같은 모양
         fileRowMouse.dragDescription = [this] (int row)
         {
             return juce::isPositiveAndBelow (row, (int) rows.size()) ? block::libraryDrag (shownCategory().fileType, rows[(size_t) row].file)
@@ -121,7 +121,7 @@ namespace ar
         refreshLibrary();
     }
 
-    BlockEditor::~BlockEditor()
+    Selector::~Selector()
     {
         model.removeChangeListener (this);
         namList.setModel (nullptr);
@@ -130,13 +130,13 @@ namespace ar
         categoryList.setModel (nullptr);
     }
 
-    void BlockEditor::changeListenerCallback (juce::ChangeBroadcaster*)
+    void Selector::changeListenerCallback (juce::ChangeBroadcaster*)
     {
         if (! updatesPaused)
             updateFromModel();
     }
 
-    void BlockEditor::setUpdatesPaused (bool paused)
+    void Selector::setUpdatesPaused (bool paused)
     {
         if (paused == updatesPaused)
             return;
@@ -147,7 +147,7 @@ namespace ar
             updateFromModel();   // 숨겨진 동안 쌓인 변경을 한 번에 반영
     }
 
-    const juce::String& BlockEditor::Entry::get (int columnId) const
+    const juce::String& Selector::Entry::get (int columnId) const
     {
         switch (columnId)
         {
@@ -159,7 +159,7 @@ namespace ar
         }
     }
 
-    BlockEditor::Entry BlockEditor::makeEntry (const juce::File& file, bool readMetadata)
+    Selector::Entry Selector::makeEntry (const juce::File& file, bool readMetadata)
     {
         NamMetadata metadata;
 
@@ -177,7 +177,7 @@ namespace ar
 
     // 생성할 때와 Refresh 버튼 때 호출
     // nam/, ir/ 폴더를 하위 폴더까지 스캔하고 (심볼릭 링크는 따라가지 않는다) NAM 메타데이터를 읽어 캐시에 둔다 (디스크를 읽는 곳은 여기뿐)
-    void BlockEditor::refreshLibrary()
+    void Selector::refreshLibrary()
     {
         for (const auto type : { BlockType::Nam, BlockType::Ir })
         {
@@ -199,7 +199,7 @@ namespace ar
 
     // 드롭 가져오기가 끝난 뒤 (전체 스캔 없이 저장한 파일만 메타데이터를 읽는다). 같은 경로가 이미 있으면 그 항목을 바꾼다 (덮어쓰기).
     // 화면은 검색어만 지운다 (탭과 강조는 그대로. 방금 끌어온 파일은 사용자가 안다)
-    void BlockEditor::addFiles (const juce::Array<juce::File>& files)
+    void Selector::addFiles (const juce::Array<juce::File>& files)
     {
         if (files.isEmpty())
             return;
@@ -221,7 +221,7 @@ namespace ar
         showCategory (false);
     }
 
-    int BlockEditor::categoryFor (BlockType type) const
+    int Selector::categoryFor (BlockType type) const
     {
         for (size_t i = 0; i < categories.size(); ++i)
         {
@@ -235,7 +235,7 @@ namespace ar
         return 0;
     }
 
-    juce::var BlockEditor::getViewState() const
+    juce::var Selector::getViewState() const
     {
         const auto highlight = currentHighlight();
 
@@ -252,7 +252,7 @@ namespace ar
         return juce::var (obj.release());
     }
 
-    void BlockEditor::setViewState (const juce::var& state)
+    void Selector::setViewState (const juce::var& state)
     {
         if (state.getDynamicObject() == nullptr)
             return;
@@ -300,7 +300,7 @@ namespace ar
     }
 
     // 모델 변경 알림마다 호출. 둘러보던 탭은 선택 블록이나 그 종류/파일이 바뀌었을 때만 블록의 카테고리로 되돌린다
-    void BlockEditor::updateFromModel()
+    void Selector::updateFromModel()
     {
         const auto* slot = model.getSelectedSlot();
 
@@ -346,7 +346,7 @@ namespace ar
 
     // shownCategoryIndex 의 탭과 목록을 보여준다 (파일 표는 캐시에서 다시 고른다, 폴더 스캔 없음).
     // resetHighlight 면 강조를 선택 블록의 현재 내장 블록/파일로 (이 카테고리에 없으면 강조 없음)
-    void BlockEditor::showCategory (bool resetHighlight)
+    void Selector::showCategory (bool resetHighlight)
     {
         const auto* slot = model.getSelectedSlot();
         const auto& category = shownCategory();
@@ -395,15 +395,15 @@ namespace ar
         applyFilter (highlight);
     }
 
-    // Folder 는 선택기가 켜져 있고 (합류 버튼을 고른 동안이 아님) 보고 있는 카테고리에 폴더가 있을 때만
-    void BlockEditor::updateFolderButton()
+    // Folder 는 Selector 가 켜져 있고 (합류 버튼을 고른 동안이 아님) 보고 있는 카테고리에 폴더가 있을 때만
+    void Selector::updateFolderButton()
     {
         const bool enabled = model.getSelectedParallelId() == 0 && shownCategory().usesFiles;
         openFolderButton.setEnabled (enabled);
         openFolderButton.setAlpha (enabled ? 1.0f : 0.4f);
     }
 
-    BlockEditor::Highlight BlockEditor::currentHighlight() const
+    Selector::Highlight Selector::currentHighlight() const
     {
         Highlight highlight;
 
@@ -423,7 +423,7 @@ namespace ar
         return highlight;
     }
 
-    void BlockEditor::restoreHighlight (const Highlight& highlight)
+    void Selector::restoreHighlight (const Highlight& highlight)
     {
         const bool usesFiles = shownCategory().usesFiles;
         auto& list = usesFiles ? activeList() : builtInList;
@@ -455,7 +455,7 @@ namespace ar
     }
 
     // 타이핑할 때는 정렬된 메모리 목록만 거른다. 폴더/메타데이터 읽기와 모델 변경은 이 경로에 넣지 않는다
-    void BlockEditor::applyFilter (const Highlight& highlight)
+    void Selector::applyFilter (const Highlight& highlight)
     {
         if (updatesPaused)
             return;
@@ -496,18 +496,18 @@ namespace ar
     }
 
     // 검색어를 지운다. 알림 없이 지우므로 목록은 이어서 부르는 showCategory 가 한 번만 거른다
-    void BlockEditor::clearSearch()
+    void Selector::clearSearch()
     {
         searchBox.setText ({}, false);
         searchWords.clear();
     }
 
-    int BlockEditor::getNumRows()
+    int Selector::getNumRows()
     {
         return (int) rows.size();
     }
 
-    void BlockEditor::paintRowBackground (juce::Graphics& g, int row, int width, int height, bool selected)
+    void Selector::paintRowBackground (juce::Graphics& g, int row, int width, int height, bool selected)
     {
         const auto* slot = model.getSelectedSlot();
         const bool inUse = juce::isPositiveAndBelow (row, (int) rows.size())
@@ -516,33 +516,33 @@ namespace ar
         drawRowBackground (g, row, width, height, selected, inUse);
     }
 
-    void BlockEditor::drawRowBackground (juce::Graphics& g, int row, int width, int height, bool selected, bool inUse) const
+    void Selector::drawRowBackground (juce::Graphics& g, int row, int width, int height, bool selected, bool inUse) const
     {
         table::drawRowBackground (g, *this, row, width, height, selected, inUse);
     }
 
-    int BlockEditor::BuiltInListModel::getNumRows()
+    int Selector::BuiltInListModel::getNumRows()
     {
         return (int) owner.builtInRows.size();
     }
 
-    int BlockEditor::CategoryListModel::getNumRows()
+    int Selector::CategoryListModel::getNumRows()
     {
         return (int) owner.categories.size();
     }
 
-    void BlockEditor::CategoryListModel::paintRowBackground (juce::Graphics& g, int row, int width, int height, bool selected)
+    void Selector::CategoryListModel::paintRowBackground (juce::Graphics& g, int row, int width, int height, bool selected)
     {
         owner.drawRowBackground (g, row, width, height, selected);
     }
 
-    void BlockEditor::CategoryListModel::paintCell (juce::Graphics& g, int row, int, int width, int height, bool selected)
+    void Selector::CategoryListModel::paintCell (juce::Graphics& g, int row, int, int width, int height, bool selected)
     {
         if (juce::isPositiveAndBelow (row, getNumRows()))
             owner.paintRowText (g, owner.categories[(size_t) row].name, width, height, selected);
     }
 
-    void BlockEditor::CategoryListModel::selectedRowsChanged (int lastRowSelected)
+    void Selector::CategoryListModel::selectedRowsChanged (int lastRowSelected)
     {
         // 행을 비우는 클릭이면 지금 카테고리 강조를 되살린다
         if (lastRowSelected < 0)
@@ -559,7 +559,7 @@ namespace ar
         }
     }
 
-    void BlockEditor::BuiltInListModel::paintRowBackground (juce::Graphics& g, int row, int width, int height, bool selected)
+    void Selector::BuiltInListModel::paintRowBackground (juce::Graphics& g, int row, int width, int height, bool selected)
     {
         const auto* slot = owner.model.getSelectedSlot();
         const bool inUse = juce::isPositiveAndBelow (row, (int) owner.builtInRows.size())
@@ -568,7 +568,7 @@ namespace ar
         owner.drawRowBackground (g, row, width, height, selected, inUse);
     }
 
-    void BlockEditor::BuiltInListModel::paintCell (juce::Graphics& g, int row, int, int width, int height, bool selected)
+    void Selector::BuiltInListModel::paintCell (juce::Graphics& g, int row, int, int width, int height, bool selected)
     {
         if (juce::isPositiveAndBelow (row, (int) owner.builtInRows.size()))
         {
@@ -579,7 +579,7 @@ namespace ar
         }
     }
 
-    void BlockEditor::paintCell (juce::Graphics& g, int row, int columnId, int width, int height, bool selected)
+    void Selector::paintCell (juce::Graphics& g, int row, int columnId, int width, int height, bool selected)
     {
         if (! juce::isPositiveAndBelow (row, (int) rows.size()))
             return;
@@ -592,12 +592,12 @@ namespace ar
         table::drawColumnLine (g, activeList().getHeader(), columnId, width, height);
     }
 
-    void BlockEditor::paintRowText (juce::Graphics& g, const juce::String& text, int width, int height, bool selected, bool bold) const
+    void Selector::paintRowText (juce::Graphics& g, const juce::String& text, int width, int height, bool selected, bool bold) const
     {
         table::drawRowText (g, *this, text, width, height, selected, bold);
     }
 
-    void BlockEditor::assignFile (int row)
+    void Selector::assignFile (int row)
     {
         if (model.getSelectedSlot() == nullptr || ! juce::isPositiveAndBelow (row, (int) rows.size()))
             return;
@@ -615,7 +615,7 @@ namespace ar
         model.assignBlock (model.getSelectedSlotId(), shownCategory().fileType, file);
     }
 
-    void BlockEditor::sortOrderChanged (int, bool)
+    void Selector::sortOrderChanged (int, bool)
     {
         if (updatesPaused || ! shownCategory().usesFiles)
             return;
@@ -628,7 +628,7 @@ namespace ar
 
     // 캐시된 목록만 정렬한다 (디스크 읽기 없음).
     // 대소문자 무시 자연 정렬, 빈 값은 방향과 관계없이 맨 아래, 같으면 파일명 순
-    void BlockEditor::sortRows()
+    void Selector::sortRows()
     {
         const auto& header = activeList().getHeader();
         const int column = header.getSortColumnId();
@@ -652,7 +652,7 @@ namespace ar
         });
     }
 
-    void BlockEditor::showFileNotFound (const juce::File& file)
+    void Selector::showFileNotFound (const juce::File& file)
     {
         // 설정창처럼 버튼으로만 닫히게: ESC 로 닫히지 않고, 닫기(X) 버튼도 없다
         showAlert (*this, "File not found",
@@ -661,14 +661,14 @@ namespace ar
                    { { "OK", 1 } });
     }
 
-    void BlockEditor::paint (juce::Graphics& g)
+    void Selector::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
         g.setColour (juce::Colours::black.withAlpha (0.4f));
         g.drawHorizontalLine (0, 0.0f, (float) getWidth());
     }
 
-    void BlockEditor::resized()
+    void Selector::resized()
     {
         // 가로는 아래 EditFootBar 와 같은 14칸 격자 (바깥 여백·칸 사이 6 px): 카테고리 열 [0] : 목록 [1 ~ 12] : 버튼 줄 [13].
         // 세로는 위 12 (구분선 1 + 빈 공간 11), 아래 12
