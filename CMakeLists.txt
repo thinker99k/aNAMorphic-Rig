@@ -321,7 +321,7 @@ set_target_properties(aNAMorphic-Rig_Standalone PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/aNAMorphic-Rig_artefacts/$<CONFIG>")
 
 # 라이선스도 배포본에 넣는다. macOS 는 서명 전에 번들 리소스로 복사한다.
-set(AR_NOTO_LICENSE "${AR_ROOT}/resources/fonts/OFL.txt")
+set(AR_NOTO_LICENSE "${AR_ROOT}/OFL.txt")
 if(APPLE)
     set_source_files_properties("${AR_NOTO_LICENSE}" PROPERTIES
         HEADER_FILE_ONLY TRUE
@@ -349,9 +349,14 @@ target_compile_definitions(aNAMorphic-Rig PUBLIC
     JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:aNAMorphic-Rig,JUCE_PRODUCT_NAME>"
     JUCE_APPLICATION_VERSION_STRING="${PROJECT_VERSION}")
 
+# NAM 은 헤더 경로·정의만 (링크하면 .o 가 공용 코드 .a 에도 들어간다. .o 는 위 TARGET_OBJECTS 로 최종 타깃에만)
+target_include_directories(aNAMorphic-Rig SYSTEM PRIVATE
+    $<TARGET_PROPERTY:namcore,INTERFACE_INCLUDE_DIRECTORIES>)
+target_compile_definitions(aNAMorphic-Rig PRIVATE
+    $<TARGET_PROPERTY:namcore,INTERFACE_COMPILE_DEFINITIONS>)
+
 target_link_libraries(aNAMorphic-Rig
     PRIVATE
-        namcore
         NotoSansFonts
         juce::juce_audio_utils
         juce::juce_dsp
