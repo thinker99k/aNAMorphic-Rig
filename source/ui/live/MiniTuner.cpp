@@ -1,6 +1,6 @@
 #include "MiniTuner.h"
 
-#include "ui/LiveStyle.h"
+#include "ui/Style.h"
 
 #include <cmath>
 
@@ -21,9 +21,6 @@ namespace ar
         constexpr float noteFontSize = 30.0f, centsFontSize = 16.0f;
 
         const juce::Colour unlit { 0xff4c5860 };   // 꺼진 | 와 화살표
-        const juce::Colour idleColour   { 0xff808080 };   // 신호 없음
-        const juce::Colour inTuneColour { 0xff32cd32 };   // 맞음
-        const juce::Colour offColour    { 0xffffa500 };   // 안 맞음
 
         // 어긋난 정도에 맞는 | (0 = 음 이름 바로 옆)
         int barIndex (double absCents)
@@ -49,7 +46,7 @@ namespace ar
 
     void MiniTuner::paint (juce::Graphics& g)
     {
-        live::drawDisplayBox (g, getLocalBounds().toFloat());   // 어두운 표시 칸 (꺼져 있으면 LiveFootBar 가 칸 전체를 흐리게)
+        style::drawDisplayBox (g, getLocalBounds().toFloat());   // 어두운 표시 칸 (꺼져 있으면 LiveFootBar 가 칸 전체를 흐리게)
 
         auto area = getLocalBounds().toFloat();
         const auto top = area.removeFromTop (area.getHeight() * topShare);
@@ -61,7 +58,7 @@ namespace ar
         const bool off = state.hasSignal && ! inTune;
         const bool flat = state.cents < 0.0;
         const int litBar = off ? barIndex (absCents) : -1;
-        const auto noteColour = ! state.hasSignal ? idleColour : (inTune ? inTuneColour : offColour);
+        const auto noteColour = ! state.hasSignal ? style::tunerNoSignal : (inTune ? style::tunerInTune : style::tunerOffPitch);
 
         // | : 음 이름 칸 양옆으로 barSpacing 마다. 낮으면 왼쪽, 높으면 오른쪽 하나만 칠한다
         for (int side = -1; side <= 1; side += 2)
@@ -71,7 +68,7 @@ namespace ar
             for (int i = 0; i < numBars; ++i)
             {
                 const float x = cx + (float) side * (noteWidth * 0.5f + barSpacing * (float) (i + 1));
-                g.setColour (litSide && i == litBar ? offColour : unlit);
+                g.setColour (litSide && i == litBar ? style::tunerOffPitch : unlit);
                 g.fillRect (juce::Rectangle<float> (barWidth, barHeight).withCentre ({ x, cy }));
             }
 
@@ -81,7 +78,7 @@ namespace ar
             const float baseX = tipX + (float) side * arrowSize;
             juce::Path arrow;
             arrow.addTriangle (baseX, cy - arrowSize * 0.5f, baseX, cy + arrowSize * 0.5f, tipX, cy);
-            g.setColour (litSide ? offColour : unlit);
+            g.setColour (litSide ? style::tunerOffPitch : unlit);
             g.fillPath (arrow);
         }
 
@@ -92,7 +89,7 @@ namespace ar
 
         // 오차 (모달 게이지와 같은 형식)
         const int cents = juce::roundToInt (state.cents);
-        g.setColour (state.hasSignal ? juce::Colours::white : idleColour);
+        g.setColour (state.hasSignal ? juce::Colours::white : style::tunerNoSignal);
         g.setFont (juce::FontOptions (centsFontSize));
         g.drawText (state.hasSignal ? (cents >= 0 ? "+" : "") + juce::String (cents) + " cents" : juce::String ("- cents"),
                     bottom, juce::Justification::centredTop, false);

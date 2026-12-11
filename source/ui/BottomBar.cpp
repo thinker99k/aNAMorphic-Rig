@@ -85,7 +85,7 @@ namespace ar
         addAndMakeVisible (inputValue);
         addAndMakeVisible (outputValue);
 
-        indicator::setColours (muteButton, indicator::amberFill, indicator::amber);   // 음소거 중 = 켜짐 표시 (튜너와 같은 주황)
+        style::setIndicatorColours (muteButton, style::muteOnFill, style::muteOn);   // 음소거 중 = 켜짐 표시
         disableHoverHighlight (muteButton);   // Live 에서도 쓰는 버튼
         addAndMakeVisible (muteButton);
     }

@@ -2,6 +2,7 @@
 
 #include "model/Model.h"
 #include "ui/Widgets.h"
+#include "ui/edit/Table.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 

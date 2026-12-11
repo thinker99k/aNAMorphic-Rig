@@ -28,7 +28,7 @@ namespace ar
     // Scene / Stomp 스위치 (FootBar 공통 칸 [13])
     //  - 위 절반 가운데 "Scene", 아래 절반 가운데 "Stomp", 사이에 가로 구분선. 지금 모드(Model::isStompMode)는 굵게 + 색 (Scene 빨강, Stomp 파랑),
     //    다른 쪽은 흐린 보통 글자
-    //  - 늘 둘 중 한 모드가 켜져 있으므로 바탕은 늘 켜짐 표시 (indicator::, 지금 모드의 색)
+    //  - 늘 둘 중 한 모드가 켜져 있으므로 바탕은 늘 켜짐 표시 (style::drawIndicatorBox, 지금 모드의 색)
     //  - 왼쪽 클릭 = Scene ↔ Stomp (Model::setPlayMode). 마우스를 올려도 강조 없음
     class SceneStompSwitch final : public LeftClickOnly<juce::Button>,
                                    private juce::ChangeListener

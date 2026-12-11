@@ -1,6 +1,6 @@
 #include "FootBar.h"
 
-#include "ui/LiveStyle.h"
+#include "ui/Style.h"
 
 #include <cmath>
 
@@ -12,7 +12,6 @@ namespace ar
         constexpr float iconSize = 24.0f, iconThickness = 2.0f;
         constexpr float textGap = 4.0f;        // 아이콘과 "Tuner" 사이
 
-        const juce::Colour onColour { 0xffffa500 };   // 켜짐 테두리·글자
     }
 
     TunerButton::TunerButton() : LeftClickOnly ("Tuner")
@@ -34,15 +33,15 @@ namespace ar
     {
         // 켜짐 = Live 버튼처럼 바탕 + 2 px 테두리 (주황), 꺼짐 = 보통 버튼
         const auto area = getLocalBounds().toFloat();
-        const auto colour = active ? onColour : live::textMuted;
+        const auto colour = active ? style::tunerButtonOn : style::tunerButtonOffText;
 
         if (active)
-            live::drawIndicatorBox (g, area, live::tunerFill, onColour);
+            style::drawIndicatorBox (g, area, style::tunerButtonOnFill, style::tunerButtonOn);
         else
-            live::drawButtonBox (g, area, live::stepBorder);
+            style::drawButtonBox (g, area, style::buttonBoxBorder);
 
         // 아이콘 + 글자를 한 덩어리로 세로 가운데에. 켜져 있으면(모드 중) 굵게
-        const juce::Font font (juce::FontOptions (live::buttonFontSize (area.getHeight()), active ? juce::Font::bold : juce::Font::plain));
+        const juce::Font font (juce::FontOptions (style::buttonFontSize (area.getHeight()), active ? juce::Font::bold : juce::Font::plain));
         const float blockHeight = iconSize + textGap + font.getHeight();
         const auto icon = juce::Rectangle<float> (iconSize, iconSize)
                               .withCentre ({ area.getCentreX(), area.getCentreY() - blockHeight * 0.5f + iconSize * 0.5f });
@@ -106,10 +105,10 @@ namespace ar
         const auto area = getLocalBounds().toFloat();
         const bool scene = ! model.isStompMode();
 
-        indicator::drawBox (g, area, scene ? indicator::redFill : indicator::blueFill, scene ? indicator::red : indicator::blue);
+        style::drawIndicatorBox (g, area, scene ? style::sceneModeOnFill : style::stompModeOnFill, scene ? style::sceneModeOn : style::stompModeOn);
 
-        const auto offColour = live::textMuted.withAlpha (0.5f);
-        const float fontSize = live::buttonFontSize (area.getHeight());   // 같은 줄 버튼 글자와 같은 크기 (16)
+        const auto offColour = style::modeSwitchOffText;
+        const float fontSize = style::buttonFontSize (area.getHeight());   // 같은 줄 버튼 글자와 같은 크기 (16)
 
         const auto drawMode = [&] (const char* name, juce::Rectangle<float> half, bool current, juce::Colour colour)
         {
@@ -120,11 +119,11 @@ namespace ar
 
         auto top = area;
         const auto bottom = top.removeFromBottom (area.getHeight() * 0.5f);
-        drawMode ("Scene", top.translated (0.0f, textNudge), scene, indicator::red);
-        drawMode ("Stomp", bottom.translated (0.0f, -textNudge), ! scene, indicator::blue);
+        drawMode ("Scene", top.translated (0.0f, textNudge), scene, style::sceneModeOn);
+        drawMode ("Stomp", bottom.translated (0.0f, -textNudge), ! scene, style::stompModeOn);
 
         // 가운데 구분선: 지금 모드 색을 흐리게, 양옆은 테두리에서 띄운다
-        g.setColour ((scene ? indicator::red : indicator::blue).withAlpha (dividerAlpha));
+        g.setColour ((scene ? style::sceneModeOn : style::stompModeOn).withAlpha (dividerAlpha));
         g.drawHorizontalLine (juce::roundToInt (area.getCentreY()), area.getX() + dividerInset, area.getRight() - dividerInset);
     }
 

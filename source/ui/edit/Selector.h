@@ -6,6 +6,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "ui/Widgets.h"
+#include "ui/edit/Table.h"
 
 #include <optional>
 

@@ -2,6 +2,7 @@
 
 #include "AppPaths.h"
 #include "ui/Widgets.h"
+#include "ui/edit/Tile.h"
 
 namespace ar
 {
@@ -97,19 +98,19 @@ namespace ar
         // 끌어서 Map 에 놓으면 추가 / 교체 / 병렬 (Map 이 판단). 커서에는 Map 블록과 같은 모양
         fileRowMouse.dragDescription = [this] (int row)
         {
-            return juce::isPositiveAndBelow (row, (int) rows.size()) ? block::libraryDrag (shownCategory().fileType, rows[(size_t) row].file)
+            return juce::isPositiveAndBelow (row, (int) rows.size()) ? tile::libraryDrag (shownCategory().fileType, rows[(size_t) row].file)
                                                                     : juce::var();
         };
         fileRowMouse.dragImage = [this] (int row)
         {
-            return block::createImage (shownCategory().fileType, rows[(size_t) row].file.getFileNameWithoutExtension());
+            return tile::createImage (shownCategory().fileType, rows[(size_t) row].file.getFileNameWithoutExtension());
         };
         builtInRowMouse.dragDescription = [this] (int row)
         {
-            return juce::isPositiveAndBelow (row, (int) builtInRows.size()) ? block::libraryDrag (builtInRows[(size_t) row].type, {})
+            return juce::isPositiveAndBelow (row, (int) builtInRows.size()) ? tile::libraryDrag (builtInRows[(size_t) row].type, {})
                                                                            : juce::var();
         };
-        builtInRowMouse.dragImage = [this] (int row) { return block::createImage (builtInRows[(size_t) row].type, {}); };
+        builtInRowMouse.dragImage = [this] (int row) { return tile::createImage (builtInRows[(size_t) row].type, {}); };
 
         builtInRowMouse.onDoubleClick = [this] (int row)
         {

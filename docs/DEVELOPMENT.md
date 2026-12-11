@@ -98,7 +98,8 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │       ├── FootBar.*                   FootBar 기반 (Tuner, Scene / Stomp 스위치, Live 칸). EditFootBar, LiveFootBar 가 상속
 │       ├── BottomBar.*                 입출력 볼륨 노브, IN / OUT 미터, CPU, 출력 뮤트
 │       ├── VolumeKnob.*                볼륨 노브
-│       ├── Widgets.h                   공용 위젯, 마우스 규칙, 기본 LookAndFeel, 노브 외형, 전원 버튼, 경고창(버튼으로만 닫힘) / 알림창(Esc·Enter도)
+│       ├── Widgets.h                   공용 부품·동작: 마우스 규칙, 기본 LookAndFeel, 노브 외형, 전원 버튼, 값 칸, 경고창(버튼으로만 닫힘) / 알림창(Esc·Enter도), 14칸 격자
+│       ├── Style.h                     색(쓰임새 이름, style::), 글자 그리기(줄이기·줄바꿈), 칸·표시 칸·켜짐 표시 그리기, Undo 강조
 │       ├── edit/                       Edit 모드 화면
 │       │   ├── EditView.*              Edit 화면 배치
 │       │   ├── EditTopBar.*            Preset Browser, 이전/다음, Undo / Redo, 프리셋 이름(`*` = 저장 안 한 편집), Save, Reset..., 설정 버튼
@@ -114,6 +115,8 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │       │   ├── SettingsModal.*         설정 모달 (오디오 장치·입출력 채널·형식, 저장/취소)
 │       │   ├── TunerModal.*            튜너 모달 (게이지 + 기준음 값 상자), 20 Hz 로 엔진 입력 분석
 │       │   ├── TunerGauge.*            튜너 모달의 반원 게이지
+│       │   ├── Tile.h                  Map Tile(블록, IN / OUT)·Stomp 칸·끄는 그림의 모양과 끌기 내용 (tile::)
+│       │   ├── Table.h                 표 행 모양·머리줄, 행 마우스 규칙 (Selector, Preset Browser)
 │       │   ├── SpectrumWindow.*        출력 주파수 분석 창 (실행 인자 --spectrum 일 때만, 테스트용)
 │       │   └── EditFootBar.*           씬 버튼, Copy / Swap, Scene Reset, Live 버튼
 │       └── live/                       Live 모드 화면

@@ -17,10 +17,6 @@ namespace ar
         static constexpr int panelWidth = 404, panelHeight = 254;
         static constexpr float valueFontSize = 15.0f;   // 기준음 Hz 와 오차 cents 글자
 
-        // 색: 신호 없음 / 맞음 / 안 맞음 (MiniTuner 도 같은 값을 따로 쓴다)
-        static inline const juce::Colour inTuneColour { 0xff32cd32 };
-        static inline const juce::Colour offColour    { 0xffffa500 };
-        static inline const juce::Colour idleColour   { 0xff808080 };
 
         static juce::Rectangle<int> pitchArea();   // 기준음 값 상자 자리 (도면 좌표, 음 이름 왼쪽)
 

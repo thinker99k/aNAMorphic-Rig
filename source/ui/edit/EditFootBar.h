@@ -3,6 +3,7 @@
 #include "model/Model.h"
 #include "ui/FootBar.h"
 #include "ui/Widgets.h"
+#include "ui/edit/Tile.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -20,7 +21,7 @@ namespace ar
     //  - 컨텍스트 메뉴 없음 (모바일 대비). 왼쪽 클릭만 (Widgets.h LeftClickOnly / isLeftClick)
     //  - 칸 클릭은 끌지 않고 뗐을 때 (끌기와 구분, Live Pad 는 누르는 순간): Scene = 그 씬으로 전환, Stomp = 묶인 블록 켜고 끄기
     //  - 칸 모양: Scene = 번호 왼쪽 위 + 이름 가운데 (고정 글꼴로 줄마다 채우고 넘치면 말줄임), 현재 씬은 밝게.
-    //             Stomp = 묶인 블록 모양 (block::drawStomp, 번호·중요 값 없음, 꺼지면 흐리게), 안 묶인 칸은 빈 칸
+    //             Stomp = 묶인 블록 모양 (tile::drawStomp, 번호·중요 값 없음, 꺼지면 흐리게), 안 묶인 칸은 빈 칸
     //  - 끌어 놓기 (드래그앤드롭 원칙: 추가 / 삭제 / 스왑 / 이동 / 대체 / 복제). 자기 칸은 놓을 자리가 아니다
     //      Scene 칸 → 다른 칸   : 위 절반 = 복제 (+), 아래 절반 = 스왑 (⇄). 바깥에 놓으면 아무 일 없음
     //      Stomp 칸 → 묶인 칸   : 위 절반 = 복제 (+), 아래 절반 = 스왑 (⇄)
@@ -56,8 +57,8 @@ namespace ar
         void dragEnded();
 
         // Map 블록을 끄는 중: 화면 좌표 screen 에서 떼면 일어날 일 (Stomp 칸 위 = 추가 / 대체, 그 밖 = none)
-        block::DragMark mapDropMark (juce::Point<int> screen) const;
-        juce::Image stompDragImage (juce::uint64 slotId, block::DragMark) const;   // Stomp 칸 모양 끄는 그림 (칸 크기)
+        tile::DragMark mapDropMark (juce::Point<int> screen) const;
+        juce::Image stompDragImage (juce::uint64 slotId, tile::DragMark) const;   // Stomp 칸 모양 끄는 그림 (칸 크기)
 
         void paint (juce::Graphics&) override;
         void resized() override;
@@ -97,7 +98,7 @@ namespace ar
         int cellAt (juce::Point<int> position) const;
         std::optional<DragSource> readSource (const juce::var& description) const;
         std::optional<Drop> dropAt (const DragSource&, juce::Point<int> position) const;   // 그 자리에 놓을 수 없으면 nullopt
-        static block::DragMark markFor (const Drop&);
+        static tile::DragMark markFor (const Drop&);
         void perform (const DragSource&, const Drop&);
         bool isDeleteAt (juce::Point<int> screen) const;   // 끌던 Stomp 칸을 여기서 떼면 삭제인지
         void cellClicked (int cell);
@@ -133,7 +134,7 @@ namespace ar
         std::optional<DragSource> dragSource;    // 끄는 중인 것 (EditFootBar 칸이든 Map 블록이든)
         std::optional<Drop> hoverDrop;           // 커서 밑 놓을 자리
         juce::Image dragSnapshot;                // EditFootBar 칸을 끌기 시작할 때 칸 그림 (표시를 바꿀 때 다시 쓴다)
-        block::DragMark shownMark = block::DragMark::none;
+        tile::DragMark shownMark = tile::DragMark::none;
         bool deletePreview = false;              // 끌던 Stomp 칸이 둘레 밖 (떼면 삭제): 원래 칸을 비워 보여 준다
         std::array<juce::uint32, Model::numScenes> flashStart {};   // 놓은 뒤 테두리 강조 시작 시각 (0 = 없음)
 

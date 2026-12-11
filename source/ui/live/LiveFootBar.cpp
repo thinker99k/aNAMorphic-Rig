@@ -1,6 +1,6 @@
 #include "LiveFootBar.h"
 
-#include "ui/LiveStyle.h"
+#include "ui/Style.h"
 
 namespace ar
 {
@@ -55,22 +55,22 @@ namespace ar
 
     void LiveFootBar::resized()
     {
-        const auto area = getLocalBounds().reduced (live::gap);
+        const auto area = getLocalBounds().reduced (style::liveBarInset);
         layoutCommon (area);   // Tuner, Scene|Stomp, Live 칸 (FootBar)
         miniTuner.setBounds (bottomBarCell (area, stripCell, stripCells));
     }
 
     void LiveFootBar::paint (juce::Graphics& g)
     {
-        g.fillAll (live::barFill);
-        g.setColour (live::border);
+        g.fillAll (style::liveBarFill);
+        g.setColour (style::liveBarBorder);
         g.drawRect (getLocalBounds(), 1);
 
         // Live: 켜짐 표시 (편집 화면 Live 버튼과 같은 글자 크기를 굵게)
         const auto liveArea = liveBounds.toFloat();
-        live::drawIndicatorBox (g, liveArea, live::liveFill, live::liveGreen);
-        g.setColour (live::liveGreen);
-        g.setFont (live::boldFont (live::buttonFontSize (liveArea.getHeight())));
+        style::drawIndicatorBox (g, liveArea, style::liveButtonOnFill, style::liveButtonOn);
+        g.setColour (style::liveButtonOn);
+        g.setFont (style::boldFont (style::buttonFontSize (liveArea.getHeight())));
         g.drawText ("Live", liveArea, juce::Justification::centred, false);
     }
 

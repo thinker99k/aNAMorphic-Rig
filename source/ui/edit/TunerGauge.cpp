@@ -1,5 +1,7 @@
 #include "TunerGauge.h"
 
+#include "ui/Style.h"
+
 #include <cmath>
 
 namespace ar
@@ -83,12 +85,12 @@ namespace ar
         g.fillRect (juce::Rectangle<float> (panelWidth, panelHeight));
 
         const bool inTune = state.hasSignal && std::abs (state.cents) <= TunerAnalyzer::inTuneCents;
-        const auto colour = ! state.hasSignal ? idleColour : (inTune ? inTuneColour : offColour);
-        const auto scaleColour = state.hasSignal ? juce::Colours::white.withAlpha (0.7f) : idleColour;
+        const auto colour = ! state.hasSignal ? style::tunerNoSignal : (inTune ? style::tunerInTune : style::tunerOffPitch);
+        const auto scaleColour = state.hasSignal ? juce::Colours::white.withAlpha (0.7f) : style::tunerNoSignal;
         const float edge = toRadians (maxCents);
 
         // 기본 호
-        g.setColour (idleColour);
+        g.setColour (style::tunerNoSignal);
         strokeArc (g, arcRadius, -edge, edge, baseArcThickness);
 
         // 눈금 (5 cents 마다 21개)
@@ -107,7 +109,7 @@ namespace ar
                         juce::Justification::centred, false);
 
         // 정확 구간 (모든 상태)
-        g.setColour (inTuneColour);
+        g.setColour (style::tunerInTune);
         strokeArc (g, arcRadius, toRadians (-TunerAnalyzer::inTuneCents), toRadians (TunerAnalyzer::inTuneCents), zoneThickness);
 
         if (state.hasSignal)
@@ -127,7 +129,7 @@ namespace ar
         }
 
         // 음 이름 위 가는 호와 음 이름
-        g.setColour (idleColour);
+        g.setColour (style::tunerNoSignal);
         strokeArc (g, innerRadius, -juce::degreesToRadians (innerArcDegrees), juce::degreesToRadians (innerArcDegrees), 1.0f);
 
         g.setColour (colour);
@@ -136,7 +138,7 @@ namespace ar
 
         // 오차: 음 이름 오른쪽 (주파수는 표시하지 않는다)
         g.setFont (juce::FontOptions (valueFontSize));
-        g.setColour (state.hasSignal ? juce::Colours::white : idleColour);
+        g.setColour (state.hasSignal ? juce::Colours::white : style::tunerNoSignal);
 
         const int cents = juce::roundToInt (state.cents);
         g.drawText (state.hasSignal ? (cents >= 0 ? "+" : "") + juce::String (cents) + " cents" : juce::String ("- cents"),
@@ -144,7 +146,7 @@ namespace ar
 
         if (! state.hasSignal)
         {
-            g.setColour (idleColour);
+            g.setColour (style::tunerNoSignal);
             g.setFont (juce::FontOptions (smallFontSize));
             g.drawText ("No input signal", noSignalArea, juce::Justification::centred, false);
         }

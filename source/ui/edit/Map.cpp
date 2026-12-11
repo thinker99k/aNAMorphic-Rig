@@ -8,11 +8,11 @@ namespace ar
     namespace
     {
         // 블록 양식 (Widgets.h)
-        using block::colourFor, block::labelFor, block::nameLine, block::nameFont,
-              block::drawBlockBackground, block::drawBlockHeader, block::drawBlockText, block::drawBlockFrame;
+        using tile::colourFor, tile::labelFor, tile::nameLine, tile::nameFont,
+              tile::drawBlockBackground, tile::drawBlockHeader, tile::drawBlockText, tile::drawBlockFrame;
 
-        constexpr int tileWidth = block::width;
-        constexpr int tileHeight = block::height;
+        constexpr int tileWidth = tile::width;
+        constexpr int tileHeight = tile::height;
         constexpr int endWidth = tileWidth / 2;  // IN / OUT 노드 폭 = 블록 폭의 절반 (높이는 블록과 같다)
         constexpr int gap = 44;                  // 노드 사이 연결선 공간 (선 위에 놓으면 그 자리에 넣는다)
         constexpr int rowGap = 16;               // 병렬의 위 / 아래 갈래 줄 사이
@@ -68,7 +68,7 @@ namespace ar
         constexpr int margin = 8;
 
 
-        // 끌고 있는 것 (Widgets.h block::libraryDrag / mapDrag 의 내용)
+        // 끌고 있는 것 (Widgets.h tile::libraryDrag / mapDrag 의 내용)
         struct DragItem
         {
             bool fromLibrary = false;
@@ -115,7 +115,7 @@ namespace ar
     }
 
     //==============================================================================
-    // 블록 하나를 나타내는 타일 (Widgets.h block:: 양식): 머리띠 = 종류(NAM / IR), 본문 = 파일명 + 가장 중요한 값 (NAM Gain, IR Output).
+    // 블록 하나를 나타내는 타일 (Widgets.h tile:: 양식): 머리띠 = 종류(NAM / IR), 본문 = 파일명 + 가장 중요한 값 (NAM Gain, IR Output).
     // 꺼진 블록(바이패스)과 꺼진 갈래(무음) 안의 블록은 같은 흐린 색, 꺼진 블록의 값 줄은 "off"
     class Map::Tile final : public juce::Component
     {
@@ -183,9 +183,9 @@ namespace ar
                 const auto screen = e.getScreenPosition();
                 const auto stompMark = stompMarkAt (screen);
                 const auto mark = stompMark.has_value() ? *stompMark
-                                : isDeleteAt (screen) ? block::DragMark::remove
-                                : isOverSwap != nullptr && isOverSwap (screen) ? block::DragMark::swap
-                                                                               : block::DragMark::none;
+                                : isDeleteAt (screen) ? tile::DragMark::remove
+                                : isOverSwap != nullptr && isOverSwap (screen) ? tile::DragMark::swap
+                                                                               : tile::DragMark::none;
 
                 if (mark != shownMark || stompMark.has_value() != shownStomp)
                 {
@@ -193,33 +193,33 @@ namespace ar
                     shownStomp = stompMark.has_value();
 
                     if (onRemovePreview)
-                        onRemovePreview (mark == block::DragMark::remove);
+                        onRemovePreview (mark == tile::DragMark::remove);
 
                     container->setCurrentDragImage (juce::ScaledImage (onDragCanvas (shownStomp ? stompDrag.image (slotId, mark)
-                                                                                                : block::createDragImage (snapshot, mark))));
+                                                                                                : tile::createDragImage (snapshot, mark))));
                 }
 
                 return;
             }
 
             snapshot = createComponentSnapshot (getLocalBounds());
-            shownMark = block::DragMark::none;
+            shownMark = tile::DragMark::none;
             shownStomp = false;
             // 블록 그림과 Stomp 칸 그림을 같은 크기 캔버스 가운데에 그린다 (JUCE 는 커서-그림 간격을 끌기 시작 때만 정해서,
             // 크기가 다른 그림으로 바꾸면 커서가 가운데를 벗어난다)
-            const auto blockImage = block::createDragImage (snapshot, shownMark);
+            const auto blockImage = tile::createDragImage (snapshot, shownMark);
             const auto stompImage = stompDrag.image != nullptr ? stompDrag.image (slotId, shownMark) : juce::Image();
             dragCanvas = { juce::jmax (blockImage.getWidth(), stompImage.getWidth()), juce::jmax (blockImage.getHeight(), stompImage.getHeight()) };
             const auto dragImage = onDragCanvas (blockImage);
 
             // 커서 = 블록 가운데 = 끄는 그림 가운데 (표시 원 여백은 사방에 같다)
             const juce::Point<int> centre (-dragImage.getWidth() / 2, -dragImage.getHeight() / 2);
-            container->startDragging (block::mapDrag (slotId), this, juce::ScaledImage (dragImage), false, &centre);
+            container->startDragging (tile::mapDrag (slotId), this, juce::ScaledImage (dragImage), false, &centre);
         }
 
         juce::uint64 getSlotId() const noexcept { return slotId; }
 
-        std::optional<block::DragMark> stompMarkAt (juce::Point<int> screen) const
+        std::optional<tile::DragMark> stompMarkAt (juce::Point<int> screen) const
         {
             return stompDrag.markAt != nullptr ? stompDrag.markAt (screen) : std::nullopt;
         }
@@ -239,9 +239,9 @@ namespace ar
 
             const bool none = slot->type == BlockType::None;
 
-            // 블록 양식. 미지정 블록은 회색 머리띠 "EMPTY" + block::emptyFill 본문에 "Passthrough"
-            drawBlockBackground (g, getLocalBounds(), none ? block::emptyFill : baseColour (*slot).darker (0.75f));
-            const auto textColour = isDimmed (*slot) ? block::dimmedText() : juce::Colours::white;
+            // 블록 양식. 미지정 블록은 회색 머리띠 "EMPTY" + tile::emptyFill 본문에 "Passthrough"
+            drawBlockBackground (g, getLocalBounds(), none ? tile::emptyFill : baseColour (*slot).darker (0.75f));
+            const auto textColour = isDimmed (*slot) ? tile::dimmedText() : juce::Colours::white;
 
             // 머리띠 오른쪽 = 중요 값 (이름은 아래에서 따로: 선택된 긴 이름은 흘러간다)
             drawBlockHeader (g, getLocalBounds(), labelFor (slot->type), baseColour (*slot), textColour,
@@ -249,7 +249,7 @@ namespace ar
 
             if (none)
             {
-                drawBlockText (g, getLocalBounds(), block::emptyText, textColour);
+                drawBlockText (g, getLocalBounds(), tile::emptyText, textColour);
                 return;
             }
 
@@ -338,7 +338,7 @@ namespace ar
         juce::Colour baseColour (const Model::Slot& slot) const
         {
             const auto base = colourFor (slot.type);
-            return isDimmed (slot) ? block::dimmed (base) : base;
+            return isDimmed (slot) ? tile::dimmed (base) : base;
         }
 
         Model& model;
@@ -347,7 +347,7 @@ namespace ar
         const juce::uint32& marqueeStart;   // Map 소유: 타일을 다시 만들어도 흘러가던 위치가 이어진다
         const StompDrag& stompDrag;          // Map 소유
         juce::Image snapshot;                // 끄기 시작할 때 블록 그림 (표시를 바꿀 때 다시 쓴다)
-        block::DragMark shownMark = block::DragMark::none;
+        tile::DragMark shownMark = tile::DragMark::none;
         bool shownStomp = false;             // 지금 끄는 그림이 Stomp 칸 모양인지
         juce::Rectangle<int> dragCanvas;     // 끄는 그림 크기 = 블록 그림과 Stomp 칸 그림 중 큰 쪽 (끄기 시작할 때)
     };
@@ -702,7 +702,7 @@ namespace ar
         void itemDragEnter (const SourceDetails& details) override
         {
             activeDrag = readDrag (details.description);   // 끄는 동안 놓을 수 있는 자리를 전부 희미하게
-            libraryMark = block::DragMark::add;
+            libraryMark = tile::DragMark::add;
             itemDragMove (details);
             repaint();   // 처음 자리가 놓을 자리가 아니어도(자기 블록 위) 힌트는 바로 그린다
         }
@@ -719,13 +719,13 @@ namespace ar
 
             // Selector 항목: 기존 블록 위(교체)면 되돌아오는 화살표, 그 밖은 + (끌기 시작부터)
             if (activeDrag.has_value() && activeDrag->fromLibrary)
-                showLibraryMark (hover.has_value() && hover->kind == DropZone::replace ? block::DragMark::replace : block::DragMark::add);
+                showLibraryMark (hover.has_value() && hover->kind == DropZone::replace ? tile::DragMark::replace : tile::DragMark::add);
         }
 
         void itemDragExit (const SourceDetails&) override
         {
             if (activeDrag.has_value() && activeDrag->fromLibrary)
-                showLibraryMark (block::DragMark::add);
+                showLibraryMark (tile::DragMark::add);
 
             activeDrag.reset();
             setHover (std::nullopt);
@@ -857,7 +857,7 @@ namespace ar
             // 끄는 합류 버튼은 블록처럼 커서를 따라간다
             if (mergeDragging >= 0)
             {
-                g.beginTransparencyLayer (block::dragImageAlpha);
+                g.beginTransparencyLayer (tile::dragImageAlpha);
                 drawMergeButton (g, *this, mergeDragPos.toFloat(), mergeSize, true, false);
                 g.endTransparencyLayer();
             }
@@ -872,7 +872,7 @@ namespace ar
 
             auto* source = activeDrag->fromLibrary ? nullptr : tileFor (activeDrag->slotId);
             const auto moved = activeDrag->fromLibrary || source == nullptr
-                             ? block::createBlockImage (activeDrag->type, activeDrag->file.getFileNameWithoutExtension())   // new: 새 블록
+                             ? tile::createBlockImage (activeDrag->type, activeDrag->file.getFileNameWithoutExtension())   // new: 새 블록
                              : source->createComponentSnapshot (source->getLocalBounds());                                  // curr소멸: 끄는 블록
 
             if (hover->kind == DropZone::replace)
@@ -941,14 +941,14 @@ namespace ar
         {
             clearArea (g, area);
             g.setColour (dropHighlight);
-            strokeRect (g, area.toFloat().reduced (block::frameInset), block::frameThickness);
+            strokeRect (g, area.toFloat().reduced (tile::frameInset), tile::frameThickness);
         }
 
         // 미리보기 +(p,v): 그 자리를 비운 뒤 v 를 반투명하게 (끄는 그림과 같은 불투명도)
         void paintGhost (juce::Graphics& g, const juce::Image& image, juce::Rectangle<int> area) const
         {
             clearArea (g, area);
-            g.setOpacity (block::dragImageAlpha);
+            g.setOpacity (tile::dragImageAlpha);
             g.drawImageAt (image, area.getX(), area.getY());
             g.setOpacity (1.0f);
         }
@@ -1124,7 +1124,7 @@ namespace ar
             if (scroller == nullptr || ! scroller->getScreenBounds().contains (screen))
                 return std::nullopt;
 
-            return zoneAt ({ block::mapDrag (id), nullptr, getLocalPoint (nullptr, screen) });
+            return zoneAt ({ tile::mapDrag (id), nullptr, getLocalPoint (nullptr, screen) });
         }
 
         // 놓을 자리가 반응하는 범위: 그 자리(미리보기 위치)에서 세로로 넓힌다. 바깥쪽(본 줄 위 / 아래 줄 아래)은 dropMargin,
@@ -1151,7 +1151,7 @@ namespace ar
         }
 
         // Selector 항목을 끄는 그림의 표시를 바꾼다 (같으면 그대로)
-        void showLibraryMark (block::DragMark mark)
+        void showLibraryMark (tile::DragMark mark)
         {
             if (mark == libraryMark || ! activeDrag.has_value())
                 return;
@@ -1160,7 +1160,7 @@ namespace ar
 
             // 끌기가 끝나는 중(끄는 그림이 지워지며 itemDragExit 가 불린다)이면 바꿀 그림이 없다
             if (auto* container = juce::DragAndDropContainer::findParentDragContainerFor (this); container != nullptr && container->isDragAndDropActive())
-                container->setCurrentDragImage (juce::ScaledImage (block::createImage (activeDrag->type, activeDrag->file.getFileNameWithoutExtension(), mark)));
+                container->setCurrentDragImage (juce::ScaledImage (tile::createImage (activeDrag->type, activeDrag->file.getFileNameWithoutExtension(), mark)));
         }
 
         Tile* tileFor (juce::uint64 id) const
@@ -1242,12 +1242,12 @@ namespace ar
         static void drawEndNode (juce::Graphics& g, juce::Rectangle<int> area, const juce::String& title,
                                  const juce::String& channels, bool failed)
         {
-            drawBlockBackground (g, area, block::endpointFill);
-            drawBlockHeader (g, area, title, block::endpointBand, juce::Colours::white, juce::Justification::centred);
+            drawBlockBackground (g, area, tile::endpointFill);
+            drawBlockHeader (g, area, title, tile::endpointBand, juce::Colours::white, juce::Justification::centred);
             g.setColour (juce::Colours::white);
-            g.setFont (block::nameFont());
-            g.drawText (channels, block::body (area), juce::Justification::centred, true);   // 넘치면 말줄임
-            drawBlockFrame (g, area, block::endpointBand, false, failed);
+            g.setFont (tile::nameFont());
+            g.drawText (channels, tile::body (area), juce::Justification::centred, true);   // 넘치면 말줄임
+            drawBlockFrame (g, area, tile::endpointBand, false, failed);
         }
 
         Model& model;
@@ -1272,7 +1272,7 @@ namespace ar
         int mergeDragging = -1;                      // 끌고 있는 합류 버튼의 병렬 번호 (놓을 자리 전부 희미하게)
         juce::Point<int> mergeDragPos;               // 끄는 합류 버튼이 따라가는 커서 위치
         std::optional<DragItem> activeDrag;          // Map 위로 끌고 있는 Selector 항목 / 블록 (놓을 자리 전부 희미하게)
-        block::DragMark libraryMark = block::DragMark::add;   // Selector 항목을 끄는 그림의 지금 표시
+        tile::DragMark libraryMark = tile::DragMark::add;   // Selector 항목을 끄는 그림의 지금 표시
     };
 
     //==============================================================================

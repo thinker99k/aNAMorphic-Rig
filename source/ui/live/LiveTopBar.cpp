@@ -1,6 +1,6 @@
 #include "LiveTopBar.h"
 
-#include "ui/LiveStyle.h"
+#include "ui/Style.h"
 
 namespace ar
 {
@@ -29,8 +29,8 @@ namespace ar
         void drawStepButton (juce::Graphics& g, juce::Rectangle<int> bounds, bool isPrev, bool enabled)
         {
             const auto area = bounds.toFloat();
-            live::drawButtonBox (g, area, enabled ? live::stepBorder : live::border);
-            g.setColour (enabled ? live::textLight : live::textMuted);
+            style::drawButtonBox (g, area, enabled ? style::buttonBoxBorder : style::stepButtonBorderOff);
+            g.setColour (enabled ? style::stepArrow : style::stepArrowOff);
             drawTriangle (g, juce::Rectangle<float> ((float) iconSize, (float) iconSize).withCentre (area.getCentre()), isPrev);
         }
     }
@@ -39,7 +39,7 @@ namespace ar
 
     void LiveTopBar::resized()
     {
-        const auto area = getLocalBounds().reduced (live::gap);
+        const auto area = getLocalBounds().reduced (style::liveBarInset);
         previousPresetBounds = bottomBarCell (area, 0, stepCells);
         nameBounds = bottomBarCell (area, stepCells, bottomBarCells - 2 * stepCells);
         nextPresetBounds = bottomBarCell (area, bottomBarCells - stepCells, stepCells);
@@ -47,8 +47,8 @@ namespace ar
 
     void LiveTopBar::paint (juce::Graphics& g)
     {
-        g.fillAll (live::barFill);
-        g.setColour (live::border);
+        g.fillAll (style::liveBarFill);
+        g.setColour (style::liveBarBorder);
         g.drawRect (getLocalBounds(), 1);
 
         drawStepButton (g, previousPresetBounds, true, hasPreviousPreset());

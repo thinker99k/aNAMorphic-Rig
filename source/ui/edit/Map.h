@@ -2,6 +2,7 @@
 
 #include "model/Model.h"
 #include "ui/Widgets.h"
+#include "ui/edit/Tile.h"
 
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -38,8 +39,8 @@ namespace ar
         //  image : Stomp 칸 모양 끄는 그림
         struct StompDrag
         {
-            std::function<std::optional<block::DragMark> (juce::Point<int>)> markAt;
-            std::function<juce::Image (juce::uint64 slotId, block::DragMark)> image;
+            std::function<std::optional<tile::DragMark> (juce::Point<int>)> markAt;
+            std::function<juce::Image (juce::uint64 slotId, tile::DragMark)> image;
         };
         StompDrag stompDrag;
 

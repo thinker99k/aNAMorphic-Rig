@@ -1,5 +1,7 @@
 #include "EditView.h"
 
+#include "ui/edit/Tile.h"
+
 namespace ar
 {
     EditView::EditView (Model& m, juce::AudioDeviceManager* dm, const juce::AudioProcessor& p)
@@ -13,14 +15,14 @@ namespace ar
         selector.onRefresh = [this] { if (onRefresh) onRefresh(); };
 
         // Edit Stomp 모드: Map 블록을 Selector 부터 아래로 끌면 EditFootBar 로 가는 것 (Stomp 칸 모양 그림, 떼도 블록은 지우지 않는다)
-        map.stompDrag.markAt = [this, &m] (juce::Point<int> screen) -> std::optional<block::DragMark>
+        map.stompDrag.markAt = [this, &m] (juce::Point<int> screen) -> std::optional<tile::DragMark>
         {
             if (! m.isStompMode() || screen.y < selector.getScreenY())
                 return std::nullopt;
 
             return footBar.mapDropMark (screen);
         };
-        map.stompDrag.image = [this] (juce::uint64 slotId, block::DragMark mark) { return footBar.stompDragImage (slotId, mark); };
+        map.stompDrag.image = [this] (juce::uint64 slotId, tile::DragMark mark) { return footBar.stompDragImage (slotId, mark); };
 
         addAndMakeVisible (map);
         addAndMakeVisible (paramBar);

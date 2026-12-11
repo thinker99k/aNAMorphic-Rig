@@ -17,7 +17,7 @@ namespace ar
         constexpr float numberFontSize = 14.0f; // 씬 번호 (왼쪽 위, 굵게. Stomp 칸 머리띠 글자와 같은 크기·자리)
         constexpr int nameInset = 6;            // 이름 칸 좌우 여백
         constexpr int numberRowHeight = 20;     // 씬 번호 줄 (왼쪽 위). 이름 칸은 위아래를 이만큼 똑같이 비워 가운데에 둔다
-        constexpr float stompNameSize = block::bodyFontSize;   // Stomp 칸 파일명 (블록 본문과 같게 12, 머리띠는 블록과 같은 14)
+        constexpr float stompNameSize = tile::bodyFontSize;   // Stomp 칸 파일명 (블록 본문과 같게 12, 머리띠는 블록과 같은 14)
         constexpr int dragStartDistance = 4;    // 칸을 이만큼 움직여야 끌기 (클릭과 구분, Map 과 같다)
         constexpr int keepMargin = 22;          // 끌던 Stomp 칸의 둘레 = 원래 칸 + 사방 이만큼 (Map keepMargin 과 같은 값). 밖에서 떼면 삭제
         constexpr float markArm = 6.0f;         // 놓을 자리 힌트의 표시 기호 크기 (가운데에서 팔 끝까지)
@@ -204,14 +204,14 @@ namespace ar
 
             const auto drop = dropAt (*dragSource, e.getPosition());
             const auto mark = drop.has_value() ? markFor (*drop)
-                            : isDeleteAt (e.getScreenPosition()) ? block::DragMark::remove
-                                                                 : block::DragMark::none;
+                            : isDeleteAt (e.getScreenPosition()) ? tile::DragMark::remove
+                                                                 : tile::DragMark::none;
 
             if (mark != shownMark)
             {
                 shownMark = mark;
-                deletePreview = mark == block::DragMark::remove;
-                container->setCurrentDragImage (juce::ScaledImage (block::createDragImage (dragSnapshot, mark)));
+                deletePreview = mark == tile::DragMark::remove;
+                container->setCurrentDragImage (juce::ScaledImage (tile::createDragImage (dragSnapshot, mark)));
                 repaint();
             }
 
@@ -223,8 +223,8 @@ namespace ar
 
         cancelRename();
         dragSnapshot = createComponentSnapshot (cellBounds[(size_t) pressedCell]);
-        shownMark = block::DragMark::none;
-        const auto image = block::createDragImage (dragSnapshot, shownMark);
+        shownMark = tile::DragMark::none;
+        const auto image = tile::createDragImage (dragSnapshot, shownMark);
 
         auto obj = std::make_unique<juce::DynamicObject>();
         obj->setProperty ("source", "EditFootBar");
@@ -303,18 +303,18 @@ namespace ar
         return Drop { cell, false, true, filled ? Action::swap : Action::move };
     }
 
-    block::DragMark EditFootBar::markFor (const Drop& drop)
+    tile::DragMark EditFootBar::markFor (const Drop& drop)
     {
         switch (drop.action)
         {
             case Action::copy:
-            case Action::add:     return block::DragMark::add;
-            case Action::swap:    return block::DragMark::swap;
-            case Action::replace: return block::DragMark::replace;
+            case Action::add:     return tile::DragMark::add;
+            case Action::swap:    return tile::DragMark::swap;
+            case Action::replace: return tile::DragMark::replace;
             case Action::move:    break;
         }
 
-        return block::DragMark::none;   // 이동은 표시 없음 (Map 이동과 같다)
+        return tile::DragMark::none;   // 이동은 표시 없음 (Map 이동과 같다)
     }
 
     void EditFootBar::perform (const DragSource& source, const Drop& drop)
@@ -358,16 +358,16 @@ namespace ar
             && ! dropAt (*dragSource, local).has_value();
     }
 
-    block::DragMark EditFootBar::mapDropMark (juce::Point<int> screen) const
+    tile::DragMark EditFootBar::mapDropMark (juce::Point<int> screen) const
     {
         if (! dragSource.has_value() || dragSource->cell >= 0)
-            return block::DragMark::none;
+            return tile::DragMark::none;
 
         const auto drop = dropAt (*dragSource, getLocalPoint (nullptr, screen));
-        return drop.has_value() ? markFor (*drop) : block::DragMark::none;
+        return drop.has_value() ? markFor (*drop) : tile::DragMark::none;
     }
 
-    juce::Image EditFootBar::stompDragImage (juce::uint64 slotId, block::DragMark mark) const
+    juce::Image EditFootBar::stompDragImage (juce::uint64 slotId, tile::DragMark mark) const
     {
         const auto area = cellBounds[0].withZeroOrigin();
         juce::Image image (juce::Image::ARGB, juce::jmax (1, area.getWidth()), juce::jmax (1, area.getHeight()), true);
@@ -375,11 +375,11 @@ namespace ar
         if (const auto* slot = model.findSlot (slotId))
         {
             juce::Graphics g (image);
-            block::drawStomp (g, area, slot->type, Model::shortName (*slot), false, 1.0f, block::headerFont(),
+            tile::drawStomp (g, area, slot->type, Model::shortName (*slot), false, 1.0f, tile::headerFont(),
                               juce::Font (juce::FontOptions (stompNameSize)));
         }
 
-        return block::createDragImage (image, mark);
+        return tile::createDragImage (image, mark);
     }
 
     //==============================================================================
@@ -550,8 +550,8 @@ namespace ar
         if (content.slot != nullptr)
         {
             // 묶인 Stomp 칸 = 블록 모양 (꺼지면 흐리게)
-            block::drawStomp (g, area, content.slot->type, Model::shortName (*content.slot), ! content.stompOn, 1.0f,
-                              block::headerFont(), juce::Font (juce::FontOptions (stompNameSize)));
+            tile::drawStomp (g, area, content.slot->type, Model::shortName (*content.slot), ! content.stompOn, 1.0f,
+                              tile::headerFont(), juce::Font (juce::FontOptions (stompNameSize)));
             return;
         }
 
@@ -574,7 +574,7 @@ namespace ar
         // 번호: 왼쪽 위 / 이름: 가운데 (고정 글꼴로 줄마다 채우고 넘치면 말줄임. 번호 줄만큼 위아래를 똑같이 비운다)
         const auto textColour = lit ? juce::Colours::black : juce::Colours::white;
         g.setColour (textColour.withAlpha (0.7f));
-        block::drawBandLabel (g, juce::String (cell + 1), juce::Font (juce::FontOptions (numberFontSize, juce::Font::bold)), area, 1.0f);
+        tile::drawBandLabel (g, juce::String (cell + 1), juce::Font (juce::FontOptions (numberFontSize, juce::Font::bold)), area, 1.0f);
 
         if (cell != renamingScene)   // 이름 자리는 입력칸이 같은 위치에 쓴다
         {
@@ -589,7 +589,7 @@ namespace ar
     {
         g.setColour (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.15f));   // paint 의 바 바탕
         g.fillRect (cellBounds[(size_t) cell]);
-        g.beginTransparencyLayer (block::dragImageAlpha);
+        g.beginTransparencyLayer (tile::dragImageAlpha);
         paintCell (g, cell, content);
         g.endTransparencyLayer();
     }
@@ -663,17 +663,17 @@ namespace ar
 
             if (! upper->split)
             {
-                block::drawMarkSymbol (g, cell.toFloat().getCentre(), markFor (*upper), markArm);
+                tile::drawMarkSymbol (g, cell.toFloat().getCentre(), markFor (*upper), markArm);
                 continue;
             }
 
             const auto lower = dropAt (*dragSource, halfOf (cell, false).getCentre());
             const float midY = (float) cell.getCentreY();
             g.drawLine ((float) cell.getX() + (float) nameInset, midY, (float) cell.getRight() - (float) nameInset, midY, 1.0f);
-            block::drawMarkSymbol (g, halfOf (cell, true).toFloat().getCentre(), markFor (*upper), markArm);
+            tile::drawMarkSymbol (g, halfOf (cell, true).toFloat().getCentre(), markFor (*upper), markArm);
 
             if (lower.has_value())
-                block::drawMarkSymbol (g, halfOf (cell, false).toFloat().getCentre(), markFor (*lower), markArm);
+                tile::drawMarkSymbol (g, halfOf (cell, false).toFloat().getCentre(), markFor (*lower), markArm);
         }
 
         paintDropPreview (g);
