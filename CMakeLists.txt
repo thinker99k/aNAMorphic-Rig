@@ -256,10 +256,10 @@ set(AR_SOURCES
         source/tuner/TunerStrip.cpp
         source/ui/MainComponent.cpp
         source/ui/PluginEditor.cpp
-        source/ui/TopBar.cpp
-        source/ui/SettingsDialog.cpp
-        source/ui/PresetSaveDialog.cpp
-        source/ui/PresetBrowser.cpp
+        source/ui/edit/EditTopBar.cpp
+        source/ui/edit/SettingsDialog.cpp
+        source/ui/edit/PresetSaveDialog.cpp
+        source/ui/edit/PresetBrowser.cpp
         source/ui/edit/ChainView.cpp
         source/ui/edit/ParamBar.cpp
         source/ui/edit/ParamPanel.cpp
@@ -270,13 +270,13 @@ set(AR_SOURCES
         source/ui/edit/EditView.cpp
         source/ui/live/LiveView.cpp
         source/ui/live/ScenePads.cpp
-        source/ui/live/PresetBar.cpp
+        source/ui/live/LiveTopBar.cpp
         source/ui/live/LiveFootBar.cpp
         source/ui/StatusBar.cpp
         source/ui/SceneStompSwitch.cpp
         source/ui/GainKnob.cpp
-        source/ui/ParamKnob.cpp
-        source/ui/SpectrumWindow.cpp   # [SPECTRUM] 테스트용
+        source/ui/edit/ParamKnob.cpp
+        source/ui/edit/SpectrumWindow.cpp   # [SPECTRUM] 테스트용
 )
 
 juce_add_plugin(aNAMorphic-Rig

@@ -5,7 +5,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-#include "ui/ParamKnob.h"
+#include "ui/edit/ParamKnob.h"
 #include "ui/Widgets.h"
 
 #include <array>

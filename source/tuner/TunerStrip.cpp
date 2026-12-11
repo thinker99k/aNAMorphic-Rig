@@ -1,6 +1,6 @@
 #include "TunerStrip.h"
 
-#include "ui/live/LiveStyle.h"
+#include "ui/LiveStyle.h"
 
 #include <cmath>
 

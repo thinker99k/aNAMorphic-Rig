@@ -1,7 +1,7 @@
 #include "TunerButton.h"
 
 #include "tuner/TunerGauge.h"
-#include "ui/live/LiveStyle.h"
+#include "ui/LiveStyle.h"
 
 #include <cmath>
 

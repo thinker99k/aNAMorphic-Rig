@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ParamPanel.h"
-#include "ui/ParamKnob.h"
+#include "ui/edit/ParamKnob.h"
 
 #include <array>
 

@@ -96,28 +96,28 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   └── ui/                             화면
 │       ├── MainComponent.*             전체 배치, Edit / Live 모드 전환, 저장 안 한 편집 경고(Save / Ignore / Cancel), 외부 파일 드롭과 가져오기 큐
 │       ├── PluginEditor.*              플러그인 화면 (MainComponent 를 그대로 담음, 1024 x 768 고정)
-│       ├── TopBar.*                    Preset Browser, 이전/다음, Undo / Redo, 프리셋 이름(`*` = 저장 안 한 편집), Save, Reset..., 설정 버튼
-│       ├── PresetSaveDialog.*          Save 모달 (이름, Character, Instrument)
-│       ├── PresetBrowser.*             프리셋 목록 모달 (정렬, 검색, 더블클릭으로 열기. Close / X / Esc 로 닫힘)
 │       ├── StatusBar.*                 입출력 볼륨 노브, IN / OUT 미터, CPU, 출력 뮤트
 │       ├── GainKnob.*                  볼륨 노브
-│       ├── ParamKnob.*                 블록 파라미터 노브 ([노브][이름 / 값])
-│       ├── SettingsDialog.*            설정 모달 (오디오 장치·입출력 채널·형식, 저장/취소)
-│       ├── SpectrumWindow.*            출력 주파수 분석 창 (실행 인자 --spectrum 일 때만, 테스트용)
 │       ├── Widgets.h                   공용 위젯, 마우스 규칙, 기본 LookAndFeel, 노브 외형, 전원 버튼, 경고창(버튼으로만 닫힘) / 알림창(Esc·Enter도)
 │       ├── edit/                       Edit 모드 화면
 │       │   ├── EditView.*              Edit 화면 배치
+│       │   ├── EditTopBar.*            Preset Browser, 이전/다음, Undo / Redo, 프리셋 이름(`*` = 저장 안 한 편집), Save, Reset..., 설정 버튼
 │       │   ├── ChainView.*             패치맵 (직렬/병렬 체인, 합류 버튼), 왼쪽 위 오류·경고 문구
 │       │   ├── ParamBar.*              선택 블록 / 합류 파라미터, Param Reset / Level Reset
 │       │   ├── ParamPanel.h            블록 종류별 파라미터 패널 틀, 영역 묶음(ParamGroup)
 │       │   ├── NamParamPanel.*         NAM 파라미터 패널
 │       │   ├── IrParamPanel.*          IR 파라미터 패널
 │       │   ├── BlockEditor.*           블록 선택기
+│       │   ├── ParamKnob.*             블록 파라미터 노브 ([노브][이름 / 값])
+│       │   ├── PresetSaveDialog.*      Save 모달 (이름, Character, Instrument)
+│       │   ├── PresetBrowser.*         프리셋 목록 모달 (정렬, 검색, 더블클릭으로 열기. Close / X / Esc 로 닫힘)
+│       │   ├── SettingsDialog.*        설정 모달 (오디오 장치·입출력 채널·형식, 저장/취소)
+│       │   ├── SpectrumWindow.*        출력 주파수 분석 창 (실행 인자 --spectrum 일 때만, 테스트용)
 │       │   └── EditFootBar.*           씬 버튼, Copy / Swap, Scene Reset, Live 버튼
 │       └── live/                       Live 모드 화면
 │           ├── LiveView.*              Live 화면 배치
 │           ├── ScenePads.*             씬 패드 4 x 2
-│           └── PresetBar.*             이전/다음 프리셋, 프리셋 이름
+│           └── LiveTopBar.*            이전/다음 프리셋, 프리셋 이름
 ├── build.*                             <- 각 플랫폼용 빌드 스크립트 (Windows - ps1, macOS - zsh, Linux - bash)
 ├── build2.*                            <- 클린 빌드 스크립트
 ├── CMakeLists.txt

@@ -6,7 +6,7 @@
 
 namespace rig::live
 {
-    // Live 화면 위 줄(PresetBar)과 LiveFootBar 가 같이 쓰는 색과 글꼴 (시안)
+    // LiveTopBar 와 LiveFootBar 가 같이 쓰는 색과 글꼴 (시안)
     constexpr int gap = 6;   // 바깥 여백, 칸 사이 (EditFootBar 와 같은 값)
 
     inline const juce::Colour barFill    { 0xff323c44 };
@@ -43,7 +43,7 @@ namespace rig::live
         strokeRect (g, area.reduced (0.5f), 1.0f);
     }
 
-    // 프리셋 이름 표시 칸 (Live 위 줄, 편집 화면 TopBar 가 같이 쓴다): 어두운 칸 가운데에 이름, 굵게.
+    // 프리셋 이름 표시 칸 (LiveTopBar, EditTopBar 가 같이 쓴다): 어두운 칸 가운데에 이름, 굵게.
     // 저장 안 한 편집이 있으면 이름 뒤에 *. 넘치면 "..."
     inline void drawPresetTitle (juce::Graphics& g, juce::Rectangle<int> bounds, const juce::String& name, bool modified, float fontSize)
     {

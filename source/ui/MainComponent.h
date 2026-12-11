@@ -3,9 +3,9 @@
 #include "processor/RigProcessor.h"
 #include "ui/edit/EditView.h"
 #include "ui/live/LiveView.h"
-#include "ui/SpectrumWindow.h"   // [SPECTRUM]
+#include "ui/edit/SpectrumWindow.h"   // [SPECTRUM]
 #include "ui/StatusBar.h"
-#include "ui/TopBar.h"
+#include "ui/edit/EditTopBar.h"
 #include "tuner/TunerDialog.h"
 
 #include <juce_audio_devices/juce_audio_devices.h>
@@ -17,16 +17,16 @@ namespace rig
 
     // 화면 배치
     //  ┌──────────────────────────────────────────────┐
-    //  │ TopBar : [Preset Browser][◀][▶] [번호|이름][Save] [Settings] │
+    //  │ EditTopBar : [Preset Browser][◀][▶] [번호|이름][Save] [Settings] │
     //  ├──────────────────────────────────────────────┤
     //  │ 중앙   : EditView or LiveView                 │
     //  ├──────────────────────────────────────────────┤
     //  │ StatusBar (62): [노브] IN | CPU | [MUTE] OUT [노브] │
     //  └──────────────────────────────────────────────┘
     //  StatusBar 는 두 모드에서 그대로. 그 위가 모드마다 바뀐다
-    //   - Edit 모드: TopBar(40) + EditView = 패치맵 : 파라미터 바 : 블록 선택기 : EditFootBar = 3 : 1 : 3 : 1 (EditView.h 참고)
-    //   - Live 모드: LiveView = 프리셋 줄 + 씬 패드 4 x 2 + LiveFootBar [튜너][Scene/Stomp][Live] (LiveView.h 참고)
-    //   - 두 뷰는 파괴하지 않고 setVisible 로 하나만 보인다 (편집 상태 유지). Live 에서는 TopBar 도 숨긴다
+    //   - Edit 모드: EditTopBar(40) + EditView = 패치맵 : 파라미터 바 : 블록 선택기 : EditFootBar = 3 : 1 : 3 : 1 (EditView.h 참고)
+    //   - Live 모드: LiveView = LiveTopBar + 씬 패드 4 x 2 + LiveFootBar [튜너][Scene/Stomp][Live] (LiveView.h 참고)
+    //   - 두 뷰는 파괴하지 않고 setVisible 로 하나만 보인다 (편집 상태 유지). Live 에서는 EditTopBar 도 숨긴다
     //   - Live 의 위·아래 줄 높이 = EditFootBar 높이 (EditView 높이의 1/8) 라, 모드를 바꿔도 Live 버튼이 같은 자리에 있다
     //
     // 저장 안 한 편집이 사라지는 동작 (프리셋 넘기기 ◀ ▶, Preset Browser 열기, Edit → Live, 종료) 앞에는 runGuarded 가
@@ -37,7 +37,7 @@ namespace rig
                                 private juce::ChangeListener
     {
     public:
-        // Standalone 은 장치 관리자를 넘긴다. 플러그인(PluginEditor)은 nullptr: Settings 가 없다 (버튼은 TopBar 가 숨긴다)
+        // Standalone 은 장치 관리자를 넘긴다. 플러그인(PluginEditor)은 nullptr: Settings 가 없다 (버튼은 EditTopBar 가 숨긴다)
         MainComponent (juce::AudioDeviceManager* deviceManager, RigProcessor& processor);
         ~MainComponent() override;
 
@@ -63,9 +63,9 @@ namespace rig
         // 목적지는 부르는 쪽이 경고가 뜨기 전에 정해 action 에 담는다
         void runGuarded (std::function<void()> action, bool discard);
         void openSaveDialog (std::function<void()> afterSave = nullptr);
-        void stepPreset (int delta);   // 번호순 이웃 프리셋으로 (TopBar ◀ ▶, Live ◀ ▶)
+        void stepPreset (int delta);   // 번호순 이웃 프리셋으로 (EditTopBar ◀ ▶, Live ◀ ▶)
 
-        void showView (RigModel::View);   // TopBar + EditView ↔ LiveView (두 뷰는 파괴하지 않는다). 모드의 주인은 RigModel
+        void showView (RigModel::View);   // EditTopBar + EditView ↔ LiveView (두 뷰는 파괴하지 않는다). 모드의 주인은 RigModel
         void timerCallback() override;
         void openSettings();
         void openSpectrum();   // [SPECTRUM]
@@ -84,7 +84,7 @@ namespace rig
         AudioEngine& engine;
         RigModel& model;
 
-        TopBar topBar;
+        EditTopBar topBar;
         EditView editView;
         LiveView liveView;
         StatusBar statusBar;   // 볼륨 노브와 MUTE 버튼도 여기 있다

@@ -3,7 +3,7 @@
 #include "engine/AudioEngine.h"
 #include "model/RigModel.h"
 #include "ui/live/LiveFootBar.h"
-#include "ui/live/PresetBar.h"
+#include "ui/live/LiveTopBar.h"
 #include "ui/live/ScenePads.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -12,13 +12,13 @@
 
 namespace rig
 {
-    // Live 화면 (창 맨 위부터 StatusBar 위까지, 편집 화면의 TopBar + EditView 자리). 편집 기능 없이 씬 패드를 크게 눌러 전환한다
+    // Live 화면 (창 맨 위부터 StatusBar 위까지, EditTopBar + EditView 자리). 편집 기능 없이 씬 패드를 크게 눌러 전환한다
     //  ┌──────────────────────────────────────────────┐
-    //  │ PresetBar     : [◀] 번호 | 프리셋 이름 [▶]    │  barHeight
+    //  │ LiveTopBar    : [◀] 번호 | 프리셋 이름 [▶]    │  barHeight
     //  ├──────────────────────────────────────────────┤
     //  │ ScenePads     : 씬 패드 4 x 2 (나머지)        │
     //  ├──────────────────────────────────────────────┤
-    //  │ LiveFootBar : 튜너 / 모드 / Live              │  barHeight (EditFootBar 와 같은 높이·자리)
+    //  │ LiveFootBar   : 튜너 / 모드 / Live            │  barHeight (EditFootBar 와 같은 높이·자리)
     //  └──────────────────────────────────────────────┘
     class LiveView final : public juce::Component
     {
@@ -38,7 +38,7 @@ namespace rig
         void resized() override;
 
     private:
-        PresetBar presetBar;
+        LiveTopBar topBar;
         ScenePads scenePads;
         LiveFootBar footBar;
         int barHeight = 0;

@@ -1,6 +1,6 @@
-#include "TopBar.h"
+#include "EditTopBar.h"
 
-#include "ui/live/LiveStyle.h"
+#include "ui/LiveStyle.h"
 
 namespace rig
 {
@@ -14,7 +14,7 @@ namespace rig
         constexpr int titleWidth = 420;         // 이름 칸
     }
 
-    TopBar::TopBar (RigModel& m) : model (m)
+    EditTopBar::EditTopBar (RigModel& m) : model (m)
     {
         const auto arrowColour = previousPresetButton.findColour (juce::TextButton::textColourOffId);
 
@@ -82,17 +82,17 @@ namespace rig
         updateFromModel();
     }
 
-    TopBar::~TopBar()
+    EditTopBar::~EditTopBar()
     {
         model.removeChangeListener (this);
     }
 
-    void TopBar::changeListenerCallback (juce::ChangeBroadcaster*)
+    void EditTopBar::changeListenerCallback (juce::ChangeBroadcaster*)
     {
         updateFromModel();
     }
 
-    void TopBar::updateFromModel()
+    void EditTopBar::updateFromModel()
     {
         previousPresetButton.setEnabled (model.neighbourPreset (-1).has_value());
         nextPresetButton.setEnabled (model.neighbourPreset (1).has_value());
@@ -101,13 +101,13 @@ namespace rig
         repaint (titleBounds);   // 이름, *
     }
 
-    void TopBar::paint (juce::Graphics& g)
+    void EditTopBar::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.3f));
         live::drawPresetTitle (g, titleBounds, model.getPresetName(), model.isModified(), fontSize);
     }
 
-    void TopBar::resized()
+    void EditTopBar::resized()
     {
         auto area = getLocalBounds().reduced (8, 6);
         browserButton.setBounds (area.removeFromLeft (browserWidth));
@@ -129,9 +129,9 @@ namespace rig
     }
 
     // 씬 8개가 함께 바뀌는 큰 리셋이므로 경고를 띄운다 (리셋 단계는 Widgets.h showResetWarning)
-    void TopBar::resetPresetWithWarning()
+    void EditTopBar::resetPresetWithWarning()
     {
-        juce::Component::SafePointer<TopBar> safeThis (this);
+        juce::Component::SafePointer<EditTopBar> safeThis (this);
         showResetWarning (*this, "Preset Reset",
                           "Reset preset \"" + model.getPresetName() + "\"?\n\nAll blocks are removed and the 8 scenes go back to "
                               "their defaults.",

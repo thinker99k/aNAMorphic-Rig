@@ -2,9 +2,9 @@
 
 #include "AppPaths.h"
 #include "library/LibraryImport.h"
-#include "ui/PresetBrowser.h"
-#include "ui/PresetSaveDialog.h"
-#include "ui/SettingsDialog.h"
+#include "ui/edit/PresetBrowser.h"
+#include "ui/edit/PresetSaveDialog.h"
+#include "ui/edit/SettingsDialog.h"
 
 namespace rig
 {
@@ -59,7 +59,7 @@ namespace rig
             updateMuteButton();
         };
 
-        // 화면 전환: Live 는 늘 저장된 상태로만 들어간다 (Ignore 면 편집을 버리고). Live 의 이전 / 다음은 TopBar ◀ ▶ 와 같은 경로
+        // 화면 전환: Live 는 늘 저장된 상태로만 들어간다 (Ignore 면 편집을 버리고). Live 의 이전 / 다음은 EditTopBar ◀ ▶ 와 같은 경로
         editView.onLiveClicked = [this] { runGuarded ([this] { model.setView (RigModel::View::live); }, true); };
         liveView.onLiveOff     = [this] { model.setView (RigModel::View::edit); };
         liveView.onPresetStep  = [this] (int delta) { stepPreset (delta); };
@@ -286,7 +286,7 @@ namespace rig
         auto area = getLocalBounds();
 
         statusBar.setBounds (area.removeFromBottom (statusBarHeight));
-        liveView.setBounds (area);   // TopBar 자리까지. 보이는 쪽만 그려진다
+        liveView.setBounds (area);   // EditTopBar 자리까지. 보이는 쪽만 그려진다
 
         topBar.setBounds (area.removeFromTop (40));
 

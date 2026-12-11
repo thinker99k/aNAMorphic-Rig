@@ -1,6 +1,6 @@
-#include "PresetBar.h"
+#include "LiveTopBar.h"
 
-#include "ui/live/LiveStyle.h"
+#include "ui/LiveStyle.h"
 
 namespace rig
 {
@@ -35,22 +35,22 @@ namespace rig
         }
     }
 
-    PresetBar::PresetBar (RigModel& m) : model (m)
+    LiveTopBar::LiveTopBar (RigModel& m) : model (m)
     {
         model.addChangeListener (this);
     }
 
-    PresetBar::~PresetBar()
+    LiveTopBar::~LiveTopBar()
     {
         model.removeChangeListener (this);
     }
 
-    void PresetBar::changeListenerCallback (juce::ChangeBroadcaster*)
+    void LiveTopBar::changeListenerCallback (juce::ChangeBroadcaster*)
     {
         repaint();   // 프리셋 이름
     }
 
-    void PresetBar::resized()
+    void LiveTopBar::resized()
     {
         const auto area = getLocalBounds().reduced (live::gap);
         prevBounds = bottomBarCell (area, 0, stepCells);
@@ -58,7 +58,7 @@ namespace rig
         nextBounds = bottomBarCell (area, bottomBarCells - stepCells, stepCells);
     }
 
-    void PresetBar::paint (juce::Graphics& g)
+    void LiveTopBar::paint (juce::Graphics& g)
     {
         g.fillAll (live::barFill);
         g.setColour (live::border);
@@ -71,7 +71,7 @@ namespace rig
         live::drawPresetTitle (g, nameBounds, model.getPresetName(), false, titleFontSize);
     }
 
-    void PresetBar::mouseDown (const juce::MouseEvent& e)
+    void LiveTopBar::mouseDown (const juce::MouseEvent& e)
     {
         if (! isLeftClick (e) || onPresetStep == nullptr)
             return;

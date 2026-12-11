@@ -3,14 +3,14 @@
 namespace rig
 {
     LiveView::LiveView (RigModel& m, AudioEngine& e)
-        : presetBar (m),
+        : topBar (m),
           scenePads (m),
           footBar (m, e)
     {
         footBar.onLiveOff = [this] { if (onLiveOff) onLiveOff(); };
-        presetBar.onPresetStep = [this] (int delta) { if (onPresetStep) onPresetStep (delta); };
+        topBar.onPresetStep = [this] (int delta) { if (onPresetStep) onPresetStep (delta); };
 
-        addAndMakeVisible (presetBar);
+        addAndMakeVisible (topBar);
         addAndMakeVisible (scenePads);
         addAndMakeVisible (footBar);
     }
@@ -34,7 +34,7 @@ namespace rig
     void LiveView::resized()
     {
         auto area = getLocalBounds();
-        presetBar.setBounds (area.removeFromTop (barHeight));
+        topBar.setBounds (area.removeFromTop (barHeight));
         footBar.setBounds (area.removeFromBottom (barHeight));
         scenePads.setBounds (area);
     }

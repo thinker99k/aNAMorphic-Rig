@@ -1,6 +1,6 @@
 #include "SceneStompSwitch.h"
 
-#include "ui/live/LiveStyle.h"
+#include "ui/LiveStyle.h"
 
 namespace rig
 {
