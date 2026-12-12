@@ -259,7 +259,7 @@ namespace ar
         inputSmoothed.setCurrentAndTargetValue (inputGain.load (std::memory_order_relaxed));
         outputSmoothed.setCurrentAndTargetValue (outputGain.load (std::memory_order_relaxed));
         tunerFade.reset (sr, transitionSeconds);
-        tunerFade.setCurrentAndTargetValue (tunerActive.load (std::memory_order_relaxed) ? 1.0f : 0.0f);
+        tunerFade.setCurrentAndTargetValue (tunerMuted.load (std::memory_order_relaxed) ? 1.0f : 0.0f);
 
         if (owned != nullptr)
             owned->forEachBlock ([sr, bs] (Block& block)
@@ -400,7 +400,7 @@ namespace ar
 
         inputSmoothed.setTargetValue (inputGain.load (std::memory_order_relaxed));
         outputSmoothed.setTargetValue (outputGain.load (std::memory_order_relaxed));
-        tunerFade.setTargetValue (tunerActive.load (std::memory_order_relaxed) ? 1.0f : 0.0f);
+        tunerFade.setTargetValue (tunerMuted.load (std::memory_order_relaxed) ? 1.0f : 0.0f);
 
         for (int offset = 0; offset < numSamples && blockSize > 0; offset += blockSize)
         {
@@ -434,7 +434,7 @@ namespace ar
             // 출력 볼륨 (OUT 미터는 게인 뒤에서 잰다)
             outputSmoothed.applyGain (a, n);
 
-            // 튜너가 켜져 있으면 무음. 켜고 끌 때는 등전력(cos)으로 줄이고 키운다
+            // 튜너 뮤트면 무음. 켜고 끌 때는 등전력(cos)으로 줄이고 키운다
             if (tunerFade.isSmoothing())
                 for (int i = 0; i < n; ++i)
                     a[i] *= std::cos (tunerFade.getNextValue() * juce::MathConstants<float>::halfPi);

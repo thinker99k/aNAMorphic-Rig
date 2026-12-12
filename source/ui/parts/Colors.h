@@ -43,6 +43,10 @@ namespace ar::style
     inline const juce::Colour muteOn                 { 0xffffa500 };
     inline const juce::Colour muteOnFill             { 0xff3b2c12 };
 
+    // 튜너 뮤트 (튜너 모달 M, LiveFootBar Tuner Mute, 켜짐). MUTE 와 같은 모양
+    inline const juce::Colour tunerMuteOn            { 0xffffa500 };
+    inline const juce::Colour tunerMuteOnFill        { 0xff3b2c12 };
+
     // ParamBar 묶음 구분선 | (drawCellSeparator)
     inline const juce::Colour paramBarSeparator     { 0xff4c5860 };
 

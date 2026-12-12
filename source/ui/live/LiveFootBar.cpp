@@ -9,7 +9,8 @@ namespace ar
     namespace
     {
         // 칸: EditFootBar 와 같은 14칸 격자 (bottomBarCell). Scene / Stomp, Live 는 EditFootBar 와 같은 칸
-        //   [빈칸 0~7] [간이 튜너 8~10] [튜너 스위치 11] [Scene / Stomp 12] [Live 13]
+        //   [빈칸 0~6] [튜너 뮤트 7] [간이 튜너 8~10] [튜너 스위치 11] [Scene / Stomp 12] [Live 13]
+        constexpr int muteCell = 7;
         constexpr int stripCell = 8, stripCells = 3;
 
         constexpr float offAlpha = 0.35f;      // 튜너가 꺼져 있을 때 간이 튜너 칸
@@ -24,6 +25,20 @@ namespace ar
         miniTuner.setAlpha (offAlpha);
         addAndMakeVisible (miniTuner);
 
+        // 튜너 뮤트 (Live): 켜짐 = 출력 무음 (MUTE 대신 이 값. Model::applyOutput). 튜너가 켜져 있을 때만 누를 수 있다.
+        // 누르는 순간 (Live 의 다른 버튼과 같다), 누를 때마다 settings.json 에 저장
+        style::setIndicatorColours (tunerMuteButton, style::tunerMuteOnFill, style::tunerMuteOn);
+        disableHoverHighlight (tunerMuteButton);
+        tunerMuteButton.setTriggeredOnMouseDown (true);
+        tunerMuteButton.setToggleState (model.getTunerMute (Model::View::live), juce::dontSendNotification);
+        tunerMuteButton.setEnabled (false);
+        tunerMuteButton.onClick = [this]
+        {
+            model.setTunerMute (Model::View::live, ! model.getTunerMute (Model::View::live));
+            tunerMuteButton.setToggleState (model.getTunerMute (Model::View::live), juce::dontSendNotification);
+        };
+        addAndMakeVisible (tunerMuteButton);
+
     }
 
     LiveFootBar::~LiveFootBar()
@@ -37,7 +52,8 @@ namespace ar
             return;
 
         tunerOn = shouldBeOn;
-        engine.setTunerActive (tunerOn);   // 켜져 있는 동안 출력 무음. 켜고 끌 때 페이드는 엔진이 한다
+        model.setTunerOn (tunerOn);   // 켜져 있는 동안 출력 무음은 튜너 뮤트가 정한다. 페이드는 엔진이 한다
+        tunerMuteButton.setEnabled (tunerOn);
         analyzer.reset();
         miniTuner.setState ({});
         miniTuner.setAlpha (tunerOn ? 1.0f : offAlpha);   // 꺼져 있으면 튜너 칸 전체를 흐리게
@@ -60,6 +76,7 @@ namespace ar
         const auto area = getLocalBounds().reduced (style::liveBarInset);
         layoutCommon (area);   // Tuner, Scene|Stomp, Live 칸 (FootBar)
         miniTuner.setBounds (bottomBarCell (area, stripCell, stripCells));
+        tunerMuteButton.setBounds (bottomBarCell (area, muteCell));
     }
 
     void LiveFootBar::paint (juce::Graphics& g)

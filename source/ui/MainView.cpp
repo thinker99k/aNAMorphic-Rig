@@ -110,7 +110,7 @@ namespace ar
     void MainView::updateVolumeKnobs()
     {
         bottomBar.inputKnob.setValueDb (model.getInputGainDb());
-        bottomBar.outputKnob.setValueDb (model.isOutputMuted() ? AudioEngine::outputMinDb : model.getOutputGainDb());
+        bottomBar.outputKnob.setValueDb (model.isOutputSilenced() ? AudioEngine::outputMinDb : model.getOutputGainDb());
     }
 
     juce::var MainView::getViewState() const
@@ -259,8 +259,10 @@ namespace ar
 
     void MainView::updateMuteButton()
     {
-        // 상태의 주인은 Model. 버튼 토글 상태는 보여주기만 한다 (켜짐 표시 주황, 색은 BottomBar)
+        // 상태의 주인은 Model. 버튼 토글 상태는 보여주기만 한다 (켜짐 표시 주황, 색은 BottomBar).
+        // 튜너가 켜져 있는 동안은 MUTE 가 쓰이지 않으므로 흐리게·누를 수 없게 (켜짐 상태는 그대로)
         bottomBar.muteButton.setToggleState (model.isOutputMuted(), juce::dontSendNotification);
+        bottomBar.muteButton.setEnabled (! model.isTunerOn());
     }
 
     void MainView::timerCallback()

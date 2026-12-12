@@ -73,7 +73,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   │   ├── NamBlock.*                  .nam 캡처 (NAM Core) + 뒤에 EQ
 │   │   ├── IrBlock.*                   .wav IR (juce::dsp::Convolution) + 뒤에 L. Cut / H. Cut
 │   │   ├── Merge.h                     병렬 두 갈래 합류 (갈래별 게인)
-│   │   ├── AudioEngine.*               처리 핵심 (prepare / process / release): 직렬/병렬 체인 처리, 크로스페이드, 입출력 볼륨, 튜너 모드(출력 무음 + 입력 기록)
+│   │   ├── AudioEngine.*               처리 핵심 (prepare / process / release): 직렬/병렬 체인 처리, 크로스페이드, 입출력 볼륨, 튜너 뮤트(출력 무음 페이드) + 튜너 입력 기록
 │   │   └── param/                      블록 파라미터
 │   │       ├── common/                 BlockParams (파라미터 정의 + 지금 씬 값), ParamStage (블록 뒤 처리 틀), Biquad
 │   │       ├── nam/                    NamParams (B / M / T, Freq, Middle Q), EqStage (3밴드 peak EQ)
@@ -147,7 +147,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 
 ```
 ~/Documents/aNAMorphic-Rig/             (Windows: C:\Users\<user>\Documents\aNAMorphic-Rig)
-├── settings.json                       앱 전역 설정: 입력/출력 볼륨 dB(소수 1자리), 튜너 기준음 Hz(정수, 410~470, 기본 440), 마지막으로 열려 있던 프리셋 이름 `preset` (없거나 깨지면 기본값으로 생성, 볼륨 노브·튜너 기준음 드래그 끝, 기준음 입력 적용, 종료 시 저장)
+├── settings.json                       앱 전역 설정: 입력/출력 볼륨 dB(소수 1자리), 튜너 기준음 Hz(정수, 410~470, 기본 440), 튜너 뮤트 `editTunerMute` / `liveTunerMute`(기본 true), 마지막으로 열려 있던 프리셋 이름 `preset` (없거나 깨지면 기본값으로 생성, 볼륨 노브·튜너 기준음 드래그 끝, 기준음 입력 적용, 튜너 뮤트 누를 때, 종료 시 저장)
 ├── settings.json.bak                   깨진 settings.json 을 다시 만들 때 남기는 백업
 ├── audio-device.xml                    오디오 장치 설정 (처음 실행 시 기본 장치로 생성, Settings 에서 Save 하거나 종료할 때 저장). 입력 채널 하나, 출력 채널 하나 또는 스테레오 쌍도 여기에 (JUCE 형식, 고른 채널만 연다)
 ├── nam/                                *.nam 캡처를 여기에 넣으면 Selector NAM 목록에 표시
@@ -254,7 +254,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 - 플러그인은 `settings.json` 과 `audio-device.xml` 을 읽지도 쓰지도 않습니다(`Model` 의 `Host::plugin`). 새 인스턴스는 내장 프리셋, 볼륨 0 dB, 튜너 기준음 440 Hz 로 시작합니다.
 - 상태는 호스트가 달라 할 때 덩어리(JSON 글, UTF-8)로 넘기고 호스트 프로젝트에 들어갑니다(`Processor::getStateInformation()` / `setStateInformation()` → `Model::getState()` / `setState()`).
 - 플러그인은 꺼지지 않는 Standalone 입니다: 창을 닫았다 열어도, 프로젝트를 다시 열어도 닫기 전 그대로입니다. 덩어리 = `{ "version", "model", "view" }`.
-  - `model` = 모델(`Model`)이 가진 것 전부: 프리셋 이름(내장이면 빈 글), 저장 안 한 편집 표시(`*`), 볼륨, MUTE, 튜너 기준음, 모드(Edit / Live, Scene / Stomp), Stomp On/Off, 선택, 작업본 내용(프리셋 파일과 같은 내용), Undo / Redo 이력. 다시 열 때 이력의 블록까지 미리 로딩해 Undo 가 바로 됩니다(같은 DSP 를 쓰던 블록끼리는 한 번만).
+  - `model` = 모델(`Model`)이 가진 것 전부: 프리셋 이름(내장이면 빈 글), 저장 안 한 편집 표시(`*`), 볼륨, MUTE, 튜너 기준음, 튜너 뮤트, 모드(Edit / Live, Scene / Stomp), Stomp On/Off, 선택, 작업본 내용(프리셋 파일과 같은 내용), Undo / Redo 이력. 다시 열 때 이력의 블록까지 미리 로딩해 Undo 가 바로 됩니다(같은 DSP 를 쓰던 블록끼리는 한 번만).
   - `view` = 화면이 직접 가진 값 전부: Selector 의 탭·검색어·강조한 행·스크롤·표의 열 폭과 정렬, Map 스크롤. 화면 객체는 창을 닫으면 지워지므로 프로세서가 맡아 두고(`Processor::viewState`) 새 화면이 읽어 맞춥니다.
   - 돌아오지 않는 것: 모달(닫힌 상태로), 튜너(꺼진 상태로), 조작 도중의 순간 상태.
   - Standalone 은 지금처럼 켤 때 기본값으로 시작합니다(`model` / `view` 를 어디에도 적지 않음).
@@ -263,5 +263,5 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 
 ```json
 { "version": 1, "name": "Lead", "modified": true, "inputGainDb": 0.0, "outputGainDb": -3.5, "tunerPitch": 440,
-  "preset": { 프리셋 파일과 같은 내용 } }
+  "editTunerMute": true, "liveTunerMute": true, "preset": { 프리셋 파일과 같은 내용 } }
 ```

@@ -78,8 +78,9 @@ namespace ar
         float takeInputPeak() noexcept  { return inputPeak.exchange (0.0f); }
         float takeOutputPeak() noexcept { return outputPeak.exchange (0.0f); }
 
-        // 튜너: 켜져 있는 동안 출력은 무음 (체인은 계속 처리. 켜고 끌 때 transitionSeconds 동안 등전력으로 줄이고 키운다)
-        void setTunerActive (bool shouldBeActive) noexcept { tunerActive.store (shouldBeActive, std::memory_order_relaxed); }
+        // 튜너 뮤트: true 인 동안 출력은 무음 (체인은 계속 처리. 켜고 끌 때 transitionSeconds 동안 등전력으로 줄이고 키운다).
+        // 언제 켤지는 Model::applyOutput 이 정한다 (튜너가 켜져 있고 그 모드의 튜너 뮤트가 켜져 있을 때)
+        void setTunerMuted (bool shouldBeMuted) noexcept { tunerMuted.store (shouldBeMuted, std::memory_order_relaxed); }
 
         // 튜너 피치 분석용 (UI 스레드): 입력 채널의 입력 볼륨 전 신호의 최근 numSamples 개.
         // 데이터가 부족하거나 복사 중에 덮어쓰였으면 false
@@ -179,7 +180,7 @@ namespace ar
         juce::SmoothedValue<float> inputSmoothed { 1.0f }, outputSmoothed { 1.0f };
 
         // 튜너 무음 진행 (오디오 스레드 전용): 0 = 소리, 1 = 무음. transitionSeconds 동안 선형으로 가고, 게인은 cos (등전력)
-        std::atomic<bool> tunerActive { false };
+        std::atomic<bool> tunerMuted { false };
         juce::SmoothedValue<float> tunerFade { 0.0f };
 
         // 가장 최근 샘플을 덮어쓰는 링 버퍼. 쓰는 쪽은 오디오 스레드 하나, 읽는 쪽은 UI 스레드 하나

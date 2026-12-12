@@ -13,6 +13,10 @@ namespace ar
         const juce::Rectangle<int> gaugeBounds  { 8, 8, TunerGauge::panelWidth, TunerGauge::panelHeight };
 
         constexpr int pixelsPerHz = 2;   // 값 상자를 위아래로 끌 때 1 Hz 당 픽셀 (위 = 올림)
+
+        // M (튜너 뮤트): 오른쪽 아래, cents 글자 줄(게이지 y 208 ~ 232)과 가운데를 맞춘다
+        constexpr int muteSize = 28;
+        const juce::Rectangle<int> muteBounds { contentWidth - 12 - muteSize, 8 + 220 - muteSize / 2, muteSize, muteSize };
     }
 
     TunerWindow::TunerWindow (AudioEngine& engine, Model& model, juce::Component* parent, std::function<void()> onClosed)
@@ -88,16 +92,28 @@ namespace ar
         addAndMakeVisible (pitchLabel);
 
         updatePitchLabel();
+
+        // 튜너 뮤트 (Edit): 켜짐 = 출력 무음 (MUTE 대신 이 값. Model::applyOutput). 누를 때마다 settings.json 에 저장
+        style::setIndicatorColours (muteButton, style::tunerMuteOnFill, style::tunerMuteOn);
+        disableHoverHighlight (muteButton);
+        muteButton.setToggleState (model.getTunerMute (Model::View::edit), juce::dontSendNotification);
+        muteButton.onClick = [this]
+        {
+            model.setTunerMute (Model::View::edit, ! model.getTunerMute (Model::View::edit));
+            muteButton.setToggleState (model.getTunerMute (Model::View::edit), juce::dontSendNotification);
+        };
+        addAndMakeVisible (muteButton);
+
         setSize (contentWidth, contentHeight);
 
-        engine.setTunerActive (true);
+        model.setTunerOn (true);
         startTimerHz (TunerAnalyzer::refreshHz);
     }
 
     TunerModal::~TunerModal()
     {
         stopTimer();
-        engine.setTunerActive (false);   // close() 에서 이미 했어도 안전하다
+        model.setTunerOn (false);   // close() 에서 이미 했어도 안전하다
     }
 
     void TunerModal::close()
@@ -109,7 +125,7 @@ namespace ar
         auto callback = onClosed;
 
         stopTimer();
-        engine.setTunerActive (false);   // 소리를 되살리는 페이드는 엔진이 한다
+        model.setTunerOn (false);   // 출력 무음은 다시 MUTE 가 정한다 (페이드는 엔진이 한다)
 
         if (callback)
             callback();
@@ -175,5 +191,6 @@ namespace ar
         gauge.setBounds (gaugeBounds);
 
         pitchLabel.setBounds (TunerGauge::pitchArea() + gaugeBounds.getPosition());   // 게이지 위에 겹친다
+        muteButton.setBounds (muteBounds);
     }
 }

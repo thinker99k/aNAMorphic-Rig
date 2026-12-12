@@ -16,6 +16,7 @@ NAM(Neural Amp Modeler) based multi-effector plugin
 2. 앰프·페달 캡처(`.nam`)와 캐비닛 IR(`.wav`) 파일을 앱으로 끌어 놓습니다. 각각 `nam`, `ir` 폴더에 복사됩니다
 3. 오른쪽 위 **Settings...** 에서 기타를 연결한 오디오 인터페이스와 기타가 꽂힌 입력 채널(Input channel), 소리가 나갈 출력 채널(Output channel)을 고르고 **Save** 를 누릅니다. 고른 채널은 패치맵의 **IN** / **OUT** 에 표시됩니다 (모든 프리셋 공통). 설정창 왼쪽 아래 **Open Source** 에서 이 프로그램과 들어 있는 오픈 소스의 라이선스를 볼 수 있습니다
 4. 아래쪽 **INPUT / OUTPUT** 노브로 볼륨을 맞춥니다. 소리를 잠깐 끄려면 **MUTE** 를 누릅니다
+5. 튜너(Edit 의 **Tuner** 창, Live 의 **Tuner** 스위치)가 켜져 있는 동안은 MUTE 대신 튜너의 뮤트(튜너 창 오른쪽 아래 **M**, Live 의 **Tuner Mute**)가 소리를 끕니다. 둘 다 처음엔 켜져 있고(무음), 끄면 튜닝하면서 소리를 들을 수 있습니다. Edit / Live 따로 기억합니다
 
 ### 소리 만들기
 화면 위쪽에 `IN → 블록 → … → OUT` 으로 이어진 체인이 보입니다. 기타 소리는 왼쪽에서 오른쪽으로 블록을 차례로 지납니다.
@@ -95,6 +96,6 @@ NAM(Neural Amp Modeler) based multi-effector plugin
 - `nam/` : `.nam` 캡처 파일을 여기에 넣으면 블록 선택기의 NAM 목록에 나타납니다
 - `ir/` : `.wav` IR 파일을 여기에 넣으면 블록 선택기의 IR 목록에 나타납니다
 - `preset/` : 프리셋 파일 `{이름}.json` 이 저장됩니다 (**Save** 를 누를 때만)
-- `settings.json`, `audio-device.xml` : 볼륨·튜너 기준음·마지막 프리셋 이름과 오디오 장치·채널 설정
+- `settings.json`, `audio-device.xml` : 볼륨·튜너 기준음·튜너 뮤트·마지막 프리셋 이름과 오디오 장치·채널 설정
 
 코드 구조와 파일 형식은 [개발 문서](docs/DEVELOPMENT.md) 를 보세요.

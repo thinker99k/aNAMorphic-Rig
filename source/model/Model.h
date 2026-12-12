@@ -165,12 +165,23 @@ namespace ar
         float getInputGainDb() const noexcept  { return inputGainDb; }
         float getOutputGainDb() const noexcept { return outputGainDb; }
         void setInputGainDb (float db);
-        void setOutputGainDb (float db);   // 뮤트도 함께 해제한다
+        void setOutputGainDb (float db);   // 뮤트도 함께 해제한다 (튜너가 켜져 있는 동안은 그대로)
         void saveAppSettings();             // 볼륨 노브·튜너 기준음 끌기가 끝났을 때, 기준음 입력 적용 때 settings.json 에 저장 (플러그인은 아무것도 안 한다)
 
-        // 출력 뮤트: settings.json 에 저장하지 않고 프리셋을 바꿔도 유지된다. 뮤트 중에도 outputGainDb 는 원래 값
+        // 출력 뮤트 (BottomBar MUTE): settings.json 에 저장하지 않고 프리셋을 바꿔도 유지된다. 뮤트 중에도 outputGainDb 는 원래 값.
+        // 튜너가 켜져 있는 동안은 쓰이지 않는다 (켜짐 상태만 그대로 두었다가 튜너를 끄면 다시 적용)
         bool isOutputMuted() const noexcept { return outputMuted; }
         void setOutputMuted (bool shouldBeMuted);
+        bool isOutputSilenced() const noexcept { return outputMuted && ! tunerOn; }   // MUTE 가 지금 쓰이고 있다 (출력 노브 표시)
+
+        // 튜너 (Edit = 튜너 모달, Live = LiveFootBar 튜너 스위치). 켜져 있는 동안 출력 무음은 MUTE 대신 그 모드의 튜너 뮤트로 정한다.
+        // 튜너는 저장하지 않는다 (늘 꺼진 채로 시작). 켜고 끌 때 변경 알림 (BottomBar MUTE 흐리게)
+        bool isTunerOn() const noexcept { return tunerOn; }
+        void setTunerOn (bool shouldBeOn);
+
+        // 튜너 뮤트: Edit / Live 따로, 기본 true. 볼륨과 같은 곳에 저장 (settings.json editTunerMute / liveTunerMute, 플러그인은 덩어리)
+        bool getTunerMute (View view) const noexcept { return view == View::live ? liveTunerMute : editTunerMute; }
+        void setTunerMute (View view, bool shouldMute);   // settings.json 에도 바로 저장
 
         // 튜너 A4 기준음 (Hz 정수, 볼륨과 같은 곳에 저장). settings.json 저장 시점은 볼륨과 같다 (노브 드래그 끝, 앱 종료)
         static constexpr int tunerPitchMinHz = 410, tunerPitchMaxHz = 470, tunerPitchDefaultHz = 440;
@@ -370,6 +381,7 @@ namespace ar
         void applyPresetJson (const juce::var&, StateReader* = nullptr);   // 프리셋 파일 내용 -> 작업본 (빈 값이면 블록 없는 기본 프리셋)
         void loadSettings();
         void saveSettings() const;
+        void applyOutput();   // 출력 볼륨·MUTE·튜너 뮤트를 엔진에 (출력 무음을 정하는 곳은 여기 하나)
         void applySettingsJson (const juce::var&);   // 볼륨·튜너 기준음 (settings.json 과 덩어리가 같은 칸 이름)
         void changed();   // 이력 + 체인 재구성 + UI 알림
         void applyCurrentScene();   // 모든 DSP 의 On/Off 와 Merge 게인을 현재 씬 값으로
@@ -397,6 +409,8 @@ namespace ar
         juce::String startPreset;               // settings.json 에서 읽은 마지막 프리셋 이름 (빈 글 = 내장)
         float inputGainDb = 0.0f, outputGainDb = 0.0f;
         bool outputMuted = false;               // loadPreset() 에서 초기화하지 않는다
+        bool tunerOn = false;                   // 저장하지 않는다
+        bool editTunerMute = true, liveTunerMute = true;
         int tunerPitchHz = tunerPitchDefaultHz;
         std::vector<Item> chain;
         juce::uint64 selectedSlotId = 0, selectedParallelId = 0;   // 0 = 선택 없음

@@ -24,7 +24,7 @@ namespace ar
         TunerModal (AudioEngine& engine, Model& model);
         ~TunerModal() override;
 
-        void close();   // 튜너를 끄고 (무음 해제) onClosed 호출. 두 번 불러도 한 번만
+        void close();   // 튜너를 끄고 (출력 무음은 다시 MUTE 가 정한다) onClosed 호출. 두 번 불러도 한 번만
         std::function<void()> onClosed;
 
         void paint (juce::Graphics&) override;
@@ -49,6 +49,7 @@ namespace ar
 
         TunerGauge gauge;
         LeftClickOnly<juce::Label> pitchLabel;   // 클릭하면 직접 입력
+        LeftClickOnly<juce::TextButton> muteButton { "M" };   // Edit 튜너 뮤트 (켜짐 = 출력 무음. 꺼짐 = 튜너를 켠 채 소리가 난다)
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TunerModal)
     };

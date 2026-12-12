@@ -73,7 +73,7 @@ namespace ar
         juce::var getViewState() const;
         void setViewState (const juce::var&);
         void changeListenerCallback (juce::ChangeBroadcaster*) override;   // 모델이 바뀌면 화면 모드
-        void openTuner();          // 튜너 모달 열기 (닫기는 모달의 X / ESC). 열려 있는 동안 출력 무음 (AudioEngine::setTunerActive)
+        void openTuner();          // 튜너 모달 열기 (닫기는 모달의 X / ESC). 열려 있는 동안 출력 무음은 튜너 뮤트가 정한다 (Model::setTunerOn)
         void libraryImported (const LibraryImportResult&);   // 드롭 가져오기가 끝난 뒤 (메시지 스레드)
 
         juce::AudioDeviceManager* deviceManager;

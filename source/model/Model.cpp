@@ -149,8 +149,9 @@ namespace ar
     //==============================================================================
     // 앱 전역 설정 : ~/Documents/aNAMorphic-Rig/settings.json  (JSON). Standalone 만 (플러그인은 읽지도 쓰지도 않는다)
     //
-    //  { "version": 1, "inputGainDb": 0.0, "outputGainDb": -3.5, "tunerPitch": 440, "preset": "Lead" }
-    //  tunerPitch 가 숫자가 아니면 440, 범위 밖은 410 ~ 470 으로 자른다
+    //  { "version": 1, "inputGainDb": 0.0, "outputGainDb": -3.5, "tunerPitch": 440, "editTunerMute": true, "liveTunerMute": true,
+    //    "preset": "Lead" }
+    //  tunerPitch 가 숫자가 아니면 440, 범위 밖은 410 ~ 470 으로 자른다. editTunerMute / liveTunerMute 가 true / false 가 아니면 true
     //  preset = 마지막으로 열려 있던 프리셋 이름 (다음 시작 때 연다. 내장 프리셋이면 빈 글)
 
     void Model::loadSettings()
@@ -163,7 +164,7 @@ namespace ar
         }
 
         engine.setInputGainDb (inputGainDb);
-        engine.setOutputGainDb (outputGainDb);
+        applyOutput();
     }
 
     void Model::applySettingsJson (const juce::var& json)
@@ -177,6 +178,10 @@ namespace ar
 
         if (pitch.isInt() || pitch.isDouble())
             setTunerPitchHz ((int) std::lround ((double) pitch));
+
+        const auto boolOr = [] (const juce::var& v, bool fallback) { return v.isBool() ? (bool) v : fallback; };
+        editTunerMute = boolOr (json.getProperty ("editTunerMute", {}), true);
+        liveTunerMute = boolOr (json.getProperty ("liveTunerMute", {}), true);
     }
 
     void Model::saveSettings() const
@@ -189,6 +194,8 @@ namespace ar
         root->setProperty ("inputGainDb", steps::roundTo (inputGainDb, steps::dbDecimals));    // float 꼬리 없이
         root->setProperty ("outputGainDb", steps::roundTo (outputGainDb, steps::dbDecimals));
         root->setProperty ("tunerPitch", tunerPitchHz);
+        root->setProperty ("editTunerMute", editTunerMute);
+        root->setProperty ("liveTunerMute", liveTunerMute);
         root->setProperty ("preset", presetBuiltIn ? juce::String() : presetName);
 
         // 소수 자릿수 0 = 필요한 만큼 (프리셋 파일과 같다)
@@ -279,11 +286,11 @@ namespace ar
     // 플러그인 상태 덩어리의 "model" (호스트 프로젝트에 들어간다. JSON) = 모델이 가진 것 전부
     //
     //  { "name": "Lead", "modified": true, "inputGainDb": 0.0, "outputGainDb": -3.5, "muted": false, "tunerPitch": 440,
-    //    "view": "edit", "play": "scene", "stompOn": [8], "selection": { "slot": 3, "parallel": 0 },
+    //    "editTunerMute": true, "liveTunerMute": true, "view": "edit", "play": "scene", "stompOn": [8], "selection": { "slot": 3, "parallel": 0 },
     //    "preset": { 프리셋 파일과 같은 내용 }, "undo": [ 이력 ], "redo": [ 이력 ] }
     //  name     = 열려 있던 프리셋 이름 (내장 프리셋이면 빈 글. settings.json 의 "preset" 과 같다)
     //  modified = 저장 안 한 편집이 있었다 (화면의 *)
-    //  볼륨·튜너 기준음은 settings.json 과 같은 칸 이름, 같은 범위
+    //  볼륨·튜너 기준음·튜너 뮤트는 settings.json 과 같은 칸 이름, 같은 범위
     //  이력 한 칸 = { "blocks", "sceneNames", "scene", "selection", "otherSelection", "touched", "otherTouched" } (Snapshot)
     //  덩어리 안의 블록·병렬에는 프리셋 파일에 없는 칸이 더 있다 (StateWriter):
     //    id        = 선택·이력이 가리키는 번호
@@ -306,6 +313,8 @@ namespace ar
         root->setProperty ("outputGainDb", steps::roundTo (outputGainDb, steps::dbDecimals));
         root->setProperty ("muted", outputMuted);
         root->setProperty ("tunerPitch", tunerPitchHz);
+        root->setProperty ("editTunerMute", editTunerMute);
+        root->setProperty ("liveTunerMute", liveTunerMute);
         root->setProperty ("view", mode.view == View::live ? "live" : "edit");
         root->setProperty ("play", mode.play == PlayMode::stomp ? "stomp" : "scene");
         root->setProperty ("stompOn", stomps);
@@ -452,7 +461,7 @@ namespace ar
 
         // 뮤트 중이면 새 프리셋의 출력 값은 멤버에만 두고 엔진에는 계속 무음
         engine.setInputGainDb (inputGainDb);
-        engine.setOutputGainDb (outputMuted ? AudioEngine::outputMinDb : outputGainDb);
+        applyOutput();
 
         // 새 프리셋의 블록이 모두 준비(또는 실패)될 때까지 옛 프리셋 소리를 유지했다가 한 번에 크로스페이드
         waitingForLoads = true;
@@ -583,8 +592,11 @@ namespace ar
     void Model::setOutputGainDb (float db)
     {
         outputGainDb = juce::jlimit (AudioEngine::outputMinDb, AudioEngine::outputMaxDb, db);
-        outputMuted = false;
-        engine.setOutputGainDb (outputGainDb);
+
+        if (! tunerOn)   // 튜너가 켜져 있는 동안 MUTE 는 쓰이지 않으므로 켜짐 상태를 그대로 둔다 (튜너를 끄면 다시 적용)
+            outputMuted = false;
+
+        applyOutput();
     }
 
     void Model::saveAppSettings()
@@ -596,7 +608,37 @@ namespace ar
     {
         // 저장하지 않는다: settings.json 에는 뮤트 전 원래 값(outputGainDb)이 남는다
         outputMuted = shouldBeMuted;
-        engine.setOutputGainDb (outputMuted ? AudioEngine::outputMinDb : outputGainDb);
+        applyOutput();
+    }
+
+    void Model::setTunerOn (bool shouldBeOn)
+    {
+        if (tunerOn == shouldBeOn)
+            return;
+
+        tunerOn = shouldBeOn;
+        applyOutput();
+        sendChangeMessage();   // BottomBar MUTE 흐리게 / 되살리기
+    }
+
+    void Model::setTunerMute (View view, bool shouldMute)
+    {
+        (view == View::live ? liveTunerMute : editTunerMute) = shouldMute;
+        applyOutput();
+        saveSettings();   // 누를 때마다 (볼륨 노브 끌기 끝과 같이)
+    }
+
+    // 출력 무음을 정하는 곳은 여기 하나: 튜너가 켜져 있으면 지금 모드의 튜너 뮤트, 아니면 MUTE.
+    // 둘 다 엔진이 transitionSeconds 동안 넘긴다 (MUTE = 출력 볼륨 스무딩, 튜너 뮤트 = 등전력 페이드).
+    // MUTE 의 무음은 튜너가 실제로 소리를 내보낼 때만 푼다: 튜너 뮤트로 막혀 있는 동안 MUTE 까지 풀면
+    // 출력 볼륨이 올라가는 동안 튜너 페이드가 내려가 그 사이로 소리가 샌다 (MUTE 켜짐에서 튜너를 켤 때·끌 때)
+    void Model::applyOutput()
+    {
+        const bool tunerMuted = tunerOn && getTunerMute (mode.view);
+        const bool tunerPasses = tunerOn && ! tunerMuted;
+
+        engine.setOutputGainDb (outputMuted && ! tunerPasses ? AudioEngine::outputMinDb : outputGainDb);
+        engine.setTunerMuted (tunerMuted);
     }
 
     void Model::setTunerPitchHz (int hz)
