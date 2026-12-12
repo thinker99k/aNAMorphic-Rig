@@ -5,7 +5,7 @@
 
 #include <memory>
 
-namespace rig
+namespace ar
 {
     // 블록 종류와 파일로 블록을 만든다. params 가 있으면 그 종류의 파라미터 단계(EQ, 컷 등)와 공용 Output 을 블록 뒤에 건다.
     // 무거운 작업이므로 백그라운드 스레드에서 호출할 것. 실패하면 nullptr 과 error.

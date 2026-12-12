@@ -235,7 +235,6 @@ endif()
 set(AR_SOURCES
         source/Main.cpp
         source/AppPaths.cpp
-        source/Defaults.cpp
         source/engine/AudioEngine.cpp
         source/engine/NamBlock.cpp
         source/engine/IrBlock.cpp
@@ -243,40 +242,42 @@ set(AR_SOURCES
         source/engine/param/common/BlockParams.cpp
         source/engine/param/nam/EqStage.cpp
         source/engine/param/ir/CutStage.cpp
-        source/model/RigModel.cpp
-        source/processor/RigProcessor.cpp
+        source/model/Model.cpp
+        source/processor/Processor.cpp
+        source/processor/DeviceBridge.cpp
         source/library/NamMetadata.cpp
         source/library/LibraryImport.cpp
         source/library/PresetLibrary.cpp
         source/tuner/PitchDetector.cpp
-        source/tuner/TunerGauge.cpp
-        source/tuner/TunerDialog.cpp
-        source/tuner/TunerButton.cpp
+        source/ui/edit/TunerGauge.cpp
+        source/ui/edit/TunerModal.cpp
         source/tuner/TunerAnalyzer.cpp
-        source/tuner/TunerStrip.cpp
-        source/ui/MainComponent.cpp
-        source/ui/PluginEditor.cpp
-        source/ui/TopBar.cpp
-        source/ui/SettingsDialog.cpp
-        source/ui/PresetSaveDialog.cpp
-        source/ui/PresetBrowser.cpp
-        source/ui/edit/ChainView.cpp
+        source/ui/live/MiniTuner.cpp
+        source/ui/MainView.cpp
+        source/ui/PluginWindow.cpp
+        source/ui/StandaloneWindow.cpp
+        source/ui/edit/EditTopBar.cpp
+        source/ui/edit/SettingsModal.cpp
+        source/ui/edit/LicenseModal.cpp
+        source/ui/edit/PresetSaveModal.cpp
+        source/ui/edit/PresetBrowserModal.cpp
+        source/ui/edit/Map.cpp
         source/ui/edit/ParamBar.cpp
         source/ui/edit/ParamPanel.cpp
         source/ui/edit/NamParamPanel.cpp
         source/ui/edit/IrParamPanel.cpp
-        source/ui/edit/SceneBar.cpp
-        source/ui/edit/BlockEditor.cpp
+        source/ui/edit/EditFootBar.cpp
+        source/ui/edit/Selector.cpp
         source/ui/edit/EditView.cpp
         source/ui/live/LiveView.cpp
-        source/ui/live/ScenePads.cpp
-        source/ui/live/PresetBar.cpp
-        source/ui/live/LiveStatusBar.cpp
-        source/ui/StatusBar.cpp
-        source/ui/SceneStompSwitch.cpp
-        source/ui/GainKnob.cpp
-        source/ui/ParamKnob.cpp
-        source/ui/SpectrumWindow.cpp   # [SPECTRUM] 테스트용
+        source/ui/live/PadGrid.cpp
+        source/ui/live/LiveTopBar.cpp
+        source/ui/live/LiveFootBar.cpp
+        source/ui/BottomBar.cpp
+        source/ui/FootBar.cpp
+        source/ui/VolumeKnob.cpp
+        source/ui/edit/ParamKnob.cpp
+        source/ui/edit/SpectrumWindow.cpp   # [SPECTRUM] 테스트용
 )
 
 # Noto Sans v2.015 (OFL): https://github.com/notofonts/latin-greek-cyrillic/releases/tag/NotoSans-v2.015
@@ -287,6 +288,18 @@ juce_add_binary_data(NotoSansFonts
     SOURCES
         resources/fonts/NotoSans-Regular.ttf
         resources/fonts/NotoSans-Bold.ttf)
+
+# 라이선스 고지 (Settings > Open Source): 원문을 실행 파일에 넣는다
+juce_add_binary_data(LicenseTexts
+    HEADER_NAME LicenseData.h
+    NAMESPACE LicenseData
+    SOURCES
+        LICENSE.txt
+        OFL.txt
+        "${AR_JUCE_DIR}/LICENSE.md"
+        "${AR_NAMCORE_DIR}/LICENSE"
+        "${AR_NAMCORE_DIR}/Dependencies/eigen/COPYING.MPL2"
+        resources/licenses/nlohmann_json.txt)
 
 juce_add_plugin(aNAMorphic-Rig
     VERSION "${PROJECT_VERSION}"
@@ -306,8 +319,7 @@ juce_add_plugin(aNAMorphic-Rig
     NEEDS_CURL FALSE)
 
 target_sources(aNAMorphic-Rig PRIVATE
-    ${AR_SOURCES}
-    source/processor/PluginEntry.cpp)
+    ${AR_SOURCES})
 
 # NAM 의 .o 를 최종 타깃마다 직접 링크 (위 namcore 주석)
 foreach(_final aNAMorphic-Rig_Standalone aNAMorphic-Rig_AU)
@@ -358,6 +370,7 @@ target_compile_definitions(aNAMorphic-Rig PRIVATE
 target_link_libraries(aNAMorphic-Rig
     PRIVATE
         NotoSansFonts
+        LicenseTexts
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC

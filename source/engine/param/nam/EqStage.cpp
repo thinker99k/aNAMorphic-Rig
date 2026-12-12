@@ -1,6 +1,6 @@
 #include "EqStage.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {

@@ -1,9 +1,11 @@
 #include "NamParamPanel.h"
 
 #include "engine/param/nam/NamParams.h"
-#include "model/RigModel.h"
+#include "model/Model.h"
+#include "ui/parts/Grid.h"
+#include "ui/parts/Style.h"
 
-namespace rig
+namespace ar
 {
     using P = NamParams;
     using VT = ParamKnob::ValueType;
@@ -14,7 +16,7 @@ namespace rig
         constexpr int separatorsAfter[] = { 2, 9 };         // 이 칸 뒤에 구분선: Gain | EQ | Presence·Resonance
     }
 
-    NamParamPanel::NamParamPanel (RigModel& m)
+    NamParamPanel::NamParamPanel (Model& m)
         : model (m),
           gain       ("Gain",      P::gainMinDb,   P::gainMaxDb,   P::gainDefaultDb,   VT::Db),
           bass       ("Bass",      P::gainMinDb,   P::gainMaxDb,   P::gainDefaultDb,   VT::Db),
@@ -65,7 +67,7 @@ namespace rig
     void NamParamPanel::paint (juce::Graphics& g)
     {
         for (const int cell : separatorsAfter)
-            drawCellSeparator (g, getLocalBounds(), cell);
+            style::drawCellSeparator (g, getLocalBounds(), cell);
     }
 
     void NamParamPanel::resized()

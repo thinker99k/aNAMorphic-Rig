@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace rig
+namespace ar
 {
     // NAM 블록 파라미터 정의 (값은 BlockParams, 번호는 Index). 모두 항상 켜져 있다 (0 dB = 그대로)
     //  - Gain: 모델 앞 입력 게인 (드라이브)

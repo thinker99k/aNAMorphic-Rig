@@ -1,6 +1,6 @@
 #include "NamMetadata.h"
 
-namespace rig
+namespace ar
 {
     std::optional<NamMetadata> readNamMetadata (const juce::File& file, juce::String& error)
     {

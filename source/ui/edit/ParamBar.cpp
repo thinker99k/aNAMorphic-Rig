@@ -2,8 +2,12 @@
 
 #include "ValueSteps.h"
 #include "engine/param/common/BlockParams.h"
+#include "ui/parts/Grid.h"
+#include "ui/parts/ValueText.h"
+#include "ui/parts/Controls.h"
+#include "ui/parts/Style.h"
 
-namespace rig
+namespace ar
 {
     namespace
     {
@@ -13,7 +17,7 @@ namespace rig
 
         juce::NormalisableRange<double> levelRange()
         {
-            return { RigModel::mergeMinDb, RigModel::mergeMaxDb,
+            return { Model::mergeMinDb, Model::mergeMaxDb,
                      [] (double start, double end, double p)        // 0..1 -> dB
                      {
                          return p <= 0.0 ? start : juce::jlimit (start, end, levelDbPerHalf * std::log2 (p));
@@ -28,15 +32,14 @@ namespace rig
                      } };
         }
 
-        constexpr float levelTextSize = 14.0f;   // 합류 화면의 갈래 이름(굵게) / dB 글자
 
         juce::String levelText (double db)
         {
-            return db <= RigModel::mergeMinDb ? juce::String ("-inf dB") : juce::String (db, 1) + " dB";
+            return db <= Model::mergeMinDb ? juce::String ("-inf dB") : juce::String (db, 1) + " dB";
         }
     }
 
-    ParamBar::ParamBar (RigModel& m) : model (m)
+    ParamBar::ParamBar (Model& m) : model (m)
     {
         powerButton.onClick = [this] { model.setOn (model.getSelectedSlotId(), powerButton.getToggleState()); };
         addAndMakeVisible (powerButton);
@@ -50,7 +53,7 @@ namespace rig
             };
 
             branchLabel[(size_t) b].setText (b == 0 ? "Upper" : "Lower", juce::dontSendNotification);
-            branchLabel[(size_t) b].setFont (juce::FontOptions (levelTextSize, juce::Font::bold));
+            branchLabel[(size_t) b].setFont (juce::FontOptions (style::paramBarNameSize, juce::Font::bold));
             branchLabel[(size_t) b].setJustificationType (juce::Justification::centredLeft);
             branchLabel[(size_t) b].setBorderSize ({});   // 글자 끝 = 홈 끝 (Label 기본 여백 없이)
 
@@ -61,7 +64,7 @@ namespace rig
             slider.setNormalisableRange (levelRange());
             slider.setScrollWheelEnabled (false);   // 휠은 드래그 끝(저장)이 오지 않으므로 막는다
             slider.setSliderSnapsToMousePosition (false);   // 클릭만으로는 값이 그대로, 끈 거리만큼 지금 값에서 움직인다 (잘못 눌러 레벨이 튀지 않게)
-            slider.setDoubleClickReturnValue (true, RigModel::mergeDefaultDb);   // JUCE 가 드래그 시작/끝도 보내 저장된다
+            slider.setDoubleClickReturnValue (true, Model::mergeDefaultDb);   // JUCE 가 드래그 시작/끝도 보내 저장된다
 
             // 드래그 중에는 소리만, 드래그 끝에 저장
             slider.onValueChange = [this, b]
@@ -75,10 +78,9 @@ namespace rig
             };
 
             // 값 칸에서 Enter: 손으로 친 레벨 = 조작 한 번 (끌기 끝과 같이 저장)
-            levelValue[(size_t) b].setFontSize (levelTextSize);
             levelValue[(size_t) b].onCommit = [this, b] (const juce::String& typed)
             {
-                if (const auto db = parseValueText (typed, (double) RigModel::mergeMinDb))
+                if (const auto db = parseValueText (typed, (double) Model::mergeMinDb))
                 {
                     levelSlider[(size_t) b].setValue (*db, juce::dontSendNotification);   // 범위 안으로, 0.1 dB 단위
                     model.setBranchLevel (model.getSelectedParallelId(), b, (float) levelSlider[(size_t) b].getValue(), true);
@@ -90,11 +92,11 @@ namespace rig
                 addChildComponent (c);
         }
 
-        levelResetButton.onClick = [this] { model.resetLevels (model.getSelectedParallelId()); };
-        addChildComponent (levelResetButton);
+        resetLevelsButton.onClick = [this] { model.resetLevels (model.getSelectedParallelId()); };
+        addChildComponent (resetLevelsButton);
 
-        paramResetButton.onClick = [this] { model.resetBlockParams (model.getSelectedSlotId()); };
-        addChildComponent (paramResetButton);
+        resetParamsButton.onClick = [this] { model.resetBlockParams (model.getSelectedSlotId()); };
+        addChildComponent (resetParamsButton);
 
         // 공용 Output: 파라미터가 있는 블록 종류 모두 (번호는 종류마다 BlockParams::outputIndex). 드래그가 끝나면 저장
         auto setOutput = [this] (bool save)
@@ -135,8 +137,8 @@ namespace rig
                                                                      &levelSlider[(size_t) b], &levelValue[(size_t) b] })
                 c->setVisible (isMerge);
 
-        levelResetButton.setVisible (isMerge);
-        paramResetButton.setVisible (false);   // 블록이면 아래에서 패널이 있을 때만
+        resetLevelsButton.setVisible (isMerge);
+        resetParamsButton.setVisible (false);   // 블록이면 아래에서 패널이 있을 때만
         outputKnob.setVisible (false);
         repaint();   // 공용 Output 앞 구분선 (Output 이 보일 때만 그린다)
 
@@ -171,14 +173,14 @@ namespace rig
             panel->refresh();
         }
 
-        paramResetButton.setVisible (panel != nullptr);
+        resetParamsButton.setVisible (panel != nullptr);
         outputKnob.setVisible (panel != nullptr);
 
         if (panel != nullptr)
             outputKnob.setValue (model.getParam (*slot, BlockParams::outputIndex (type)));
     }
 
-    void ParamBar::updateMerge (const RigModel::Parallel& parallel)
+    void ParamBar::updateMerge (const Model::Parallel& parallel)
     {
         for (int b = 0; b < 2; ++b)
         {
@@ -196,32 +198,32 @@ namespace rig
         const float cy = (float) y + (float) height * 0.5f;
         constexpr float grooveHeight = 4.0f;
 
-        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        g.setColour (style::faderGroove);
         g.fillRect (juce::Rectangle<float> ((float) x, cy - grooveHeight * 0.5f, (float) width, grooveHeight));
 
         // 손잡이: 짙은 회색 사각 + 밝은 테두리 + 가운데 흰 선 (움직이는 방향에 수직)
         const auto cap = juce::Rectangle<float> ((float) capWidth, (float) juce::jmin (capHeight, height)).withCentre ({ sliderPos, cy });
-        g.setColour (juce::Colour (0xff3c3c3c));
+        g.setColour (style::faderCap);
         g.fillRect (cap);
-        g.setColour (juce::Colours::grey);
-        strokeRect (g, cap.reduced (0.5f), 1.0f);
-        g.setColour (juce::Colours::white);
+        g.setColour (style::faderCapBorder);
+        style::strokeRect (g, cap.reduced (0.5f), 1.0f);
+        g.setColour (style::faderCapLine);
         g.drawLine (sliderPos, cap.getY() + 3.0f, sliderPos, cap.getBottom() - 3.0f, 2.0f);
     }
 
     void ParamBar::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.05f));
-        g.setColour (juce::Colours::black.withAlpha (0.4f));
+        g.setColour (style::paramBarTopLine);
         g.drawHorizontalLine (0, 0.0f, (float) getWidth());
 
         if (outputKnob.isVisible())
-            drawCellSeparator (g, getLocalBounds().reduced (bottomBarGap), outputCell - 1);   // 블록 종류별 파라미터 | 공용 Output
+            style::drawCellSeparator (g, getLocalBounds().reduced (bottomBarGap), outputCell - 1);   // 블록 종류별 파라미터 | 공용 Output
     }
 
     void ParamBar::paintOverChildren (juce::Graphics& g)
     {
-        const auto alpha = highlightAlpha (model.getHighlightStart());
+        const auto alpha = style::highlightAlpha (model.getHighlightStart());
         if (alpha <= 0.0f)
             return;
 
@@ -229,7 +231,7 @@ namespace rig
         const auto mark = [&] (const juce::Component* c)
         {
             if (c != nullptr && c->isShowing())
-                drawHighlight (g, getLocalArea (c, c->getLocalBounds()).toFloat(), alpha);
+                style::drawHighlight (g, getLocalArea (c, c->getLocalBounds()).toFloat(), alpha);
         };
 
         if (const auto* slot = model.getSelectedSlot())
@@ -251,15 +253,15 @@ namespace rig
 
     void ParamBar::resized()
     {
-        // 14칸 격자 (bottomBarCell, 아래 씬 바와 같은 격자). 바깥 여백 6 px
+        // 14칸 격자 (bottomBarCell, 아래 EditFootBar 와 같은 격자). 바깥 여백 6 px
         //   블록 : [Param Reset 0] [ 1 ] [패널: 종류별 칸 2 ~ 11] | [공용 Output 12] [전원 13]
         //   합류 : [Level Reset 0] [ 1 ] [위 갈래 2 ~ 5] [ 6 ] [아래 갈래 7 ~ 10] [ 11 ~ 13 ]
-        // 리셋은 왼쪽 끝 (리셋은 왼쪽). 중간 리셋이라 높이 = 큰 리셋(씬 바 Scene Reset, 같은 0번 칸)의 2/3, 세로 가운데
+        // 리셋은 왼쪽 끝 (리셋은 왼쪽). 중간 리셋이라 높이 = 큰 리셋(EditFootBar Scene Reset, 같은 0번 칸)의 2/3, 세로 가운데
         const auto grid = getLocalBounds().reduced (bottomBarGap);
         const auto bigReset = bottomBarCell (grid, 0);
         const auto resetArea = bigReset.withSizeKeepingCentre (bigReset.getWidth(), bigReset.getHeight() * 2 / 3);
-        paramResetButton.setBounds (resetArea);
-        levelResetButton.setBounds (resetArea);
+        resetParamsButton.setBounds (resetArea);
+        resetLevelsButton.setBounds (resetArea);
 
         // 블록 전원: 마지막 칸 가운데, 크기는 그대로
         const int size = juce::jmin (PowerButton::size, getHeight() - 8);
@@ -272,7 +274,7 @@ namespace rig
 
 
         // 합류 선택 시: 갈래마다 4칸 [빨간 전원 40] 8 [나머지: 윗줄 = 이름(왼쪽) + dB 값 칸(오른쪽) 18, 아랫줄 = 슬라이더 24]
-        constexpr int branchCells = 4, textHeight = 18, sliderHeight = FaderLookAndFeel::capHeight;
+        constexpr int branchCells = 4, textHeight = ValueField::height, sliderHeight = FaderLookAndFeel::capHeight;
         const int subSize = juce::jmin (SubPowerButton::size, getHeight() - 8);
 
         for (size_t b = 0; b < 2; ++b)
@@ -283,7 +285,7 @@ namespace rig
 
             auto column = merge.withSizeKeepingCentre (merge.getWidth(), textHeight + sliderHeight);
             auto text = column.removeFromTop (textHeight).reduced (FaderLookAndFeel::capWidth / 2, 0);   // 홈 양 끝에 맞춘다
-            levelValue[b].setBounds (text.removeFromRight (levelValue[b].widthFor ({ levelText (RigModel::mergeMinDb), levelText (RigModel::mergeMinDb + 0.1) })));
+            levelValue[b].setBounds (text.removeFromRight (levelValue[b].widthFor ({ levelText (Model::mergeMinDb), levelText (Model::mergeMinDb + 0.1) })));
             branchLabel[b].setBounds (text);
             levelSlider[b].setBounds (column);
         }

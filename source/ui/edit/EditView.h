@@ -1,49 +1,49 @@
 #pragma once
 
-#include "model/RigModel.h"
-#include "ui/edit/BlockEditor.h"
-#include "ui/edit/ChainView.h"
+#include "model/Model.h"
+#include "ui/edit/Selector.h"
+#include "ui/edit/Map.h"
 #include "ui/edit/ParamBar.h"
-#include "ui/edit/SceneBar.h"
+#include "ui/edit/EditFootBar.h"
 
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <functional>
 
-namespace rig
+namespace ar
 {
-    // 편집 화면 (TopBar 와 StatusBar 사이)
+    // 편집 화면 (EditTopBar 와 BottomBar 사이)
     //  ┌──────────────────────────────────────────────┐
-    //  │ ChainView   : 패치맵 (3/8)                   │
+    //  │ Map   : Map (3/8)                   │
     //  ├──────────────────────────────────────────────┤
     //  │ ParamBar    : 선택 블록 파라미터 (1/8)         │
     //  ├──────────────────────────────────────────────┤
-    //  │ BlockEditor : 블록 선택기 (3/8)               │
+    //  │ Selector : Selector (3/8)               │
     //  ├──────────────────────────────────────────────┤
-    //  │ SceneBar    : ssbar [1]…[8] (1/8)              │
+    //  │ EditFootBar : [1]…[8] (1/8)                    │
     //  └──────────────────────────────────────────────┘
-    // 끌어 놓기의 컨테이너: 선택기 → 패치맵, 패치맵 안 블록 이동, ssbar 칸끼리, 패치맵 블록 → ssbar Stomp 칸 (Stomp 모드).
-    // 끌기 시작·끝을 ssbar 에 알려 놓을 수 있는 칸을 보이게 하고, 패치맵 블록이 선택기 높이 아래로 오면 ssbar 로 가는 것으로 본다
+    // 끌어 놓기의 컨테이너: Selector → Map, Map 안 블록 이동, EditFootBar 칸끼리, Map 블록 → EditFootBar Stomp 칸 (Stomp 모드).
+    // 끌기 시작·끝을 EditFootBar 에 알려 놓을 수 있는 칸을 보이게 하고, Map 블록이 Selector 높이 아래로 오면 EditFootBar 로 가는 것으로 본다
     class EditView final : public juce::Component,
                            public juce::DragAndDropContainer
     {
     public:
-        EditView (RigModel& model, juce::AudioDeviceManager* deviceManager, const juce::AudioProcessor& processor);
+        EditView (Model& model, juce::AudioDeviceManager* deviceManager, const juce::AudioProcessor& processor);
 
-        std::function<void()> onLiveClicked;    // 씬 바의 Live 버튼
-        std::function<void()> onTunerClicked;   // 씬 바의 Tuner 버튼
-        std::function<void()> onRefresh;        // 선택기의 Refresh 버튼 (nam / ir 을 디스크에서 다시 읽는다)
-        void setTunerActive (bool active) { sceneBar.setTunerActive (active); }
+        std::function<void()> onLiveClicked;    // EditFootBar 의 Live 버튼
+        std::function<void()> onTunerClicked;   // EditFootBar 의 Tuner 버튼
+        std::function<void()> onRefresh;        // Selector 의 Refresh 버튼 (nam / ir 을 디스크에서 다시 읽는다)
+        void setTunerActive (bool active) { footBar.setTunerActive (active); }
 
-        void refreshLibrary() { blockEditor.refreshLibrary(); }                                          // Refresh: NAM / IR 전체 재스캔
-        void addLibraryFiles (const juce::Array<juce::File>& files) { blockEditor.addFiles (files); }   // 드롭 가져오기
+        void refreshLibrary() { selector.refreshLibrary(); }                                          // Refresh: NAM / IR 전체 재스캔
+        void addLibraryFiles (const juce::Array<juce::File>& files) { selector.addFiles (files); }   // 드롭 가져오기
 
-        void showSpectrumButton (std::function<void()> onClick) { chainView.showSpectrumButton (std::move (onClick)); }   // [SPECTRUM]
+        void showSpectrumButton (std::function<void()> onClick) { map.showSpectrumButton (std::move (onClick)); }   // [SPECTRUM]
 
-        void cancelEditing() { sceneBar.cancelEditing(); }   // 씬 바의 씬 이름 편집을 끝낸다
+        void cancelEditing() { footBar.cancelEditing(); }   // EditFootBar 의 씬 이름 편집을 끝낸다
 
-        // 화면이 직접 가진 값 (RigProcessor::viewState): { "map": 패치맵, "selector": 선택기 }. 파라미터 바와 씬 바는 가진 값이 없다
+        // 화면이 직접 가진 값 (Processor::viewState): { "map": Map, "selector": Selector }. ParamBar 와 EditFootBar 는 가진 값이 없다
         juce::var getViewState() const;
         void setViewState (const juce::var&);
 
@@ -54,10 +54,10 @@ namespace rig
         void dragOperationStarted (const juce::DragAndDropTarget::SourceDetails&) override;
         void dragOperationEnded (const juce::DragAndDropTarget::SourceDetails&) override;
 
-        ChainView chainView;
+        Map map;
         ParamBar paramBar;
-        BlockEditor blockEditor;
-        SceneBar sceneBar;
+        Selector selector;
+        EditFootBar footBar;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EditView)
     };

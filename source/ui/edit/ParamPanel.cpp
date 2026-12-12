@@ -3,9 +3,9 @@
 #include "IrParamPanel.h"
 #include "NamParamPanel.h"
 
-namespace rig
+namespace ar
 {
-    std::unique_ptr<ParamPanel> createParamPanel (BlockType type, RigModel& model)
+    std::unique_ptr<ParamPanel> createParamPanel (BlockType type, Model& model)
     {
         switch (type)
         {

@@ -5,7 +5,7 @@
 #include "engine/param/ir/IrParams.h"
 #include "engine/param/nam/NamParams.h"
 
-namespace rig
+namespace ar
 {
     double ParamSpec::constrain (double value) const
     {

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace rig
+namespace ar
 {
     // double 정밀도 2차 필터 (Direct Form II Transposed) + RBJ Audio EQ Cookbook 계수 계산.
     // 계수 계산은 할당이 없어 오디오 스레드에서 불러도 된다 (juce::dsp::IIR::Coefficients 는 할당하므로 쓰지 않는다)

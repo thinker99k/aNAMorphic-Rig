@@ -4,7 +4,7 @@
 #include "NamBlock.h"
 #include "engine/param/common/GainStage.h"
 
-namespace rig
+namespace ar
 {
     std::shared_ptr<Block> loadBlock (BlockType type, const juce::File& file, juce::String& error,
                                       std::shared_ptr<BlockParams> params)

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace rig
+namespace ar
 {
     // 블록이 자기 소리를 만든 직후 그 소리(wet)에 적용하는 처리. 블록마다 하나씩, 상태도 블록마다 따로
     class ParamStage

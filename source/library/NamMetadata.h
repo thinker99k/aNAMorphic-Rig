@@ -4,7 +4,7 @@
 
 #include <optional>
 
-namespace rig
+namespace ar
 {
     struct NamMetadata
     {

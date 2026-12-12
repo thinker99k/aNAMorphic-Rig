@@ -1,18 +1,18 @@
 #include "LiveView.h"
 
-namespace rig
+namespace ar
 {
-    LiveView::LiveView (RigModel& m, AudioEngine& e)
-        : presetBar (m),
-          scenePads (m),
-          statusBar (m, e)
+    LiveView::LiveView (Model& m, AudioEngine& e)
+        : topBar (m),
+          padGrid (m),
+          footBar (m, e)
     {
-        statusBar.onLiveOff = [this] { if (onLiveOff) onLiveOff(); };
-        presetBar.onPresetStep = [this] (int delta) { if (onPresetStep) onPresetStep (delta); };
+        footBar.onLiveOff = [this] { if (onLiveOff) onLiveOff(); };
+        topBar.onPresetStep = [this] (int delta) { if (onPresetStep) onPresetStep (delta); };
 
-        addAndMakeVisible (presetBar);
-        addAndMakeVisible (scenePads);
-        addAndMakeVisible (statusBar);
+        addAndMakeVisible (topBar);
+        addAndMakeVisible (padGrid);
+        addAndMakeVisible (footBar);
     }
 
     void LiveView::setBarHeight (int height)
@@ -23,19 +23,19 @@ namespace rig
 
     void LiveView::enter()
     {
-        statusBar.setTunerOn (false);
+        footBar.setTunerOn (false);
     }
 
     void LiveView::leave()
     {
-        statusBar.setTunerOn (false);
+        footBar.setTunerOn (false);
     }
 
     void LiveView::resized()
     {
         auto area = getLocalBounds();
-        presetBar.setBounds (area.removeFromTop (barHeight));
-        statusBar.setBounds (area.removeFromBottom (barHeight));
-        scenePads.setBounds (area);
+        topBar.setBounds (area.removeFromTop (barHeight));
+        footBar.setBounds (area.removeFromBottom (barHeight));
+        padGrid.setBounds (area);
     }
 }

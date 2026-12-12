@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace rig
+namespace ar
 {
     // IR 블록용 L. Cut(Low Cut) / H. Cut(High Cut) 파라미터 정의 (값은 BlockParams, 번호는 Index)
     struct IrParams

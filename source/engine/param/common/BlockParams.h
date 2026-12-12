@@ -6,7 +6,7 @@
 #include <memory>
 #include <vector>
 
-namespace rig
+namespace ar
 {
     // 블록 파라미터 하나의 정의. 스위치는 0 = 끔, 1 = 켬
     struct ParamSpec
@@ -29,7 +29,7 @@ namespace rig
     };
 
     // 블록 하나의 지금 씬 파라미터 값 (DSP 의 처리 단계가 읽는다).
-    // 씬별 값은 RigModel 의 Slot 이 갖고, 씬을 바꾸거나 값을 고치면 RigModel 이 여기에 넣는다
+    // 씬별 값은 Model 의 Slot 이 갖고, 씬을 바꾸거나 값을 고치면 Model 이 여기에 넣는다
     //  - set 은 메시지 스레드, get 은 오디오 스레드 (원자 변수)
     class BlockParams
     {
@@ -40,7 +40,7 @@ namespace rig
         static const std::vector<ParamSpec>& specs (BlockType);   // 순서 = 번호 (종류 파라미터, 그 뒤 공용). 파라미터가 없는 종류는 빈 목록
         static std::vector<float> defaults (BlockType);
         static int outputIndex (BlockType);                       // 공용 Output 의 번호. 파라미터가 없는 종류는 -1
-        static int headlineIndex (BlockType);                     // 패치맵 블록에 보여줄 가장 중요한 값 (dB) 의 번호. 없으면 -1
+        static int headlineIndex (BlockType);                     // Map 블록에 보여줄 가장 중요한 값 (dB) 의 번호. 없으면 -1
 
         float get (int index) const noexcept { return values[(size_t) index].load (std::memory_order_relaxed); }
         bool isOn (int index) const noexcept { return get (index) >= 0.5f; }

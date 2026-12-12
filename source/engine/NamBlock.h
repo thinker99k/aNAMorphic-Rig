@@ -7,7 +7,7 @@
 
 namespace nam { class DSP; }
 
-namespace rig
+namespace ar
 {
     class BlockParams;
 

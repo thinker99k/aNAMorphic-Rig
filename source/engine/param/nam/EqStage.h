@@ -8,7 +8,7 @@
 
 #include <memory>
 
-namespace rig
+namespace ar
 {
     // NAM 블록 뒤의 3밴드 EQ (Bass / Middle / Treble 모두 peak, 각 Freq 가 중심 주파수) + Presence / Resonance (NamParams 설명). 값은 그 블록의 지금 씬 BlockParams (번호는 NamParams), 필터 상태는 DSP 인스턴스마다 따로
     class EqStage final : public ParamStage

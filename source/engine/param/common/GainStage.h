@@ -7,7 +7,7 @@
 
 #include <memory>
 
-namespace rig
+namespace ar
 {
     // dB 파라미터 하나를 게인으로 곱하는 단계 (공용 Output). 값 변화는 진폭 선형 20 ms (같은 소리의 두 버전)
     class GainStage final : public ParamStage
