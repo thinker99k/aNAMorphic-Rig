@@ -10,14 +10,30 @@ namespace ar
     {
         constexpr int labelWidth = 90, labelGap = 8, rowHeight = 28, rowGap = 8;   // 이름표: "Instrument" 18 r 이 70 + Label 안 여백 10
         constexpr int columnGap = 16;     // Character 상자와 Instrument 글자 사이
+        // 32자를 넘겨 쳤을 때 빨간 테두리 한 번: 가장 밝게 켜졌다가 limitFlashMs 동안 부드럽게 어두워진다 (cos² 곡선,
+        // EditFootBar 놓은 뒤 깜빡임 한 번 400 ms 의 두 배 빠르기)
+        constexpr juce::uint32 limitFlashMs = 200;
+        constexpr int limitFlashHz = 60;
         constexpr int errorHeight = 18;   // 이름 칸 아래 빨간 글씨 자리 (늘 비워 둔다: 글씨가 떠도 배치가 움직이지 않게)
 
-        // 파일명에 못 쓰는 글자는 입력되지 않는다 (붙여 넣어도 빠진다)
+        // 파일명에 못 쓰는 글자는 입력되지 않는다 (붙여 넣어도 빠진다). 32자를 넘는 글자도 버리고 onOverflow
         struct NameFilter final : juce::TextEditor::InputFilter
         {
-            juce::String filterNewText (juce::TextEditor&, const juce::String& text) override
+            std::function<void()> onOverflow;
+
+            juce::String filterNewText (juce::TextEditor& editor, const juce::String& text) override
             {
-                return text.removeCharacters (PresetLibrary::forbiddenNameCharacters).removeCharacters ("\r\n\t");
+                const auto cleaned = text.removeCharacters (PresetLibrary::forbiddenNameCharacters).removeCharacters ("\r\n\t");
+                const int room = juce::jmax (0, PresetLibrary::maxNameLength
+                                                    - (editor.getTotalNumChars() - editor.getHighlightedRegion().getLength()));
+
+                if (cleaned.length() <= room)
+                    return cleaned;
+
+                if (onOverflow)
+                    onOverflow();
+
+                return cleaned.substring (0, room);
             }
         };
     }
@@ -38,7 +54,9 @@ namespace ar
 
         nameBox.setMultiLine (false);
         nameBox.setPopupMenuEnabled (false);   // 입력칸 오른쪽 클릭 메뉴는 쓰지 않는다 (마우스 규칙)
-        nameBox.setInputFilter (new NameFilter(), true);
+        auto filter = std::make_unique<NameFilter>();
+        filter->onOverflow = [this] { flashNameBox(); };
+        nameBox.setInputFilter (filter.release(), true);
         nameBox.setText (model.getPresetName(), false);
         nameBox.onTextChange = [this] { validate(); };
         nameBox.onReturnKey = [this] { save(); };
@@ -74,21 +92,17 @@ namespace ar
     void PresetSaveModal::validate()
     {
         const auto name = nameBox.getText().trim();
-        const auto error = name.isEmpty()                                ? juce::String ("Enter a name")
-                         : name.length() > PresetLibrary::maxNameLength  ? "Up to " + juce::String (PresetLibrary::maxNameLength) + " characters"
-                                                                         : juce::String();
+        const auto error = name.isEmpty() ? juce::String ("Enter a name") : juce::String();
 
         nameError.setText (error, juce::dontSendNotification);
 
         if (error.isEmpty())
         {
             nameBox.removeColour (juce::TextEditor::outlineColourId);
-            nameBox.removeColour (juce::TextEditor::focusedOutlineColourId);
         }
         else
         {
             nameBox.setColour (juce::TextEditor::outlineColourId, style::saveNameErrorOutline);
-            nameBox.setColour (juce::TextEditor::focusedOutlineColourId, style::saveNameErrorOutline);
         }
 
         nameBox.repaint();
@@ -146,6 +160,40 @@ namespace ar
     void PresetSaveModal::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
+    }
+
+    void PresetSaveModal::flashNameBox()
+    {
+        flashStart = juce::jmax<juce::uint32> (1, juce::Time::getMillisecondCounter());   // 깜빡이는 중에 또 넘기면 처음부터
+        startTimerHz (limitFlashHz);
+        repaint();
+    }
+
+    void PresetSaveModal::timerCallback()
+    {
+        if (juce::Time::getMillisecondCounter() - flashStart >= limitFlashMs)
+        {
+            flashStart = 0;
+            stopTimer();
+        }
+
+        repaint();
+    }
+
+    void PresetSaveModal::paintOverChildren (juce::Graphics& g)
+    {
+        if (flashStart == 0)
+            return;
+
+        const auto elapsed = juce::Time::getMillisecondCounter() - flashStart;
+
+        if (elapsed >= limitFlashMs)
+            return;
+
+        const float cosine = std::cos (juce::MathConstants<float>::halfPi * (float) elapsed / (float) limitFlashMs);
+        const float alpha = cosine * cosine;
+        g.setColour (style::saveNameLimitFlash.brighter (0.5f * alpha).withAlpha (alpha));
+        style::strokeRect (g, nameBox.getBounds().toFloat().reduced (1.5f), 3.0f);
     }
 
     void PresetSaveModal::resized()

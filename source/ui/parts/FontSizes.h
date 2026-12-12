@@ -22,7 +22,7 @@ namespace ar::style
     // 경고창·알림창
     constexpr float alertTitleSize      = editLarge;    // b
     constexpr float alertMessageSize    = editNormal;   // r
-    constexpr float noticeListSize      = editSmall;    // r, 알림창의 목록 (가져오기 실패 이름)
+    constexpr float noticeListSize      = editNormal;   // r, 알림창의 목록 (가져오기 실패 이름)
 
     // BottomBar
     constexpr float meterNameSize       = editLarge;    // b, IN / CPU / OUT
@@ -56,8 +56,8 @@ namespace ar::style
 
     // 모달
     constexpr float modalLabelSize      = editLarge;    // r, 설정창·Save 모달의 항목 이름
-    constexpr float saveNameErrorSize   = editSmall;    // r, Save 모달 이름 경고
-    constexpr float licenseTextSize     = editSmall;    // r, Open Source 원문
+    constexpr float saveNameErrorSize   = editNormal;   // r, Save 모달 이름 경고
+    constexpr float licenseTextSize     = editNormal;   // r, Open Source 원문
 
     // 튜너 모달
     constexpr float tunerNoteSize       = liveNormal;   // b, 음 이름 (Edit 단계에 없는 40, Live 보통)

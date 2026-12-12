@@ -12,6 +12,10 @@ namespace ar::style::table
     // 표(TableListBox) 공통 모양 (Selector 의 표, Preset Browser 가 같이 쓴다)
     constexpr int rowHeight = 24;
 
+    // 표 오른쪽 버튼 줄 (Selector, Preset Browser 같은 모양): 버튼·검색칸 한 칸 높이, 줄 폭 = 메인 창 14칸 격자의 1.5칸
+    constexpr int buttonHeight = 28;
+    constexpr float sideColumnCells = 1.5f;
+
     // 행 바탕의 불투명도 (색은 LookAndFeel 강조색 그대로): 고른 행 0.6, 쓰이고 있는 행 0.3
     constexpr float selectedRowAlpha = 0.6f, inUseRowAlpha = 0.3f;
 

@@ -354,7 +354,6 @@ namespace ar
             editor->setIndents (0, 0);
             editor->setColour (juce::TextEditor::backgroundColourId, style::valueFieldFill);
             editor->setColour (juce::TextEditor::outlineColourId, style::valueFieldEditorClear);
-            editor->setColour (juce::TextEditor::focusedOutlineColourId, style::valueFieldEditorClear);
             editor->setColour (juce::TextEditor::textColourId, style::valueFieldText);
             editor->setText (text, false);
 

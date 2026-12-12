@@ -10,13 +10,20 @@ namespace ar
     // 칸 폭 = (area 폭 - 13 x 간격) / 14 (1024 창에서 약 66.7 px), 칸 높이 = area 높이. first 번 칸부터 count 칸을 덮는 사각형
     constexpr int bottomBarCells = 14, bottomBarGap = 6;
 
-    inline juce::Rectangle<int> bottomBarCell (juce::Rectangle<int> area, int first, int count = 1)
+    //  first / count 는 칸 단위 (1.5 처럼 반 칸도 된다: Selector 의 왼쪽·오른쪽 열)
+    inline juce::Rectangle<int> bottomBarCell (juce::Rectangle<int> area, float first, float count)
     {
         const float cell = (float) (area.getWidth() - (bottomBarCells - 1) * bottomBarGap) / (float) bottomBarCells;
-        const auto edge = [&] (int i) { return area.getX() + juce::roundToInt ((float) i * (cell + (float) bottomBarGap)); };
+        const auto edge = [&] (float i) { return area.getX() + juce::roundToInt (i * (cell + (float) bottomBarGap)); };
         const int left = edge (first);
         const int right = edge (first + count) - bottomBarGap;
         return { left, area.getY(), right - left, area.getHeight() };
+    }
+
+    // 정수 칸 (대부분의 자리)
+    inline juce::Rectangle<int> bottomBarCell (juce::Rectangle<int> area, int first, int count = 1)
+    {
+        return bottomBarCell (area, (float) first, (float) count);
     }
 
     namespace style

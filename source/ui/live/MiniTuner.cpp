@@ -17,7 +17,7 @@ namespace ar
         constexpr float barWidth = 3.0f, barHeight = 22.0f;
         constexpr float arrowGap = 7.0f;        // 바깥 | 와 화살표 사이
         constexpr float arrowSize = 12.0f;
-        constexpr float topShare = 0.62f;       // 윗줄이 차지하는 높이 비율
+        constexpr float rowOverlap = 6.0f;      // 윗줄·아랫줄 글자 칸이 겹치는 만큼 (두 줄 간격을 좁힌다)
 
         const juce::Colour unlit = style::miniTunerUnlit;   // 꺼진 | 와 화살표
 
@@ -47,9 +47,12 @@ namespace ar
     {
         style::drawDisplayBox (g, getLocalBounds().toFloat());   // 어두운 표시 칸 (꺼져 있으면 LiveFootBar 가 칸 전체를 흐리게)
 
-        auto area = getLocalBounds().toFloat();
-        const auto top = area.removeFromTop (area.getHeight() * topShare);
-        const auto bottom = area;
+        // 윗줄(음 이름·|) 높이 = 음 이름 글자, 아랫줄(cents) 높이 = cents 글자, 두 줄은 rowOverlap 만큼 겹친다.
+        // 두 줄을 칸 세로 가운데에 (남는 높이는 위아래 같게)
+        auto area = getLocalBounds().toFloat().withSizeKeepingCentre ((float) getWidth(),
+                                                                      style::miniTunerNoteSize + style::miniTunerCentsSize - rowOverlap);
+        const auto top = area.removeFromTop (style::miniTunerNoteSize);
+        const auto bottom = area.withTop (top.getBottom() - rowOverlap);
         const float cx = top.getCentreX(), cy = top.getCentreY();
 
         const double absCents = std::abs (state.cents);
@@ -86,11 +89,11 @@ namespace ar
         g.drawText (state.hasSignal ? juce::String (state.note) : juce::String ("-"),
                     juce::Rectangle<float> (noteWidth, top.getHeight()).withCentre ({ cx, cy }), juce::Justification::centred, false);
 
-        // 오차 (모달 게이지와 같은 형식)
+        // 오차 cents 숫자만 (+3 / 0 / -3, 신호 없으면 -)
         const int cents = juce::roundToInt (state.cents);
         g.setColour (state.hasSignal ? style::miniTunerText : style::tunerNoSignal);
         g.setFont (juce::FontOptions (style::miniTunerCentsSize));
-        g.drawText (state.hasSignal ? (cents >= 0 ? "+" : "") + juce::String (cents) + " cents" : juce::String ("- cents"),
-                    bottom, juce::Justification::centredTop, false);
+        g.drawText (state.hasSignal ? (cents >= 0 ? "+" : "") + juce::String (cents) : juce::String ("-"),
+                    bottom, juce::Justification::centred, false);
     }
 }

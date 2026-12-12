@@ -675,23 +675,25 @@ namespace ar
 
     void Selector::resized()
     {
-        // 가로는 아래 EditFootBar 와 같은 14칸 격자 (바깥 여백·칸 사이 6 px): 카테고리 열 [0] : 목록 [1 ~ 12] : 버튼 줄 [13].
+        // 가로는 아래 EditFootBar 와 같은 14칸 격자 (바깥 여백·칸 사이 6 px): 카테고리 열 1.5칸 : 목록 11칸 : 버튼 줄 1.5칸.
         // 세로는 위 12 (구분선 1 + 빈 공간 11), 아래 12
         constexpr int topGap = 12, bottomGap = 12;
         const auto grid = getLocalBounds().withTrimmedTop (topGap).withTrimmedBottom (bottomGap).reduced (bottomBarGap, 0);
 
         // 오른쪽 버튼 줄: 위에서부터 한 행 높이씩 검색 / Folder / 한 칸 띄고 / Refresh (Preset Browser 버튼 줄과 같은 순서)
-        auto buttons = bottomBarCell (grid, bottomBarCells - 1);
-        searchBox.setBounds (buttons.removeFromTop (rowHeight));
-        openFolderButton.setBounds (buttons.removeFromTop (rowHeight));
-        buttons.removeFromTop (rowHeight);
-        refreshButton.setBounds (buttons.removeFromTop (rowHeight));
+        constexpr float side = style::table::sideColumnCells;
+        constexpr int buttonHeight = style::table::buttonHeight;
+        auto buttons = bottomBarCell (grid, (float) bottomBarCells - side, side);
+        searchBox.setBounds (buttons.removeFromTop (buttonHeight));
+        openFolderButton.setBounds (buttons.removeFromTop (buttonHeight));
+        buttons.removeFromTop (buttonHeight);
+        refreshButton.setBounds (buttons.removeFromTop (buttonHeight));
 
         // 왼쪽 열: 카테고리 (가운데 목록과 같은 높이)
-        categoryList.setBounds (bottomBarCell (grid, 0));
+        categoryList.setBounds (bottomBarCell (grid, 0.0f, side));
         categoryList.scrollToEnsureRowIsOnscreen (shownCategoryIndex);
 
-        const auto area = bottomBarCell (grid, 1, bottomBarCells - 2);
+        const auto area = bottomBarCell (grid, side, (float) bottomBarCells - 2.0f * side);
         namList.setBounds (area);
         irList.setBounds (area);
         builtInList.setBounds (area);

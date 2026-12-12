@@ -20,7 +20,8 @@ namespace ar::style::tile
     constexpr int bandHeight = 20;
     constexpr float frameInset = 1.5f, frameThickness = 1.5f;   // 테두리: 블록 가장자리에서 1.5 안쪽에 1.5 px 선 (선택은 selectedThickness)
     constexpr float selectedThickness = 2.5f;
-    constexpr int textInsetX = 8;        // 좌우 여백
+    constexpr int textInsetX = 8;        // 본문 좌우 여백
+    constexpr int endpointTextInsetX = 8;   // IN / OUT 머리띠 글자 (가운데) 좌우 여백. IN / OUT 은 블록이 아니라 따로
 
     // 미지정 블록 본문 글자 (소리 그대로 통과)
     inline const juce::String emptyText { "Passthrough" };
@@ -121,16 +122,55 @@ namespace ar::style::tile
     inline juce::Colour dimmed (juce::Colour c) { return c.withSaturation (0.1f).darker (0.5f); }
     inline juce::Colour dimmedText() { return tileDimmedText; }
 
-    // 머리띠 글자 자리 (Edit). Live Pad 는 PadGrid 가 따로 그린다.
-    //  쓰는 곳: Map 블록·IN / OUT 머리띠 (종류, 중요 값), EditFootBar Stomp 칸 머리띠, Scene 칸 왼쪽 위 번호.
-    //  area 위쪽 bandHeight x scale 줄, 좌우 textInsetX x scale 안쪽, 세로 = 보이는 머리띠 가운데 (drawBandText)
+    // 머리띠 글자 자리 (Edit, 가운데·오른쪽 정렬). Live Pad 는 PadGrid 가 따로 그린다.
+    //  쓰는 곳: IN / OUT 머리띠 (가운데).
+    //  area 위쪽 bandHeight x scale 줄, 좌우 inset x scale 안쪽, 세로 = 보이는 머리띠 가운데 (drawBandText)
     inline void drawBandLabel (juce::Graphics& g, const juce::String& text, const juce::Font& font, juce::Rectangle<int> area,
-                               float scale = 1.0f, juce::Justification justification = juce::Justification::left)
+                               float scale, juce::Justification justification, int inset)
     {
-        const float inset = (float) textInsetX * scale;
-        drawBandText (g, text, font, (float) area.getX() + inset, (float) area.getRight() - inset,
+        drawBandText (g, text, font, (float) area.getX() + (float) inset * scale, (float) area.getRight() - (float) inset * scale,
                       (float) area.getY() + bandVisibleTop * scale, (float) area.getY() + (float) bandHeight * scale,
                       justification);
+    }
+
+    // 왼쪽 위 글자 (Edit): 세로는 보이는 머리띠 가운데 (drawBandText 와 같다), 가로는 글자 윤곽의 왼쪽 여백 = 위 여백.
+    //  위 여백 = 대문자 윗선 - edgeTop, 왼쪽 여백 = 글자 윤곽 왼쪽 끝 - edgeLeft (글리프 옆 여백까지 빼고 잰다)
+    //  쓰는 곳: Map 블록·EditFootBar Stomp 칸 머리띠 종류 = 보이는 머리띠 모서리 기준 (위 = 아래 = 왼쪽 여백),
+    //           EditFootBar Scene 칸 번호 = 칸 모서리 기준 (위 = 왼쪽 여백)
+    //  alignRight: edge.x 가 오른쪽 끝이고, 글자 윤곽의 오른쪽 여백 = 위 여백 (Map 블록 머리띠 오른쪽 중요 값)
+    inline void drawCornerLabel (juce::Graphics& g, const juce::String& text, const juce::Font& font, juce::Rectangle<int> area,
+                                 float scale, juce::Point<float> edge, bool alignRight = false)
+    {
+        if (text.isEmpty())
+            return;
+
+        const float top = (float) area.getY() + bandVisibleTop * scale, bottom = (float) area.getY() + (float) bandHeight * scale;
+        const float cap = capHeight (font);
+        const float baseline = (top + bottom) * 0.5f + cap * 0.5f;
+
+        juce::GlyphArrangement glyphs;
+        glyphs.addLineOfText (font, text, 0.0f, baseline);
+        juce::Path outline;
+        glyphs.createPath (outline);
+
+        const float gap = baseline - cap - edge.y;
+        const auto ink = outline.getBounds();
+        glyphs.moveRangeOfGlyphs (0, -1, alignRight ? edge.x - gap - ink.getRight() : edge.x + gap - ink.getX(), 0.0f);
+        glyphs.draw (g);
+    }
+
+    // 블록 머리띠 종류 글자: 보이는 머리띠 (위 테두리 선 바깥 끝 ~ 본문 시작, 왼쪽 테두리 선 바깥 끝부터) 모서리 기준
+    inline void drawBlockTitle (juce::Graphics& g, const juce::String& text, const juce::Font& font, juce::Rectangle<int> area, float scale)
+    {
+        drawCornerLabel (g, text, font, area, scale,
+                         { (float) area.getX() + bandVisibleTop * scale, (float) area.getY() + bandVisibleTop * scale });
+    }
+
+    // 블록 머리띠 오른쪽 중요 값: 보이는 머리띠 오른쪽 위 모서리 기준 (위 = 아래 = 오른쪽 여백, 종류 글자와 같은 여백)
+    inline void drawBlockValue (juce::Graphics& g, const juce::String& text, const juce::Font& font, juce::Rectangle<int> area, float scale)
+    {
+        drawCornerLabel (g, text, font, area, scale,
+                         { (float) area.getRight() - bandVisibleTop * scale, (float) area.getY() + bandVisibleTop * scale }, true);
     }
 
     // 머리띠: 종류 색으로 채운 윗줄 + 흰 종류 글자 (굵게), value 가 있으면 오른쪽 끝에 (굵게)
@@ -145,8 +185,12 @@ namespace ar::style::tile
         g.fillRect (strip);
 
         g.setColour (textColour);
-        drawBandLabel (g, value, headerFont(), area, 1.0f, juce::Justification::right);
-        drawBandLabel (g, text, headerFont(), area, 1.0f, justification);
+        drawBlockValue (g, value, headerFont(), area, 1.0f);
+
+        if (justification.testFlags (juce::Justification::horizontallyCentred))
+            drawBandLabel (g, text, headerFont(), area, 1.0f, justification, endpointTextInsetX);   // IN / OUT
+        else
+            drawBlockTitle (g, text, headerFont(), area, 1.0f);
     }
 
     // 본문 한 줄: 이름 (보통 흰색). 넘치면 말줄임
@@ -211,7 +255,7 @@ namespace ar::style::tile
 
         // 머리띠 글자: 대문자 높이를 머리띠의 보이는 부분 가운데에 (drawBlockHeader 와 같은 방법)
         g.setColour (textColour);
-        drawBandLabel (g, labelFor (type), header, area, scale);
+        drawBlockTitle (g, labelFor (type), header, area, scale);
 
         const auto body = area.toFloat().withTrimmedTop (band).reduced ((float) textInsetX * scale, 2.0f * scale);
         style::drawWrappedText (g, none ? emptyText : name, body, nameFont);

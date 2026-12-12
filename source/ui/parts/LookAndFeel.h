@@ -76,6 +76,17 @@ namespace ar
             setColour (juce::AlertWindow::outlineColourId, style::alertOutlineNone);
         }
 
+        // 글 입력칸(검색칸, Save 이름 칸 등)은 눌러서 입력 중이어도 테두리를 강조하지 않는다: V4 는 포커스가 있으면
+        // focusedOutline 색 + 두께 2 로 그리는데, 늘 outline 색 + 두께 1 로 그린다 (오류 표시는 outline 색을 바꿔서)
+        void drawTextEditorOutline (juce::Graphics& g, int width, int height, juce::TextEditor& textEditor) override
+        {
+            if (dynamic_cast<juce::AlertWindow*> (textEditor.getParentComponent()) != nullptr || ! textEditor.isEnabled())
+                return;
+
+            g.setColour (textEditor.findColour (juce::TextEditor::outlineColourId));
+            g.drawRect (0, 0, width, height);
+        }
+
         void initialiseFonts()
         {
             if (fontsInitialised)

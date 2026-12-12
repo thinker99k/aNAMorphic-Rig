@@ -85,7 +85,7 @@ namespace ar::style
     }
 
     // Undo / Redo 로 되돌아간 것 강조 (Model::getHighlight): 노란 테두리가 켜졌다가 highlightMs 동안 사라진다
-    constexpr int highlightMs = 1000;
+    constexpr int highlightMs = 800;
 
     inline float highlightAlpha (juce::uint32 start)
     {

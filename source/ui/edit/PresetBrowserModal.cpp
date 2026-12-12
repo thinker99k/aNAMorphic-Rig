@@ -1,6 +1,8 @@
 #include "PresetBrowserModal.h"
 
 #include "AppPaths.h"
+#include "ui/MainView.h"
+#include "ui/parts/Grid.h"
 #include "ui/parts/Mouse.h"
 #include "ui/parts/Modal.h"
 #include "ui/parts/Style.h"
@@ -9,7 +11,11 @@ namespace ar
 {
     namespace
     {
-        constexpr int buttonWidth = 90, buttonHeight = 28, columnGap = 8;
+        // 오른쪽 버튼 줄은 Selector 의 버튼 줄과 같은 폭·높이·간격 (Selector 는 메인 창 폭 그대로)
+        const int buttonWidth = bottomBarCell ({ 0, 0, MainView::minWidth - 2 * bottomBarGap, 1 },
+                                               (float) bottomBarCells - style::table::sideColumnCells,
+                                               style::table::sideColumnCells).getWidth();
+        constexpr int buttonHeight = style::table::buttonHeight, columnGap = bottomBarGap;
     }
 
     const juce::String& PresetBrowserModal::Row::get (int columnId) const

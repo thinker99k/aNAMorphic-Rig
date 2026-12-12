@@ -12,10 +12,10 @@ namespace ar
         constexpr int padInset = 8;     // 패드 안 여백 (번호·이름 모두 사방 같은 값)
         static_assert (Model::numScenes == columns * rows);
 
-        // 패드 머리띠 (Scene 패드 번호, Stomp 패드 종류가 같은 자리): 위쪽 bandHeight 줄, 좌우 labelInset 안쪽
+        // 패드 머리띠 (Scene 패드 번호, Stomp 패드 종류가 같은 높이): 위쪽 bandHeight 줄
         constexpr int bandHeight = 40;            // Stomp 패드 머리띠 높이
         constexpr float frameInset = 3.0f, frameThickness = 3.0f;   // Stomp 패드 테두리: 가장자리에서 3 안쪽에 3 px 선
-        constexpr float labelInset = 16.0f;       // 머리띠 글자 좌우 여백
+        constexpr float labelInset = 16.0f;       // 본문(파일명) 좌우 여백
         constexpr float bandVisibleTop = frameInset - frameThickness * 0.5f;   // 위 테두리 선의 바깥 끝 (테두리 = 머리띠 색)
         constexpr float bodyInsetY = 4.0f;        // Stomp 패드 본문 (파일명) 위아래 여백
 
@@ -60,13 +60,21 @@ namespace ar
                 return outline.getBounds().getHeight();
             }
 
-            // 패드 머리띠 글자 (왼쪽 위): 대문자 윤곽이 보이는 머리띠 가운데에 오도록 baseline 을 정해 그린다
-            void drawPadLabel (juce::Graphics& g, const juce::String& text, const juce::Font& font, juce::Rectangle<int> pad)
+            // 패드 머리띠 글자 (왼쪽 위): 대문자 윤곽이 보이는 머리띠 가운데에 오도록 baseline 을 정하고,
+            // 가로는 글자 윤곽의 왼쪽 여백 = 위 여백 (edge 기준. 글리프 옆 여백까지 빼고 잰다)
+            //  Stomp 패드 종류 = 보이는 머리띠 모서리 기준 (위 = 아래 = 왼쪽), Scene 패드 번호 = 패드 모서리 기준 (위 = 왼쪽)
+            void drawPadLabel (juce::Graphics& g, const juce::String& text, const juce::Font& font, juce::Rectangle<int> pad,
+                               juce::Point<float> edge)
             {
                 const float top = (float) pad.getY() + bandVisibleTop, bottom = (float) (pad.getY() + bandHeight);
-                const float baseline = (top + bottom) * 0.5f + capHeight (font) * 0.5f;
+                const float cap = capHeight (font);
+                const float baseline = (top + bottom) * 0.5f + cap * 0.5f;
                 juce::GlyphArrangement glyphs;
-                glyphs.addLineOfText (font, text, (float) pad.getX() + labelInset, baseline);
+                glyphs.addLineOfText (font, text, 0.0f, baseline);
+                juce::Path outline;
+                glyphs.createPath (outline);
+                const float gap = baseline - cap - edge.y;
+                glyphs.moveRangeOfGlyphs (0, -1, edge.x + gap - outline.getBounds().getX(), 0.0f);
                 glyphs.draw (g);
             }
 
@@ -87,7 +95,7 @@ namespace ar
                 g.fillRect (bounds.withHeight ((float) bandHeight - frameInset));
 
                 g.setColour (off ? style::padStompTextOff : style::padStompText);
-                style::drawPadLabel (g, style::stompLabel (type), header, pad);
+                style::drawPadLabel (g, style::stompLabel (type), header, pad, pad.getTopLeft().toFloat() + juce::Point<float> (bandVisibleTop, bandVisibleTop));
 
                 const auto body = pad.toFloat().withTrimmedTop ((float) bandHeight).reduced (labelInset, bodyInsetY);
                 style::drawWrappedText (g, none ? "Passthrough" : name, body, nameFont);
@@ -174,7 +182,7 @@ namespace ar
             const auto inner = pad.reduced (padInset);
             const auto textColour = active ? style::padTextDark : style::padTextLight;
             g.setColour (textColour);
-            style::drawPadLabel (g, juce::String (i + 1), numberFont, pad);   // Stomp 패드 종류 글자와 같은 자리
+            style::drawPadLabel (g, juce::String (i + 1), numberFont, pad, pad.getTopLeft().toFloat());   // 패드 모서리 기준
 
             // 이름: 가운데 (고정 글꼴로 줄마다 채우고 넘치면 말줄임. 번호 줄만큼 위아래를 똑같이 비운다)
             style::drawWrappedText (g, model.getSceneName (i), inner.reduced (0, juce::roundToInt (numberFont.getHeight())).toFloat(), nameFont);

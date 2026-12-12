@@ -106,6 +106,7 @@ namespace ar::style
     // Save 모달
     inline const juce::Colour saveNameErrorText      = juce::Colour (0xffff0000).brighter (0.2f);
     inline const juce::Colour saveNameErrorOutline   { 0xffff0000 };
+    inline const juce::Colour saveNameLimitFlash     { 0xffff0000 };   // 32자 넘김 깜빡임 (밝기·투명도는 시간에 따라)
 
     // 표 (Selector, Preset Browser)
     inline const juce::Colour tableRowStripe         { 0x0affffff };
