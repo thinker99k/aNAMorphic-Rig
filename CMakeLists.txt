@@ -295,6 +295,10 @@ juce_add_binary_data(NotoSansFonts
         resources/fonts/NotoSans-Bold.ttf)
 
 # 라이선스 고지 (Settings > Open Source): 원문을 실행 파일에 넣는다
+# AudioUnitSDK 원문은 이 프로그램의 LICENSE.txt 와 이름이 겹쳐서 빌드 폴더에 이름을 바꿔 복사한 뒤 넣는다
+configure_file("${AR_JUCE_DIR}/modules/juce_audio_plugin_client/AU/AudioUnitSDK/LICENSE.txt"
+               "${CMAKE_BINARY_DIR}/licenses/AudioUnitSDK.txt" COPYONLY)
+
 juce_add_binary_data(LicenseTexts
     HEADER_NAME LicenseData.h
     NAMESPACE LicenseData
@@ -304,7 +308,8 @@ juce_add_binary_data(LicenseTexts
         "${AR_JUCE_DIR}/LICENSE.md"
         "${AR_NAMCORE_DIR}/LICENSE"
         "${AR_NAMCORE_DIR}/Dependencies/eigen/COPYING.MPL2"
-        resources/licenses/nlohmann_json.txt)
+        resources/licenses/nlohmann_json.txt
+        "${CMAKE_BINARY_DIR}/licenses/AudioUnitSDK.txt")
 
 juce_add_plugin(aNAMorphic-Rig
     VERSION "${PROJECT_VERSION}"
