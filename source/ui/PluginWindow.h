@@ -2,6 +2,7 @@
 
 #include "ui/MainView.h"
 #include "ui/parts/LookAndFeel.h"
+#include "ui/parts/Modal.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -14,6 +15,7 @@ namespace ar
     {
     public:
         explicit PluginWindow (Processor&);
+        ~PluginWindow() override;
 
         void resized() override;
 

@@ -40,10 +40,20 @@ namespace ar
         return screenRoot (origin);
     }
 
+    // 띄운 곳을 기억하는 모달 (경고창·알림창, ModalWindow). closeModals 가 어느 화면의 모달인지 가린다
+    struct OwnedModal
+    {
+        explicit OwnedModal (juce::Component* shownFrom) : owner (shownFrom) {}
+        virtual ~OwnedModal() = default;
+
+        juce::Component::SafePointer<juce::Component> owner;   // 띄운 창 (가운데 맞추기·위에 붙이기 기준)
+    };
+
     // AlertWindow 와 같은 모양의 경고창 / 알림창. 버튼만 LeftClickOnly 로 직접 만든다 (AlertWindow::addButton 은 JUCE TextButton 을 만든다).
     // 버튼 자리는 AlertWindow::updateLayout 과 같다: 버튼 높이만큼 빈 칸(spacer)을 넣어 창 크기를 맞추고, 아래 95 % 선에 가운데 정렬
     //  content 가 있으면 글과 버튼 사이에 넣는다. closeWithKeys 면 Esc / Enter 도 첫 버튼 값으로 닫는다 (알림창)
-    class LeftClickAlertWindow final : public LeftClickOnly<juce::AlertWindow>
+    class LeftClickAlertWindow final : public LeftClickOnly<juce::AlertWindow>,
+                                       public OwnedModal
     {
     public:
         LeftClickAlertWindow (const juce::String& title, const juce::String& message, juce::Component* associatedComponent,
@@ -51,7 +61,7 @@ namespace ar
                               juce::MessageBoxIconType icon = juce::MessageBoxIconType::WarningIcon,
                               std::unique_ptr<juce::Component> contentToOwn = nullptr, bool closeWithKeys = false)
             : LeftClickOnly (title, message, icon, associatedComponent),
-              owner (associatedComponent),
+              OwnedModal (associatedComponent),
               content (std::move (contentToOwn)),
               keyResult (closeWithKeys && ! buttonList.empty() ? std::optional<int> (buttonList.front().second) : std::nullopt)
         {
@@ -120,7 +130,6 @@ namespace ar
 
     private:
         static constexpr int spacing = 16;
-        juce::Component* owner;   // 띄운 창 (가운데 맞추기·위에 붙이기 기준)
         std::unique_ptr<juce::Component> content;
         std::optional<int> keyResult;   // Esc / Enter 로 닫을 때의 값 (없으면 버튼으로만 닫힘)
         juce::OwnedArray<juce::TextButton> buttons;
@@ -186,7 +195,8 @@ namespace ar
     //  - 기본: 내용물의 버튼으로만 닫는다 (제목 표시줄 X 와 ESC 없음)
     //  - closable (Preset Browser): 튜너처럼 X 와 ESC 로도 닫는다 (결과 0)
     // parent 가운데에 뜨고, 내용물이 창을 찾아 exitModalState 를 부르면 닫히면서 스스로 삭제된다
-    struct ModalWindow final : public LeftClickOnly<juce::DialogWindow>
+    struct ModalWindow final : public LeftClickOnly<juce::DialogWindow>,
+                               public OwnedModal
     {
         ModalWindow (const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component* parent, bool canClose)
             : LeftClickOnly (title,
@@ -195,6 +205,7 @@ namespace ar
                              false,   // ESC 는 escapeKeyPressed 가 받는다 (닫기 버튼 단축키로 걸면 입력칸의 Esc 취소에도 닫힌다)
                              true,    // 별도 창
                              parent != nullptr ? juce::Component::getApproximateScaleFactorForComponent (parent) : 1.0f),
+              OwnedModal (parent),
               closable (canClose)
         {
             setContentOwned (content.release(), true);
@@ -275,5 +286,36 @@ namespace ar
             if (result == 1 && onReset != nullptr)
                 onReset();
         });
+    }
+
+    // root 화면에서 띄운 모달(위에 겹쳐 띄운 것까지)을 모두 닫는다 (결과 0 = 취소, Cancel 과 같음).
+    // 플러그인 창을 닫으면 호스트가 Editor 를 지운다 (Logic AU v2 확인, 다시 열면 새 Editor 와 새 창): 그때 부른다.
+    // 남겨 두면 다시 연 플러그인 창에 가려지고, 버튼을 눌러도 지워진 화면에는 닿지 않는다
+    inline void closeModals (juce::Component& root)
+    {
+        const auto shownFrom = [&root] (juce::Component* c)
+        {
+            while (c != nullptr)
+            {
+                if (c == &root || root.isParentOf (c))
+                    return true;
+
+                auto* modal = dynamic_cast<OwnedModal*> (c);
+                c = modal != nullptr ? modal->owner.getComponent() : nullptr;
+            }
+
+            return false;
+        };
+
+        auto& manager = *juce::ModalComponentManager::getInstance();
+        juce::Array<juce::Component::SafePointer<juce::Component>> found;
+
+        for (int i = 0; i < manager.getNumModalComponents(); ++i)
+            if (shownFrom (manager.getModalComponent (i)))
+                found.add (manager.getModalComponent (i));
+
+        for (auto& modal : found)
+            if (modal != nullptr)
+                modal->exitModalState (0);
     }
 }
