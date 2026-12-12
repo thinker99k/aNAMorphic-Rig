@@ -93,7 +93,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   └── ui/                             화면
 │       ├── MainView.*                  전체 배치, Edit / Live 모드 전환, 저장 안 한 편집 경고(Save / Ignore / Cancel), 외부 파일 드롭과 가져오기 큐
 │       ├── PluginWindow.*              플러그인 화면 (MainView 를 그대로 담음, 1024 x 768 고정)
-│       ├── StandaloneWindow.*          Standalone 화면 (MainView 를 담은 창, 1024 x 768 고정, 종료 요청)
+│       ├── StandaloneWindow.*          Standalone 화면 (MainView 를 담은 창, 1024 x 768 고정, 종료 확인 Quit / Cancel)
 │       ├── TopBar.h                    TopBar 기반 (◀ / 프리셋 이름 / ▶). EditTopBar, LiveTopBar 가 상속
 │       ├── FootBar.*                   FootBar 기반 (Tuner, Scene / Stomp 스위치, Live 칸). EditFootBar, LiveFootBar 가 상속
 │       ├── BottomBar.*                 입출력 볼륨 노브, IN / OUT 미터, CPU, 출력 뮤트

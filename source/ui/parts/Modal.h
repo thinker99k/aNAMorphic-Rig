@@ -44,7 +44,7 @@ namespace ar
     //  closable 이면 ② ③ ④ 가 모두 requestClose 로 와서 닫는 버튼을 누른 것과 같고, 아니면 ② ③ ④ 는 무시 (① 만)
     //   closable  = Preset Browser, 튜너, Open Source, 알림 (알림은 X 가 없다)
     //   ① 만      = Save, Settings, 경고
-    //  플러그인 창 닫기는 closable 과 상관없이 pressClose (closeModals)
+    //  종료(Quit)·플러그인 창 닫기는 closable 과 상관없이 pressClose (closeModals)
     struct OwnedModal
     {
         OwnedModal (juce::Component* shownFrom, bool canClose) : owner (shownFrom), closable (canClose) {}
@@ -156,6 +156,17 @@ namespace ar
         juce::OwnedArray<juce::TextButton> buttons;
         juce::Component spacer;
     };
+
+    // 알림·경고(같은 크기의 작은 창) 위에는 다른 알림·경고를 겹쳐 띄우지 않는다 (나중 것이 먼저 것을 가리므로, CLAUDE.md 6절):
+    // 새로 띄우기 전에 떠 있는 알림·경고를 닫는 버튼(경고 = Cancel, 알림 = OK)으로 닫는다. 큰 모달(Browser, Settings 등)은 그대로.
+    // 앱 안에서는 알림·경고 위에 또 띄우는 길이 없고, 아무 때나 오는 종료 요청(Quit?)만 해당한다
+    inline void closeTopAlerts()
+    {
+        auto& manager = *juce::ModalComponentManager::getInstance();
+
+        while (auto* alert = dynamic_cast<LeftClickAlertWindow*> (manager.getModalComponent (0)))
+            alert->pressClose();   // 곧바로 모달 목록에서 빠진다 (지우기는 나중에)
+    }
 
     // 경고창을 프로그램 창 가운데에 모달로 띄운다. 버튼으로만 닫힌다 (Esc, OS 창 닫기 요청 무시, X 없음). 버튼을 누르면 onResult (그 버튼의 값)
     inline void showAlert (juce::Component& origin, const juce::String& title, const juce::String& message,
@@ -311,6 +322,7 @@ namespace ar
     }
 
     // root 화면에서 띄운 모달(위에 겹쳐 띄운 것까지)을 위에서부터 모두 닫는다: 각자 닫는 버튼(Close / Cancel / OK)을 누른 것과 같음.
+    // 종료(Quit)에서도 부른다 (StandaloneWindow).
     // 프로그램 화면이 지워질 때 부른다 (s·p 같음: StandaloneWindow / PluginWindow 소멸자).
     // 플러그인 창을 닫으면 호스트가 Editor 를 지운다 (Logic AU v2 확인, 다시 열면 새 Editor 와 새 창):
     // 남겨 두면 다시 연 플러그인 창에 가려지고, 버튼을 눌러도 지워진 화면에는 닿지 않는다

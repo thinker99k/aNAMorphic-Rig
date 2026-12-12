@@ -165,11 +165,6 @@ namespace ar
             runGuarded ([this, name = *target] { model.loadPreset (name); }, false);
     }
 
-    void MainView::requestQuit()
-    {
-        runGuarded ([] { juce::JUCEApplication::quit(); }, false);
-    }
-
     // [SPECTRUM] begin (테스트용)
     void MainView::openSpectrum()
     {

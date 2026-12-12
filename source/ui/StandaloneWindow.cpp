@@ -33,10 +33,34 @@ namespace ar
 
     void StandaloneWindow::requestQuit()
     {
-        if (juce::ModalComponentManager::getInstance()->getNumModalComponents() > 0)
+        if (askingQuit)   // 이미 묻고 있다
             return;
 
-        if (auto* main = dynamic_cast<MainView*> (getContentComponent()))
-            main->requestQuit();
+        // 떠 있는 알림·경고는 먼저 닫는다 (Unsaved Changes 도 Cancel: 하려던 동작은 하지 않음. Modal.h closeTopAlerts).
+        // 그 위에 남은 모달이 있으면 맨 위 모달 위에, 없으면 이 창 가운데에
+        closeTopAlerts();
+        auto* top = juce::ModalComponentManager::getInstance()->getModalComponent (0);
+        auto& origin = top != nullptr ? *top : static_cast<juce::Component&> (*this);
+
+        askingQuit = true;
+        juce::Component::SafePointer<StandaloneWindow> safeThis (this);
+
+        showAlert (origin, "Quit", "Quit " + juce::JUCEApplication::getInstance()->getApplicationName() + "?",
+                   { { "Quit", 1 }, { "Cancel", 0 } },
+                   [safeThis] (int result)
+                   {
+                       if (safeThis == nullptr)
+                           return;
+
+                       safeThis->askingQuit = false;
+
+                       if (result != 1)
+                           return;
+
+                       // 떠 있던 모달을 위에서부터 닫는 버튼으로 닫고 (Unsaved Changes 도 Cancel), 저장 안 한 편집은 버린 채 끝낸다.
+                       // 닫힌 모달이 스스로 지워지는 메시지 뒤에 끝내도록 callAsync
+                       closeModals (*safeThis);
+                       juce::MessageManager::callAsync ([] { juce::JUCEApplication::quit(); });
+                   });
     }
 }
