@@ -196,7 +196,9 @@ namespace ar
 
     void LicenseModal::show (juce::Component* parent)
     {
-        ModalWindow::show ("Open Source", std::make_unique<LicenseModal>(), parent, true);
+        auto content = std::make_unique<LicenseModal>();
+        auto& closeButton = content->closeButton;
+        ModalWindow::show ("Open Source", std::move (content), parent, closeButton, true);   // X / Esc 로도 닫힌다
     }
 
     void LicenseModal::resized()

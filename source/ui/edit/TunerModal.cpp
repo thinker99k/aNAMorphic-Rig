@@ -22,6 +22,7 @@ namespace ar
                          false,   // ESC 는 escapeKeyPressed 가 받는다 (닫기 버튼 단축키로 걸면 값 입력칸의 Esc 취소에도 닫힌다)
                          true,    // 별도 창 (Modal.h 모달 창)
                          parent != nullptr ? juce::Component::getApproximateScaleFactorForComponent (parent) : 1.0f),
+          OwnedModal (parent, true),   // X / Esc / OS 창 닫기 요청으로 닫힌다
           dialog (*new TunerModal (engine, model))
     {
         dialog.onClosed = std::move (onClosed);
@@ -49,13 +50,12 @@ namespace ar
 
     void TunerWindow::closeButtonPressed()
     {
-        close();
+        requestClose();
     }
 
     bool TunerWindow::escapeKeyPressed()
     {
-        close();   // DialogWindow 기본 동작(숨기기만)이 아니라 튜너도 끈다
-        return true;
+        return requestClose();   // DialogWindow 기본 동작(숨기기만)이 아니라 튜너도 끈다
     }
 
     TunerModal::TunerModal (AudioEngine& e, Model& m)

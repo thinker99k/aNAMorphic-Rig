@@ -85,7 +85,8 @@ namespace ar
         auto content = std::make_unique<PresetSaveModal> (model);
         content->onClosed = std::move (onClosed);
         auto* nameBox = &content->nameBox;
-        ModalWindow::show ("Save Preset", std::move (content), parent);
+        auto& cancelButton = content->cancelButton;
+        ModalWindow::show ("Save Preset", std::move (content), parent, cancelButton);
         nameBox->grabKeyboardFocus();
     }
 

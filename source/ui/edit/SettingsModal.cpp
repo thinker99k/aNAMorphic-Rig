@@ -68,8 +68,9 @@ namespace ar
     {
         auto content = std::make_unique<SettingsModal> (dm);
         content->onClosed = std::move (onClosed);
+        auto& cancelButton = content->cancelButton;
 
-        ModalWindow::show ("Settings", std::move (content), parent);
+        ModalWindow::show ("Settings", std::move (content), parent, cancelButton);
     }
 
     //==============================================================================

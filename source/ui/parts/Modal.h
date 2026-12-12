@@ -9,7 +9,6 @@
 
 #include <functional>
 #include <memory>
-#include <optional>
 #include <utility>
 #include <vector>
 
@@ -40,18 +39,37 @@ namespace ar
         return screenRoot (origin);
     }
 
-    // 띄운 곳을 기억하는 모달 (경고창·알림창, ModalWindow). closeModals 가 어느 화면의 모달인지 가린다
+    // 모달 창 공통 (경고창·알림창, ModalWindow, 튜너): 띄운 곳과 닫는 길 (CLAUDE.md 6절).
+    // 닫는 길: ① 창 안 버튼 ② 제목 표시줄 X ③ Esc ④ OS 창 닫기 요청 (Windows Alt+F4·작업 표시줄, GNOME Alt+F4·개요 X. 맥은 모달 창에 없음)
+    //  closable 이면 ② ③ ④ 가 모두 requestClose 로 와서 닫는 버튼을 누른 것과 같고, 아니면 ② ③ ④ 는 무시 (① 만)
+    //   closable  = Preset Browser, 튜너, Open Source, 알림 (알림은 X 가 없다)
+    //   ① 만      = Save, Settings, 경고
+    //  플러그인 창 닫기는 closable 과 상관없이 pressClose (closeModals)
     struct OwnedModal
     {
-        explicit OwnedModal (juce::Component* shownFrom) : owner (shownFrom) {}
+        OwnedModal (juce::Component* shownFrom, bool canClose) : owner (shownFrom), closable (canClose) {}
         virtual ~OwnedModal() = default;
 
+        // 닫는 버튼 (Close / Cancel / OK) 을 누른 것처럼 닫는다
+        virtual void pressClose() = 0;
+
+        // ② ③ ④ 는 모두 여기로: closable 이면 닫는다. 받아서 처리했으면 true
+        bool requestClose()
+        {
+            if (closable)
+                pressClose();
+
+            return closable;
+        }
+
         juce::Component::SafePointer<juce::Component> owner;   // 띄운 창 (가운데 맞추기·위에 붙이기 기준)
+        const bool closable;
     };
 
     // AlertWindow 와 같은 모양의 경고창 / 알림창. 버튼만 LeftClickOnly 로 직접 만든다 (AlertWindow::addButton 은 JUCE TextButton 을 만든다).
     // 버튼 자리는 AlertWindow::updateLayout 과 같다: 버튼 높이만큼 빈 칸(spacer)을 넣어 창 크기를 맞추고, 아래 95 % 선에 가운데 정렬
-    //  content 가 있으면 글과 버튼 사이에 넣는다. closeWithKeys 면 Esc / Enter 도 첫 버튼 값으로 닫는다 (알림창)
+    //  content 가 있으면 글과 버튼 사이에 넣는다. 닫는 버튼 = 맨 오른쪽 버튼 (Cancel / OK).
+    //  closable (알림창) 이면 Esc 와 OS 창 닫기 요청도 닫는 버튼과 같다 (Enter 는 닫지 않는다)
     class LeftClickAlertWindow final : public LeftClickOnly<juce::AlertWindow>,
                                        public OwnedModal
     {
@@ -59,12 +77,14 @@ namespace ar
         LeftClickAlertWindow (const juce::String& title, const juce::String& message, juce::Component* associatedComponent,
                               const std::vector<std::pair<juce::String, int>>& buttonList,
                               juce::MessageBoxIconType icon = juce::MessageBoxIconType::WarningIcon,
-                              std::unique_ptr<juce::Component> contentToOwn = nullptr, bool closeWithKeys = false)
+                              std::unique_ptr<juce::Component> contentToOwn = nullptr, bool canClose = false)
             : LeftClickOnly (title, message, icon, associatedComponent),
-              OwnedModal (associatedComponent),
+              OwnedModal (associatedComponent, canClose),
               content (std::move (contentToOwn)),
-              keyResult (closeWithKeys && ! buttonList.empty() ? std::optional<int> (buttonList.front().second) : std::nullopt)
+              closeResult (buttonList.empty() ? 0 : buttonList.back().second)
         {
+            setEscapeKeyCancels (false);   // Esc 는 keyPressed 가 closable 로 가린다 (AlertWindow 기본은 늘 닫음)
+
             if (content != nullptr)
                 addCustomComponent (content.get());
 
@@ -117,32 +137,32 @@ namespace ar
             }
         }
 
+        void pressClose() override { exitModalState (closeResult); }
+
         bool keyPressed (const juce::KeyPress& key) override
         {
-            if (keyResult.has_value() && (key == juce::KeyPress::escapeKey || key == juce::KeyPress::returnKey))
-            {
-                exitModalState (*keyResult);
-                return true;
-            }
+            if (key == juce::KeyPress::escapeKey)
+                return requestClose();   // ③
 
             return juce::AlertWindow::keyPressed (key);
         }
 
+        void userTriedToCloseWindow() override { requestClose(); }   // ④ (제목 표시줄 X 는 없다)
+
     private:
         static constexpr int spacing = 16;
         std::unique_ptr<juce::Component> content;
-        std::optional<int> keyResult;   // Esc / Enter 로 닫을 때의 값 (없으면 버튼으로만 닫힘)
+        const int closeResult;   // 닫는 버튼 (맨 오른쪽) 의 값
         juce::OwnedArray<juce::TextButton> buttons;
         juce::Component spacer;
     };
 
-    // 경고창을 프로그램 창 가운데에 모달로 띄운다. 버튼으로만 닫힌다 (ESC, X 없음). 버튼을 누르면 onResult (그 버튼의 값)
+    // 경고창을 프로그램 창 가운데에 모달로 띄운다. 버튼으로만 닫힌다 (Esc, OS 창 닫기 요청 무시, X 없음). 버튼을 누르면 onResult (그 버튼의 값)
     inline void showAlert (juce::Component& origin, const juce::String& title, const juce::String& message,
                            const std::vector<std::pair<juce::String, int>>& buttons,
                            std::function<void (int)> onResult = nullptr)
     {
         auto* alert = new LeftClickAlertWindow (title, message, modalAnchor (origin), buttons);
-        alert->setEscapeKeyCancels (false);
         alert->enterModalAbove (juce::ModalCallbackFunction::create ([onResult] (int result)
         {
             if (onResult != nullptr)
@@ -150,7 +170,7 @@ namespace ar
         }));
     }
 
-    // 알림창 (사용자가 한 동작의 결과): 같은 자리에 OK 하나, OK / Esc / Enter 어느 것으로도 닫힌다.
+    // 알림창 (사용자가 한 동작의 결과): 같은 자리에 OK 하나, OK / Esc / OS 창 닫기 요청으로 닫힌다 (Enter 는 아님).
     // 아이콘은 결과에 따라: 모두 잘 됨 = 정보(i), 실패가 있음 = 경고(!). list 가 있으면 글 아래에 읽기 전용 목록
     // (모두 볼 수 있게 noticeListRows 줄을 넘으면 스크롤)
     inline void showNotice (juce::Component& origin, const juce::String& title, const juce::String& message,
@@ -172,7 +192,7 @@ namespace ar
             box->setCaretVisible (false);
             box->setPopupMenuEnabled (false);   // 입력칸 오른쪽 클릭 메뉴는 쓰지 않는다 (마우스 규칙)
             box->setScrollbarsShown (true);
-            box->setWantsKeyboardFocus (false);   // Esc / Enter 는 알림창이 받는다
+            box->setWantsKeyboardFocus (false);   // Esc 는 알림창이 받는다
             box->setMouseClickGrabsKeyboardFocus (false);
             box->setColour (juce::TextEditor::backgroundColourId,
                             juce::LookAndFeel::getDefaultLookAndFeel().findColour (juce::AlertWindow::backgroundColourId).brighter (noticeListBrighter));
@@ -191,22 +211,23 @@ namespace ar
         alert->enterModalAbove (nullptr);
     }
 
-    // 모달 창 (설정, Save, Preset Browser). 제목 표시줄 끌기는 왼쪽 클릭만.
-    //  - 기본: 내용물의 버튼으로만 닫는다 (제목 표시줄 X 와 ESC 없음)
-    //  - closable (Preset Browser): 튜너처럼 X 와 ESC 로도 닫는다 (결과 0)
+    // 모달 창 (설정, Save, Preset Browser, Open Source). 제목 표시줄 끌기는 왼쪽 클릭만.
+    //  - 기본: 내용물의 버튼으로만 닫는다 (제목 표시줄 X 없음, Esc·OS 창 닫기 요청 무시)
+    //  - closable (Preset Browser, Open Source): X / Esc / OS 창 닫기 요청도 닫는 버튼(closeButton)을 누른 것과 같다
     // parent 가운데에 뜨고, 내용물이 창을 찾아 exitModalState 를 부르면 닫히면서 스스로 삭제된다
     struct ModalWindow final : public LeftClickOnly<juce::DialogWindow>,
                                public OwnedModal
     {
-        ModalWindow (const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component* parent, bool canClose)
+        ModalWindow (const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component* parent,
+                     juce::Button& closeButtonInContent, bool canClose)
             : LeftClickOnly (title,
                              parent != nullptr ? parent->getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId)
                                                : style::modalFallbackBackground,
                              false,   // ESC 는 escapeKeyPressed 가 받는다 (닫기 버튼 단축키로 걸면 입력칸의 Esc 취소에도 닫힌다)
                              true,    // 별도 창
                              parent != nullptr ? juce::Component::getApproximateScaleFactorForComponent (parent) : 1.0f),
-              OwnedModal (parent),
-              closable (canClose)
+              OwnedModal (parent, canClose),
+              closeButton (closeButtonInContent)
         {
             setContentOwned (content.release(), true);
             centreAroundComponent (parent, getWidth(), getHeight());
@@ -218,21 +239,22 @@ namespace ar
 
         ~ModalWindow() override { releaseAbove (*this); }
 
-        void closeButtonPressed() override { exitModalState (0); }
-
-        bool escapeKeyPressed() override
+        // 내용물의 닫는 버튼 (Close / Cancel) 이 하는 일을 그대로
+        void pressClose() override
         {
-            if (closable)
-                exitModalState (0);
-
-            return closable;
+            if (closeButton.onClick != nullptr)
+                closeButton.onClick();
         }
 
+        void closeButtonPressed() override { requestClose(); }               // ② (OS 창 닫기 요청 ④ 도 JUCE 가 여기로 보낸다)
+        bool escapeKeyPressed() override   { return requestClose(); }        // ③
+
+        // closeButton = 내용물 안의 닫는 버튼 (Close / Cancel)
         static void show (const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component* parent,
-                          bool closable = false)
+                          juce::Button& closeButton, bool canClose = false)
         {
             // 이 창이 닫히기 전에는 아래 화면을 조작할 수 없음 (닫히면 창은 스스로 삭제)
-            auto* window = new ModalWindow (title, std::move (content), parent, closable);
+            auto* window = new ModalWindow (title, std::move (content), parent, closeButton, canClose);
             keepAbove (*window, parent);   // 띄운 창 위에 붙여 둔다 (WindowOrder.h)
             window->enterModalState (true, nullptr, true);
         }
@@ -245,7 +267,7 @@ namespace ar
         }
 
     private:
-        const bool closable;
+        juce::Button& closeButton;   // 내용물이 가진다 (창이 내용물을 가지므로 창보다 오래 산다)
     };
 
     // 파일 쓰기 결과 알림 (설정창 Save 의 audio-device.xml). 앱 전체에 상태 하나:
@@ -288,7 +310,7 @@ namespace ar
         });
     }
 
-    // root 화면에서 띄운 모달(위에 겹쳐 띄운 것까지)을 모두 닫는다 (결과 0 = 취소, Cancel 과 같음).
+    // root 화면에서 띄운 모달(위에 겹쳐 띄운 것까지)을 위에서부터 모두 닫는다: 각자 닫는 버튼(Close / Cancel / OK)을 누른 것과 같음.
     // 프로그램 화면이 지워질 때 부른다 (s·p 같음: StandaloneWindow / PluginWindow 소멸자).
     // 플러그인 창을 닫으면 호스트가 Editor 를 지운다 (Logic AU v2 확인, 다시 열면 새 Editor 와 새 창):
     // 남겨 두면 다시 연 플러그인 창에 가려지고, 버튼을 눌러도 지워진 화면에는 닿지 않는다
@@ -301,7 +323,12 @@ namespace ar
                 if (c == &root || root.isParentOf (c))
                     return true;
 
-                auto* modal = dynamic_cast<OwnedModal*> (c);
+                // c 를 든 모달 창으로 올라가 그 창을 띄운 곳으로 (모달 안에서 띄운 모달: Settings -> Open Source 등)
+                auto* p = c;
+                while (p != nullptr && dynamic_cast<OwnedModal*> (p) == nullptr)
+                    p = p->getParentComponent();
+
+                auto* modal = dynamic_cast<OwnedModal*> (p);
                 c = modal != nullptr ? modal->owner.getComponent() : nullptr;
             }
 
@@ -315,8 +342,15 @@ namespace ar
             if (shownFrom (manager.getModalComponent (i)))
                 found.add (manager.getModalComponent (i));
 
-        for (auto& modal : found)
-            if (modal != nullptr)
+        for (auto& modal : found)   // 0 = 맨 위
+        {
+            if (modal == nullptr || ! modal->isCurrentlyModal())
+                continue;
+
+            if (auto* owned = dynamic_cast<OwnedModal*> (modal.getComponent()))
+                owned->pressClose();
+            else
                 modal->exitModalState (0);
+        }
     }
 }

@@ -103,7 +103,9 @@ namespace ar
 
     void PresetBrowserModal::show (Model& model, juce::Component* parent)
     {
-        ModalWindow::show ("Preset Browser", std::make_unique<PresetBrowserModal> (model), parent, true);   // X / ESC 로도 닫힌다 (튜너처럼)
+        auto content = std::make_unique<PresetBrowserModal> (model);
+        auto& closeButton = content->closeButton;
+        ModalWindow::show ("Preset Browser", std::move (content), parent, closeButton, true);   // X / Esc 로도 닫힌다 (튜너처럼)
     }
 
     void PresetBrowserModal::changeListenerCallback (juce::ChangeBroadcaster*)

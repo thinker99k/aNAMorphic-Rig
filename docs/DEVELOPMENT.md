@@ -101,7 +101,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │       ├── parts/                      화면을 만드는 재료 (헤더만, Edit·Live 공용)
 │       │   ├── Mouse.h                 마우스 규칙 (왼쪽 클릭만: LeftClickOnly, isLeftClick)
 │       │   ├── LookAndFeel.h           앱 기본 모양 (AppLookAndFeel), 노브 모양 (KnobLookAndFeel)
-│       │   ├── Modal.h                 화면 안 모달, 경고창(버튼으로만 닫힘) / 알림창(Esc·Enter도), 리셋 경고, 저장 실패 경고
+│       │   ├── Modal.h                 모달 창, 경고창(버튼으로만 닫힘) / 알림창(Esc·OS 창 닫기도), 리셋 경고, 저장 실패 경고, 닫는 길 판단(OwnedModal)
 │       │   ├── Controls.h              조작 부품: 전원 버튼, 귀퉁이 버튼, 이름 편집, 편집 슬라이더, 값 칸, Undo 강조 다시 그리기
 │       │   ├── Grid.h                  아래 줄 14칸 격자, ParamBar 구분선
 │       │   ├── ValueText.h             dB 글자·입력 해석, 장치 채널 글자·목록

@@ -3,6 +3,7 @@
 #include "model/Model.h"
 #include "tuner/TunerAnalyzer.h"
 #include "ui/edit/TunerGauge.h"
+#include "ui/parts/Modal.h"
 #include "ui/parts/Mouse.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -56,15 +57,17 @@ namespace ar
     //  - 다른 모달과 달리 X 와 ESC 로 닫는다: 튜너를 끄고 숨는다 (창 객체는 주인이 다음에 열 때 새로 만들거나 함께 지운다)
     //  - 모바일로 옮길 때는 모달 대신 전체 화면 모드로 (Live 처럼)
     //  - 제목 표시줄 끌기도 왼쪽 클릭만 (SettingsModal 와 같은 방식)
-    class TunerWindow final : public LeftClickOnly<juce::DialogWindow>
+    class TunerWindow final : public LeftClickOnly<juce::DialogWindow>,
+                              public OwnedModal
     {
     public:
         TunerWindow (AudioEngine& engine, Model& model, juce::Component* parent, std::function<void()> onClosed);
 
-        void close();   // X, ESC
+        void close();   // 튜너를 끄고 숨는다
 
-        void closeButtonPressed() override;
-        bool escapeKeyPressed() override;
+        void pressClose() override { close(); }   // 닫는 버튼이 따로 없다: X 와 같음
+        void closeButtonPressed() override;       // ② (OS 창 닫기 요청 ④ 도 JUCE 가 여기로 보낸다)
+        bool escapeKeyPressed() override;         // ③
 
     private:
         TunerModal& dialog;
