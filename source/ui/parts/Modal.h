@@ -15,7 +15,8 @@
 namespace ar
 {
     // 프로그램 화면의 맨 위 컴포넌트: Standalone = 메인 창, 플러그인 = Editor.
-    // 모달, 콤보박스 목록, 노브 값 팝업처럼 화면 위에 덮는 것은 여기에 붙인다.
+    // 노브 값 팝업처럼 화면 위에 덮는 것은 여기에 붙이고, 모달은 이 창을 기준으로 띄운다.
+    // (콤보박스 목록은 JUCE 기본대로 별도 팝업 창: 모달 창 안 콤보의 목록이 작은 모달 창 경계에서 잘리지 않게)
     // 플러그인에서 getTopLevelComponent() 는 Editor 가 아니라 포맷 래퍼의 컴포넌트다 (AU 는 화면을 닫을 때 그 자식을 전부 delete 한다):
     // 거기에 붙이면 우리가 주인인 컴포넌트가 두 번 지워진다
     inline juce::Component* screenRoot (juce::Component& component)

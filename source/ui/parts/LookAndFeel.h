@@ -1,7 +1,6 @@
 #pragma once
 
 #include "NotoFontData.h"
-#include "ui/parts/Modal.h"
 #include "ui/parts/Mouse.h"
 #include "ui/parts/Style.h"
 
@@ -267,19 +266,6 @@ namespace ar
             g.setColour (findColour (juce::TooltipWindow::backgroundColourId));
             g.fillRect (0, 0, width, height);
             juce::LookAndFeel_V4::drawTooltip (g, text, width, height);
-        }
-
-        // 팝업 메뉴 (콤보박스 목록)는 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 (AUv3 때 별도 창이 호스트 창 뒤로 숨어서 정함.
-        // 모달은 2026-12-12 별도 창으로 되돌림)
-        juce::Component* getParentComponentForMenuOptions (const juce::PopupMenu::Options& options) override
-        {
-            if (auto* parent = options.getParentComponent())
-                return parent;
-
-            if (auto* target = options.getTargetComponent())
-                return screenRoot (*target);
-
-            return nullptr;
         }
 
         // 글자 크기는 고정 (style::buttonTextSize, style::comboBoxTextSize). 버튼 높이로 계산하지 않는다
