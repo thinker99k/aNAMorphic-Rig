@@ -2,6 +2,8 @@
 
 #include "engine/param/nam/NamParams.h"
 #include "model/Model.h"
+#include "ui/parts/Grid.h"
+#include "ui/parts/Style.h"
 
 namespace ar
 {
@@ -65,7 +67,7 @@ namespace ar
     void NamParamPanel::paint (juce::Graphics& g)
     {
         for (const int cell : separatorsAfter)
-            drawCellSeparator (g, getLocalBounds(), cell);
+            style::drawCellSeparator (g, getLocalBounds(), cell);
     }
 
     void NamParamPanel::resized()

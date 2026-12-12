@@ -1,0 +1,276 @@
+#pragma once
+
+#include "ui/parts/Mouse.h"
+#include "ui/parts/Style.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <functional>
+#include <memory>
+#include <optional>
+#include <utility>
+#include <vector>
+
+namespace ar
+{
+    // 프로그램 화면의 맨 위 컴포넌트: Standalone = 메인 창, 플러그인 = Editor.
+    // 모달, 콤보박스 목록, 노브 값 팝업처럼 화면 위에 덮는 것은 여기에 붙인다.
+    // 플러그인에서 getTopLevelComponent() 는 Editor 가 아니라 포맷 래퍼의 컴포넌트다 (AU 는 화면을 닫을 때 그 자식을 전부 delete 한다):
+    // 거기에 붙이면 우리가 주인인 컴포넌트가 두 번 지워진다
+    inline juce::Component* screenRoot (juce::Component& component)
+    {
+        for (auto* c = &component; c != nullptr; c = c->getParentComponent())
+            if (dynamic_cast<juce::AudioProcessorEditor*> (c) != nullptr)
+                return c;
+
+        return component.getTopLevelComponent();
+    }
+
+    // 모달 창 (경고창, 알림창, ModalWindow, 튜너)은 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 띄운다
+    // (Standalone = 메인 창, 플러그인 = Editor). 별도 창이면 플러그인에서 호스트와 다른 프로세스의 창이 되어
+    // 호스트의 플러그인 창을 누르면 그 뒤로 숨는다.
+    // 가운데 맞추기(centreAroundComponent)는 부모가 있으면 부모 안 좌표로 계산하므로 이 뒤에 부른다
+    inline void embedModal (juce::Component& window, juce::Component* parent)
+    {
+        if (parent == nullptr)
+            return;
+
+        window.removeFromDesktop();
+        screenRoot (*parent)->addChildComponent (window);
+    }
+
+    // 모달 창이 가운데를 맞출 기준: origin 이 든 창 (설정창 안이면 설정창, 그 밖에는 프로그램 화면)
+    inline juce::Component* modalAnchor (juce::Component& origin)
+    {
+        if (auto* window = origin.findParentComponentOfClass<juce::TopLevelWindow>())
+            return window;
+
+        return screenRoot (origin);
+    }
+
+    // AlertWindow 와 같은 모양의 경고창 / 알림창. 버튼만 LeftClickOnly 로 직접 만든다 (AlertWindow::addButton 은 JUCE TextButton 을 만든다).
+    // 버튼 자리는 AlertWindow::updateLayout 과 같다: 버튼 높이만큼 빈 칸(spacer)을 넣어 창 크기를 맞추고, 아래 95 % 선에 가운데 정렬
+    //  content 가 있으면 글과 버튼 사이에 넣는다. closeWithKeys 면 Esc / Enter 도 첫 버튼 값으로 닫는다 (알림창)
+    class LeftClickAlertWindow final : public LeftClickOnly<juce::AlertWindow>
+    {
+    public:
+        LeftClickAlertWindow (const juce::String& title, const juce::String& message, juce::Component* associatedComponent,
+                              const std::vector<std::pair<juce::String, int>>& buttonList,
+                              juce::MessageBoxIconType icon = juce::MessageBoxIconType::WarningIcon,
+                              std::unique_ptr<juce::Component> contentToOwn = nullptr, bool closeWithKeys = false)
+            : LeftClickOnly (title, message, icon, associatedComponent),
+              content (std::move (contentToOwn)),
+              keyResult (closeWithKeys && ! buttonList.empty() ? std::optional<int> (buttonList.front().second) : std::nullopt)
+        {
+            embedModal (*this, associatedComponent);
+
+            if (content != nullptr)
+                addCustomComponent (content.get());
+
+            for (const auto& [name, result] : buttonList)
+            {
+                auto* button = buttons.add (new LeftClickOnly<juce::TextButton> (name));
+                button->onClick = [this, value = result] { exitModalState (value); };
+                addAndMakeVisible (button);
+            }
+
+            juce::Array<juce::TextButton*> buttonArray (buttons.begin(), buttons.size());
+            const auto widths = getLookAndFeel().getWidthsForTextButtons (*this, buttonArray);
+            const auto height = getLookAndFeel().getAlertWindowButtonHeight();
+            int totalWidth = 40;
+
+            for (int i = 0; i < buttons.size(); ++i)
+            {
+                buttons[i]->setSize (widths[i], height);
+                totalWidth += 16 + widths[i];
+            }
+
+            spacer.setSize (totalWidth * 80 / 100, 10 + height);
+            spacer.setInterceptsMouseClicks (false, false);   // 빈 칸이 버튼과 겹치므로 클릭은 통과시킨다
+            addCustomComponent (&spacer);
+        }
+
+        void resized() override
+        {
+            juce::AlertWindow::resized();
+
+            int totalWidth = -spacing;
+            for (auto* b : buttons)
+                totalWidth += b->getWidth() + spacing;
+
+            auto x = (getWidth() - totalWidth) / 2;
+
+            for (auto* b : buttons)
+            {
+                b->setTopLeftPosition (x, proportionOfHeight (0.95f) - b->getHeight());
+                x += b->getWidth() + spacing;
+            }
+        }
+
+        bool keyPressed (const juce::KeyPress& key) override
+        {
+            if (keyResult.has_value() && (key == juce::KeyPress::escapeKey || key == juce::KeyPress::returnKey))
+            {
+                exitModalState (*keyResult);
+                return true;
+            }
+
+            return juce::AlertWindow::keyPressed (key);
+        }
+
+    private:
+        static constexpr int spacing = 16;
+        std::unique_ptr<juce::Component> content;
+        std::optional<int> keyResult;   // Esc / Enter 로 닫을 때의 값 (없으면 버튼으로만 닫힘)
+        juce::OwnedArray<juce::TextButton> buttons;
+        juce::Component spacer;
+    };
+
+    // 경고창을 프로그램 창 가운데에 모달로 띄운다. 버튼으로만 닫힌다 (ESC, X 없음). 버튼을 누르면 onResult (그 버튼의 값)
+    inline void showAlert (juce::Component& origin, const juce::String& title, const juce::String& message,
+                           const std::vector<std::pair<juce::String, int>>& buttons,
+                           std::function<void (int)> onResult = nullptr)
+    {
+        auto* alert = new LeftClickAlertWindow (title, message, modalAnchor (origin), buttons);
+        alert->setEscapeKeyCancels (false);
+        alert->enterModalState (true, juce::ModalCallbackFunction::create ([onResult] (int result)
+        {
+            if (onResult != nullptr)
+                onResult (result);
+        }), true);
+    }
+
+    // 알림창 (사용자가 한 동작의 결과): 같은 자리에 OK 하나, OK / Esc / Enter 어느 것으로도 닫힌다.
+    // 아이콘은 결과에 따라: 모두 잘 됨 = 정보(i), 실패가 있음 = 경고(!). list 가 있으면 글 아래에 읽기 전용 목록
+    // (모두 볼 수 있게 noticeListRows 줄을 넘으면 스크롤)
+    inline void showNotice (juce::Component& origin, const juce::String& title, const juce::String& message,
+                            const juce::StringArray& list = {},
+                            juce::MessageBoxIconType icon = juce::MessageBoxIconType::InfoIcon)
+    {
+        constexpr int noticeListRows = 8;      // 목록이 한 번에 보여 주는 최대 줄 수
+        constexpr int noticeListWidth = 280;   // AlertWindow 최소 폭 350 의 80 % (커스텀 칸은 폭의 10 % 에서 시작)
+        constexpr float noticeListBrighter = 0.3f;   // 목록 바탕 = 알림창 바탕보다 밝은 회색 (같은 색이면 목록 칸이 구분되지 않는다)
+
+        std::unique_ptr<juce::Component> content;
+
+        if (! list.isEmpty())
+        {
+            auto box = std::make_unique<LeftClickOnly<juce::TextEditor>>();
+            box->setFont (juce::FontOptions (style::noticeListSize));
+            box->setMultiLine (true, true);
+            box->setReadOnly (true);
+            box->setCaretVisible (false);
+            box->setPopupMenuEnabled (false);   // 입력칸 오른쪽 클릭 메뉴는 쓰지 않는다 (마우스 규칙)
+            box->setScrollbarsShown (true);
+            box->setWantsKeyboardFocus (false);   // Esc / Enter 는 알림창이 받는다
+            box->setMouseClickGrabsKeyboardFocus (false);
+            box->setColour (juce::TextEditor::backgroundColourId,
+                            juce::LookAndFeel::getDefaultLookAndFeel().findColour (juce::AlertWindow::backgroundColourId).brighter (noticeListBrighter));
+            box->setText (list.joinIntoString ("\n"), false);
+
+            const int rows = juce::jmin (list.size(), noticeListRows);
+            const auto border = box->getBorder();
+            const int height = juce::roundToInt (box->getFont().getHeight() * (float) rows)
+                             + border.getTopAndBottom() + box->getTopIndent() * 2;
+            box->setSize (noticeListWidth, height);
+            content = std::move (box);
+        }
+
+        auto* alert = new LeftClickAlertWindow (title, message, modalAnchor (origin), { { "OK", 0 } },
+                                                icon, std::move (content), true);
+        alert->enterModalState (true, nullptr, true);
+    }
+
+    // 모달 창 (설정, Save, Preset Browser). 제목 표시줄 끌기는 왼쪽 클릭만.
+    //  - 기본: 내용물의 버튼으로만 닫는다 (제목 표시줄 X 와 ESC 없음)
+    //  - closable (Preset Browser): 튜너처럼 X 와 ESC 로도 닫는다 (결과 0)
+    // parent 가운데에 뜨고, 내용물이 창을 찾아 exitModalState 를 부르면 닫히면서 스스로 삭제된다
+    struct ModalWindow final : public LeftClickOnly<juce::DialogWindow>
+    {
+        ModalWindow (const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component* parent, bool canClose)
+            : LeftClickOnly (title,
+                             parent != nullptr ? parent->getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId)
+                                               : style::modalFallbackBackground,
+                             false,   // ESC 는 escapeKeyPressed 가 받는다 (닫기 버튼 단축키로 걸면 입력칸의 Esc 취소에도 닫힌다)
+                             false,   // 별도 창이 아니다 (embedModal)
+                             parent != nullptr ? juce::Component::getApproximateScaleFactorForComponent (parent) : 1.0f),
+              closable (canClose)
+        {
+            setContentOwned (content.release(), true);
+            embedModal (*this, parent);
+            centreAroundComponent (parent, getWidth(), getHeight());
+            setResizable (false, false);
+            setUsingNativeTitleBar (false);   // JUCE 타이틀바를 써야 닫기 버튼을 없앨 수 있음
+            setTitleBarButtonsRequired (closable ? juce::DocumentWindow::closeButton : 0, false);
+            setWantsKeyboardFocus (closable);   // 자식 컴포넌트라 직접 포커스를 받아야 ESC 가 온다
+        }
+
+        void closeButtonPressed() override { exitModalState (0); }
+
+        bool escapeKeyPressed() override
+        {
+            if (closable)
+                exitModalState (0);
+
+            return closable;
+        }
+
+        static void show (const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component* parent,
+                          bool closable = false)
+        {
+            // 이 창이 닫히기 전에는 아래 화면을 조작할 수 없음 (닫히면 창은 스스로 삭제)
+            (new ModalWindow (title, std::move (content), parent, closable))->enterModalState (true, nullptr, true);
+        }
+
+        // 내용물 안에서: 자기가 든 모달 창을 닫는다
+        static void close (juce::Component& content, int result = 0)
+        {
+            if (auto* window = content.findParentComponentOfClass<juce::DialogWindow>())
+                window->exitModalState (result);
+        }
+
+    private:
+        const bool closable;
+    };
+
+    // 파일 쓰기 결과 알림 (설정창 Save 의 audio-device.xml). 앱 전체에 상태 하나:
+    // 성공하다가 실패로 바뀔 때만 경고 한 번. 실패가 이어지는 동안은 다시 띄우지 않고, 쓰기가 성공하면 다음 실패에 또 띄운다.
+    // 시작·종료 때의 쓰기와 settings.json(볼륨)은 알리지 않는다
+    inline void reportWriteResult (juce::Component& origin, bool ok, const juce::File& file)
+    {
+        static bool failing = false;
+
+        if (ok)
+        {
+            failing = false;
+            return;
+        }
+
+        if (failing)
+            return;
+
+        failing = true;
+        showAlert (origin, "Could not save file",
+                   file.getFullPathName() + "\n\nCheck disk space and folder permissions. Changes may be lost.",
+                   { { "OK", 0 } });
+    }
+
+    // 초기화 경고: File not found 창과 같은 모양. [Reset] / [Cancel] 버튼으로만 닫힌다 (ESC, X 없음).
+    // Reset 을 누르면 onReset 을 부른다. 프로그램 창 가운데에 띄운다.
+    // 리셋 단계 (CLAUDE.md 6절):
+    //   큰 리셋   = 씬 여러 개가 한꺼번에 바뀜 (프리셋 이름 메뉴 Reset, Scene Reset) -> 항상 이 경고. 이름 끝에 말줄임표.
+    //               메뉴면 구분선 아래, 버튼이면 바 위아래를 꽉 채움
+    //   중간 리셋 = 한 씬 안에서 값 여러 개 (씬 메뉴 Reset, Param Reset, Level Reset) -> 경고 없음 (의도한 동작일 가능성이 큼).
+    //               버튼이면 큰 리셋 높이의 2/3
+    //   작은 리셋 = 값 하나 (노브·슬라이더 더블클릭) -> 경고 없음
+    inline void showResetWarning (juce::Component& origin, const juce::String& title, const juce::String& message,
+                                  std::function<void()> onReset)
+    {
+        showAlert (origin, title, message, { { "Reset", 1 }, { "Cancel", 0 } }, [onReset] (int result)
+        {
+            if (result == 1 && onReset != nullptr)
+                onReset();
+        });
+    }
+}

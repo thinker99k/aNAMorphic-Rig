@@ -2,6 +2,9 @@
 
 #include "AppPaths.h"
 #include "ui/edit/LicenseModal.h"
+#include "ui/parts/ValueText.h"
+#include "ui/parts/Modal.h"
+#include "ui/parts/Style.h"
 
 #include <tuple>
 
@@ -17,6 +20,7 @@ namespace ar
         for (auto* l : { &typeLabel, &deviceLabel, &outputDeviceLabel, &inputChannelLabel, &outputChannelLabel, &rateLabel, &bufferLabel })
         {
             l->setJustificationType (juce::Justification::centredRight);
+            l->setFont (juce::FontOptions (style::modalLabelSize));
             addAndMakeVisible (l);
         }
 

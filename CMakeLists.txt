@@ -235,7 +235,6 @@ endif()
 set(AR_SOURCES
         source/Main.cpp
         source/AppPaths.cpp
-        source/Defaults.cpp
         source/engine/AudioEngine.cpp
         source/engine/NamBlock.cpp
         source/engine/IrBlock.cpp
@@ -245,6 +244,7 @@ set(AR_SOURCES
         source/engine/param/ir/CutStage.cpp
         source/model/Model.cpp
         source/processor/Processor.cpp
+        source/processor/DeviceBridge.cpp
         source/library/NamMetadata.cpp
         source/library/LibraryImport.cpp
         source/library/PresetLibrary.cpp
@@ -254,7 +254,8 @@ set(AR_SOURCES
         source/tuner/TunerAnalyzer.cpp
         source/ui/live/MiniTuner.cpp
         source/ui/MainView.cpp
-        source/ui/PluginEditor.cpp
+        source/ui/PluginWindow.cpp
+        source/ui/StandaloneWindow.cpp
         source/ui/edit/EditTopBar.cpp
         source/ui/edit/SettingsModal.cpp
         source/ui/edit/LicenseModal.cpp
@@ -274,7 +275,6 @@ set(AR_SOURCES
         source/ui/live/LiveFootBar.cpp
         source/ui/BottomBar.cpp
         source/ui/FootBar.cpp
-        source/ui/TopBar.cpp
         source/ui/VolumeKnob.cpp
         source/ui/edit/ParamKnob.cpp
         source/ui/edit/SpectrumWindow.cpp   # [SPECTRUM] 테스트용
@@ -319,8 +319,7 @@ juce_add_plugin(aNAMorphic-Rig
     NEEDS_CURL FALSE)
 
 target_sources(aNAMorphic-Rig PRIVATE
-    ${AR_SOURCES}
-    source/processor/PluginEntry.cpp)
+    ${AR_SOURCES})
 
 # NAM 의 .o 를 최종 타깃마다 직접 링크 (위 namcore 주석)
 foreach(_final aNAMorphic-Rig_Standalone aNAMorphic-Rig_AU)

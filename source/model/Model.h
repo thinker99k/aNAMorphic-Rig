@@ -234,7 +234,7 @@ namespace ar
         void swapStomp (int source, int destination);
         void resetStomps();                                    // Stomp Reset: 8칸 모두 풀기
 
-        // 지금 장치의 샘플레이트 (NAM 모델 레이트와 다르면 파라미터 바에 경고)
+        // 지금 장치의 샘플레이트 (NAM 모델 레이트와 다르면 ParamBar 에 경고)
         double getDeviceSampleRate() const noexcept { return engine.getSampleRate(); }
 
         // 블록에 장치를 지정한다. None 이면 file 은 무시되고 비워진다. 블록별 값(on)은 그대로
@@ -257,9 +257,9 @@ namespace ar
         struct Touched
         {
             std::vector<juce::uint64> slots {}, parallels {};   // Map 블록 타일 / 합류 버튼
-            std::vector<int> params {};                         // 선택된 블록의 파라미터 번호 (파라미터 바)
-            bool power = false;                                 // 선택된 블록의 전원 (파라미터 바 [14])
-            std::vector<int> branchPower {}, branchLevel {};    // 선택된 합류의 갈래 전원 / 레벨 (파라미터 바)
+            std::vector<int> params {};                         // 선택된 블록의 파라미터 번호 (ParamBar)
+            bool power = false;                                 // 선택된 블록의 전원 (ParamBar [14])
+            std::vector<int> branchPower {}, branchLevel {};    // 선택된 합류의 갈래 전원 / 레벨 (ParamBar)
             std::vector<int> scenes {};                         // 씬 버튼
             std::vector<int> stomps {};                         // Stomp 칸 버튼
         };

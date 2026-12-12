@@ -1,6 +1,8 @@
 #include "VolumeKnob.h"
 
 #include "ValueSteps.h"
+#include "ui/parts/ValueText.h"
+#include "ui/parts/Style.h"
 
 #include <cmath>
 
@@ -69,10 +71,10 @@ namespace ar
         slider.onDragEnd = [this] { if (onDragEnded) onDragEnded(); };
 
         nameLabel.setJustificationType (juce::Justification::centred);
-        nameLabel.setColour (juce::Label::textColourId, juce::Colours::lightgrey);
+        nameLabel.setColour (juce::Label::textColourId, style::volumeKnobName);
         nameLabel.setInterceptsMouseClicks (false, false);
         nameLabel.setBorderSize ({});   // 12 px 높이에 12 pt 글자가 들어가도록 안쪽 여백 없음
-        nameLabel.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+        nameLabel.setFont (juce::FontOptions (style::volumeKnobNameSize, juce::Font::bold));
         nameLabel.setText (name, juce::dontSendNotification);
 
         addAndMakeVisible (slider);

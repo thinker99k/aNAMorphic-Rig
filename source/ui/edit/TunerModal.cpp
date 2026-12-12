@@ -1,4 +1,7 @@
 #include "TunerModal.h"
+#include "ui/parts/Mouse.h"
+#include "ui/parts/Modal.h"
+#include "ui/parts/Style.h"
 
 namespace ar
 {
@@ -14,7 +17,7 @@ namespace ar
     TunerWindow::TunerWindow (AudioEngine& engine, Model& model, juce::Component* parent, std::function<void()> onClosed)
         : LeftClickOnly ("Tuner",
                          parent != nullptr ? parent->getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId)
-                                           : juce::Colours::darkgrey,
+                                           : style::tunerModalFallbackBackground,
                          false,   // ESC 는 escapeKeyPressed 가 받는다 (닫기 버튼 단축키로 걸면 값 입력칸의 Esc 취소에도 닫힌다)
                          false,   // 별도 창이 아니다 (embedModal)
                          parent != nullptr ? juce::Component::getApproximateScaleFactorForComponent (parent) : 1.0f),
@@ -64,8 +67,8 @@ namespace ar
         //          위아래로 끌면 값이 바뀐다 (끌었으면 Label 이 입력 칸을 열지 않는다). 끌기는 mouseDown / mouseDrag 에서
         //          게이지의 음 이름 왼쪽에 글자만 (Logic 튜너처럼 상자 테두리 없음)
         pitchLabel.setJustificationType (juce::Justification::centred);
-        pitchLabel.setFont (juce::FontOptions (TunerGauge::valueFontSize));
-        pitchLabel.setColour (juce::Label::textColourId, juce::Colours::white);
+        pitchLabel.setFont (juce::FontOptions (style::tunerValueSize));
+        pitchLabel.setColour (juce::Label::textColourId, style::tunerPitchText);
         pitchLabel.setEditable (true, false, false);
         pitchLabel.onEditorShow = [this]
         {

@@ -2,7 +2,8 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-#include "ui/Widgets.h"
+#include "ui/parts/LookAndFeel.h"
+#include "ui/parts/Mouse.h"
 
 #include <functional>
 

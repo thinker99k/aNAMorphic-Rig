@@ -1,6 +1,8 @@
 #include "LiveFootBar.h"
 
-#include "ui/Style.h"
+#include "ui/parts/Style.h"
+#include "ui/parts/Mouse.h"
+#include "ui/parts/Grid.h"
 
 namespace ar
 {

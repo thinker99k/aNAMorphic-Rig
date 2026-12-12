@@ -1,7 +1,8 @@
 #pragma once
 
 #include "model/Model.h"
-#include "ui/Widgets.h"
+#include "ui/parts/Mouse.h"
+#include "ui/parts/Style.h"
 #include "ui/edit/Table.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -58,7 +59,7 @@ namespace ar
         void selectedRowsChanged (int lastRowSelected) override;
 
         Model& model;
-        table::HeaderLookAndFeel headerLookAndFeel;   // 표보다 먼저 선언: 표가 먼저 소멸한다
+        style::table::HeaderLookAndFeel headerLookAndFeel;   // 표보다 먼저 선언: 표가 먼저 소멸한다
         TableRowMouse rowMouse;
         juce::TableListBox list;
         LeftClickOnly<juce::TextEditor> searchBox;

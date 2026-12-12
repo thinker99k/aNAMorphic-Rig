@@ -5,6 +5,7 @@
 #include "ui/edit/PresetBrowserModal.h"
 #include "ui/edit/PresetSaveModal.h"
 #include "ui/edit/SettingsModal.h"
+#include "ui/parts/Modal.h"
 
 namespace ar
 {

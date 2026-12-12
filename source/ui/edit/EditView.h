@@ -43,7 +43,7 @@ namespace ar
 
         void cancelEditing() { footBar.cancelEditing(); }   // EditFootBar 의 씬 이름 편집을 끝낸다
 
-        // 화면이 직접 가진 값 (Processor::viewState): { "map": Map, "selector": Selector }. 파라미터 바와 EditFootBar 는 가진 값이 없다
+        // 화면이 직접 가진 값 (Processor::viewState): { "map": Map, "selector": Selector }. ParamBar 와 EditFootBar 는 가진 값이 없다
         juce::var getViewState() const;
         void setViewState (const juce::var&);
 

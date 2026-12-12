@@ -1,6 +1,8 @@
 #include "FootBar.h"
 
-#include "ui/Style.h"
+#include "ui/parts/Style.h"
+#include "ui/parts/Mouse.h"
+#include "ui/parts/Grid.h"
 
 #include <cmath>
 
@@ -8,7 +10,6 @@ namespace ar
 {
     namespace
     {
-        constexpr float iconUnit = 14.0f;      // drawIcon 의 기준 크기 (여백·반지름 비율)
         constexpr float iconSize = 24.0f, iconThickness = 2.0f;
         constexpr float textGap = 4.0f;        // 아이콘과 "Tuner" 사이
 
@@ -45,7 +46,7 @@ namespace ar
         const float blockHeight = iconSize + textGap + font.getHeight();
         const auto icon = juce::Rectangle<float> (iconSize, iconSize)
                               .withCentre ({ area.getCentreX(), area.getCentreY() - blockHeight * 0.5f + iconSize * 0.5f });
-        drawIcon (g, icon, colour, iconThickness);
+        style::drawTunerIcon (g, icon, colour, iconThickness);
 
         g.setColour (colour);
         g.setFont (font);
@@ -53,22 +54,6 @@ namespace ar
                     juce::Justification::centredTop, false);
     }
 
-    void TunerButton::drawIcon (juce::Graphics& g, juce::Rectangle<float> icon, juce::Colour colour, float thickness)
-    {
-        // 아래 가운데를 중심으로 한 반원 호 + 오른쪽으로 기운 바늘 (14 x 14 에서 호 아래 여백 2, 반지름 = 절반 - 1)
-        const float scale = icon.getWidth() / iconUnit;
-        const auto centre = juce::Point<float> (icon.getCentreX(), icon.getBottom() - 2.0f * scale);
-        const float radius = icon.getWidth() * 0.5f - scale;
-
-        juce::Path arc;
-        arc.addCentredArc (centre.x, centre.y, radius, radius, 0.0f, -juce::MathConstants<float>::halfPi,
-                           juce::MathConstants<float>::halfPi, true);
-        g.setColour (colour);
-        g.strokePath (arc, juce::PathStrokeType (thickness));
-
-        const float needleAngle = juce::degreesToRadians (25.0f);
-        g.drawLine (juce::Line<float> (centre, centre.translated (radius * std::sin (needleAngle), -radius * std::cos (needleAngle))), thickness);
-    }
 
     namespace
     {

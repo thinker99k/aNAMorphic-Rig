@@ -1,6 +1,8 @@
 #include "PresetSaveModal.h"
 
 #include "AppPaths.h"
+#include "ui/parts/Modal.h"
+#include "ui/parts/Style.h"
 
 namespace ar
 {
@@ -25,11 +27,12 @@ namespace ar
         for (auto* l : { &nameLabel, &characterLabel, &instrumentLabel })
         {
             l->setJustificationType (juce::Justification::centredRight);
+            l->setFont (juce::FontOptions (style::modalLabelSize));
             addAndMakeVisible (l);
         }
 
-        nameError.setColour (juce::Label::textColourId, juce::Colours::red.brighter (0.2f));
-        nameError.setFont (juce::FontOptions (13.0f));
+        nameError.setColour (juce::Label::textColourId, style::saveNameErrorText);
+        nameError.setFont (juce::FontOptions (style::saveNameErrorSize));
         nameError.setBorderSize ({});
         addAndMakeVisible (nameError);
 
@@ -84,8 +87,8 @@ namespace ar
         }
         else
         {
-            nameBox.setColour (juce::TextEditor::outlineColourId, juce::Colours::red);
-            nameBox.setColour (juce::TextEditor::focusedOutlineColourId, juce::Colours::red);
+            nameBox.setColour (juce::TextEditor::outlineColourId, style::saveNameErrorOutline);
+            nameBox.setColour (juce::TextEditor::focusedOutlineColourId, style::saveNameErrorOutline);
         }
 
         nameBox.repaint();

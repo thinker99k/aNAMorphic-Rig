@@ -1,7 +1,6 @@
 #pragma once
 
 #include "model/Model.h"
-#include "ui/Widgets.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 

@@ -6,7 +6,9 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "ui/edit/ParamKnob.h"
-#include "ui/Widgets.h"
+#include "engine/Block.h"
+#include "ui/parts/Controls.h"
+#include "ui/parts/Mouse.h"
 
 #include <array>
 #include <memory>

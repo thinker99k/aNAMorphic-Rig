@@ -1,7 +1,9 @@
 #pragma once
 
 #include "model/Model.h"
-#include "ui/Widgets.h"
+#include "ui/parts/Controls.h"
+#include "ui/parts/Mouse.h"
+#include "ui/parts/Style.h"
 #include "ui/edit/Tile.h"
 
 #include <juce_audio_devices/juce_audio_devices.h>
@@ -39,8 +41,8 @@ namespace ar
         //  image : Stomp 칸 모양 끄는 그림
         struct StompDrag
         {
-            std::function<std::optional<tile::DragMark> (juce::Point<int>)> markAt;
-            std::function<juce::Image (juce::uint64 slotId, tile::DragMark)> image;
+            std::function<std::optional<style::tile::DragMark> (juce::Point<int>)> markAt;
+            std::function<juce::Image (juce::uint64 slotId, style::tile::DragMark)> image;
         };
         StompDrag stompDrag;
 

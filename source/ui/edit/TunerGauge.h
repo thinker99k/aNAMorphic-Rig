@@ -15,7 +15,6 @@ namespace ar
     {
     public:
         static constexpr int panelWidth = 404, panelHeight = 254;
-        static constexpr float valueFontSize = 15.0f;   // 기준음 Hz 와 오차 cents 글자
 
 
         static juce::Rectangle<int> pitchArea();   // 기준음 값 상자 자리 (도면 좌표, 음 이름 왼쪽)

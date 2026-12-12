@@ -5,7 +5,6 @@
 #include "tuner/TunerAnalyzer.h"
 #include "ui/live/MiniTuner.h"
 #include "ui/FootBar.h"
-#include "ui/Widgets.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 

@@ -64,9 +64,8 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   ├── setup.*                         빌드 도구/의존 패키지 설치
 │   └── dropbox-ignore.*                빌드 폴더를 Dropbox 동기화에서 제외
 ├── source/                             <- 모든 소스
-│   ├── Main.cpp                        앱 시작, 메인 창, 오디오 장치 초기화, 장치 콜백 → 프로세서 (DeviceBridge)
-│   ├── AppPaths.*                      사용자 데이터(~/Documents/aNAMorphic-Rig) 경로 모음
-│   ├── Defaults.*                      처음 실행 시 기본 폴더/설정 파일 생성, 깨진 설정 파일 복구
+│   ├── Main.cpp                        Standalone 앱 시작·종료 (앱 모양 켜기, DeviceBridge·StandaloneWindow 만들기)
+│   ├── AppPaths.*                      사용자 데이터(~/Documents/aNAMorphic-Rig) 경로 모음, 처음 실행 시 기본 폴더/설정 파일 생성·깨진 설정 파일 복구
 │   ├── ValueSteps.h                    값 단위 (dB 소수 1자리, Hz 정수, Q 소수 2자리): 노브 조작과 저장
 │   ├── engine/                         오디오 처리 (UI 모름)
 │   │   ├── Block.h                     블록 공통 인터페이스, 블록 종류 (None / NAM / IR), 전환 시간 20 ms
@@ -86,20 +85,29 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 │   ├── model/
 │   │   └── Model.*                     체인(직렬/병렬 트리) 편집 상태(작업본은 메모리에만), 프리셋 열기·Save, 씬, 백그라운드 로딩
 │   ├── processor/
-│   │   ├── Processor.*                 엔진·모델의 주인 (juce::AudioProcessor). 처리 핵심 호출, CPU 부하 측정, 엔진 정리 타이머
-│   │   └── PluginEntry.cpp             플러그인 래퍼(AU)가 프로세서를 만드는 진입점
+│   │   ├── Processor.*                 엔진·모델의 주인 (juce::AudioProcessor). 처리 핵심 호출, CPU 부하 측정, 엔진 정리 타이머, 플러그인 진입점(createPluginFilter)
+│   │   └── DeviceBridge.*              Standalone 의 오디오 담당: 장치 열기·저장(audio-device.xml), 장치 콜백 → 프로세서
 │   ├── tuner/                          튜너 분석 (화면 없음)
 │   │   ├── PitchDetector.*             YIN 피치 검출, 주파수 → 음 이름·cents
 │   │   └── TunerAnalyzer.*             엔진 입력 → 튜너 상태(TunerState), 중앙값·신호 없음 판단
 │   └── ui/                             화면
 │       ├── MainView.*                  전체 배치, Edit / Live 모드 전환, 저장 안 한 편집 경고(Save / Ignore / Cancel), 외부 파일 드롭과 가져오기 큐
-│       ├── PluginEditor.*              플러그인 화면 (MainView 를 그대로 담음, 1024 x 768 고정)
-│       ├── TopBar.*                    TopBar 기반 (◀ / 프리셋 이름 / ▶). EditTopBar, LiveTopBar 가 상속
+│       ├── PluginWindow.*              플러그인 화면 (MainView 를 그대로 담음, 1024 x 768 고정)
+│       ├── StandaloneWindow.*          Standalone 화면 (MainView 를 담은 창, 1024 x 768 고정, 종료 요청)
+│       ├── TopBar.h                    TopBar 기반 (◀ / 프리셋 이름 / ▶). EditTopBar, LiveTopBar 가 상속
 │       ├── FootBar.*                   FootBar 기반 (Tuner, Scene / Stomp 스위치, Live 칸). EditFootBar, LiveFootBar 가 상속
 │       ├── BottomBar.*                 입출력 볼륨 노브, IN / OUT 미터, CPU, 출력 뮤트
 │       ├── VolumeKnob.*                볼륨 노브
-│       ├── Widgets.h                   공용 부품·동작: 마우스 규칙, 기본 LookAndFeel, 노브 외형, 전원 버튼, 값 칸, 경고창(버튼으로만 닫힘) / 알림창(Esc·Enter도), 14칸 격자
-│       ├── Style.h                     색(쓰임새 이름, style::), 글자 그리기(줄이기·줄바꿈), 칸·표시 칸·켜짐 표시 그리기, Undo 강조
+│       ├── parts/                      화면을 만드는 재료 (헤더만, Edit·Live 공용)
+│       │   ├── Mouse.h                 마우스 규칙 (왼쪽 클릭만: LeftClickOnly, isLeftClick)
+│       │   ├── LookAndFeel.h           앱 기본 모양 (AppLookAndFeel), 노브 모양 (KnobLookAndFeel)
+│       │   ├── Modal.h                 화면 안 모달, 경고창(버튼으로만 닫힘) / 알림창(Esc·Enter도), 리셋 경고, 저장 실패 경고
+│       │   ├── Controls.h              조작 부품: 전원 버튼, 귀퉁이 버튼, 이름 편집, 편집 슬라이더, 값 칸, Undo 강조 다시 그리기
+│       │   ├── Grid.h                  아래 줄 14칸 격자, ParamBar 구분선
+│       │   ├── ValueText.h             dB 글자·입력 해석, 장치 채널 글자·목록
+│       │   ├── Style.h                 스타일 그리기 도우미 (style::): 사각 테두리, 글자 줄바꿈, 칸·표시 칸·켜짐 표시, 프리셋 이름 칸, Undo 강조
+│       │   ├── Colors.h                프로그램의 모든 색 (style::, 쓰임새 이름)
+│       │   └── FontSizes.h             프로그램의 모든 글자 크기 (style::, 고정값)
 │       ├── edit/                       Edit 모드 화면
 │       │   ├── EditView.*              Edit 화면 배치
 │       │   ├── EditTopBar.*            Preset Browser, 이전/다음, Undo / Redo, 프리셋 이름(`*` = 저장 안 한 편집), Save, Reset..., 설정 버튼
@@ -237,9 +245,9 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 
 플러그인 (AU) 의 화면
 
-- 플러그인 화면은 Standalone 과 같은 `MainView` 입니다(`PluginEditor`). 플러그인에는 Settings 버튼만 없습니다(`Model::isPlugin()`. 오디오 장치·채널은 호스트가 정합니다). 그 밖에는 Live 모드까지 Standalone 과 같습니다.
+- 플러그인 화면은 Standalone 과 같은 `MainView` 입니다(`PluginWindow`). 플러그인에는 Settings 버튼만 없습니다(`Model::isPlugin()`. 오디오 장치·채널은 호스트가 정합니다). 그 밖에는 Live 모드까지 Standalone 과 같습니다.
 - Map IN / OUT 은 호스트가 정한 버스의 채널을 보여 줍니다(Standalone 은 Settings 에서 고른 장치 채널).
-- 모달(경고창, 알림창, Settings, Save, Preset Browser, 튜너)과 콤보박스 목록은 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 그립니다(Standalone 도 같음. `Widgets.h` 의 `embedModal`, `AppLookAndFeel::getParentComponentForMenuOptions`). 플러그인의 별도 창은 호스트의 플러그인 창 뒤로 숨을 수 있습니다.
+- 모달(경고창, 알림창, Settings, Save, Preset Browser, 튜너)과 콤보박스 목록은 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 그립니다(Standalone 도 같음. `Modal.h` 의 `embedModal`, `AppLookAndFeel::getParentComponentForMenuOptions`). 플러그인의 별도 창은 호스트의 플러그인 창 뒤로 숨을 수 있습니다.
 
 플러그인 (AU) 의 상태
 

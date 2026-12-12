@@ -2,6 +2,7 @@
 
 #include "ParamPanel.h"
 #include "ui/edit/ParamKnob.h"
+#include "ui/parts/Controls.h"
 
 namespace ar
 {

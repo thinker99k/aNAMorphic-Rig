@@ -2,6 +2,8 @@
 
 #include "engine/param/ir/IrParams.h"
 #include "model/Model.h"
+#include "ui/parts/Grid.h"
+#include "ui/parts/Controls.h"
 
 namespace ar
 {

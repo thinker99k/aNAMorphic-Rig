@@ -1,6 +1,8 @@
 #include "LicenseModal.h"
 
 #include "LicenseData.h"
+#include "ui/parts/Modal.h"
+#include "ui/parts/Style.h"
 
 namespace ar
 {
@@ -8,7 +10,6 @@ namespace ar
     {
         constexpr int modalWidth = 640, modalHeight = 520;
         constexpr int margin = 16, buttonWidth = 90, buttonHeight = 28;
-        constexpr float textFontSize = 13.0f;
 
         juce::String resource (const char* data, int size)
         {
@@ -60,7 +61,7 @@ namespace ar
         text.setCaretVisible (false);
         text.setScrollbarsShown (true);
         text.setPopupMenuEnabled (false);   // 입력칸 오른쪽 클릭 메뉴는 쓰지 않는다 (마우스 규칙)
-        text.setFont (juce::FontOptions (textFontSize));
+        text.setFont (juce::FontOptions (style::licenseTextSize));
         text.setText (noticeText(), false);
         text.moveCaretToTop (false);
         addAndMakeVisible (text);

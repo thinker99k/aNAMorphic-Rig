@@ -3,7 +3,7 @@
 #include "model/Model.h"
 #include "tuner/TunerAnalyzer.h"
 #include "ui/edit/TunerGauge.h"
-#include "ui/Widgets.h"
+#include "ui/parts/Mouse.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 

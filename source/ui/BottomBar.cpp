@@ -1,4 +1,7 @@
 #include "BottomBar.h"
+#include "ui/parts/Mouse.h"
+#include "ui/parts/Controls.h"
+#include "ui/parts/Style.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
@@ -9,7 +12,6 @@ namespace ar
         constexpr float meterFloorDb = -60.0f;
         constexpr float decayDbPerTick = 1.5f;   // 30Hz 기준 약 45dB/s
 
-        constexpr float captionFontSize = 13.0f; // 게이지 이름(IN / CPU / OUT) 글자 크기
         constexpr int barH = 14;                 // 막대 두께
         constexpr int captionH = 16;             // 이름 줄 높이
         constexpr int captionGap = 6;            // 이름 / MUTE 와 막대 사이 간격
@@ -47,19 +49,19 @@ namespace ar
         const juce::Rectangle<int> captionArea (area.getX(), midY - captionGap / 2 - captionH, area.getWidth(), captionH);
         const auto bar = juce::Rectangle<int> (area.getX(), midY + captionGap / 2, area.getWidth(), barH).toFloat();
 
-        g.setColour (juce::Colours::lightgrey);
-        g.setFont (juce::FontOptions (captionFontSize, juce::Font::bold));
+        g.setColour (style::meterCaption);
+        g.setFont (juce::FontOptions (style::meterCaptionSize, juce::Font::bold));
         g.drawText (caption, captionArea, juce::Justification::bottomLeft);
 
         // 수치는 이름 줄 오른쪽 끝 (막대 오른쪽 끝에 맞춘다)
-        g.setFont (juce::FontOptions (captionFontSize));
+        g.setFont (juce::FontOptions (style::meterCaptionSize));
         g.drawText (valueText, captionArea, juce::Justification::bottomRight);
 
-        g.setColour (juce::Colours::black.withAlpha (0.5f));
+        g.setColour (style::meterTrack);
         g.fillRect (bar);
 
         // 끝부분(위험 구간)은 빨간색
-        const auto c = fraction > 0.9f ? juce::Colours::red : colour;
+        const auto c = fraction > 0.9f ? style::meterOver : colour;
         g.setColour (c);
         g.fillRect (bar.withWidth (bar.getWidth() * fraction));
     }
@@ -78,8 +80,8 @@ namespace ar
         addAndMakeVisible (inputKnob);
         addAndMakeVisible (outputKnob);
         // 볼륨 dB 값 칸: Enter 면 노브를 돌린 것과 같다
-        inputValue.setFontSize (captionFontSize);
-        outputValue.setFontSize (captionFontSize);
+        inputValue.setFontSize (style::meterCaptionSize);
+        outputValue.setFontSize (style::meterCaptionSize);
         inputValue.onCommit  = [this] (const juce::String& typed) { inputKnob.setValueFromText (typed); };
         outputValue.onCommit = [this] (const juce::String& typed) { outputKnob.setValueFromText (typed); };
         addAndMakeVisible (inputValue);

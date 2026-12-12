@@ -3,7 +3,7 @@
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
-#include "ui/Widgets.h"
+#include "ui/parts/Mouse.h"
 
 #include <functional>
 

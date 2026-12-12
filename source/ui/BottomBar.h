@@ -5,7 +5,9 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-#include "ui/Widgets.h"
+#include "ui/parts/Controls.h"
+#include "ui/parts/Mouse.h"
+#include "ui/parts/Style.h"
 
 namespace ar
 {
@@ -45,9 +47,9 @@ namespace ar
     private:
         static float toMeterFraction (float dB);
 
-        Meter input  { "IN",  juce::Colours::limegreen };
-        Meter cpu    { "CPU", juce::Colours::orange };
-        Meter output { "OUT", juce::Colours::limegreen };
+        Meter input  { "IN",  style::meterLevel };
+        Meter cpu    { "CPU", style::meterCpu };
+        Meter output { "OUT", style::meterLevel };
 
         // IN / OUT 게이지 이름 줄 오른쪽 끝의 볼륨 dB (값 칸: 눌러서 고친다). CPU 수치는 고칠 수 없어 그냥 글자
         ValueField inputValue, outputValue;

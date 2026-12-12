@@ -24,7 +24,7 @@ namespace ar
     //  │ BottomBar (62): [노브] IN | CPU | [MUTE] OUT [노브] │
     //  └──────────────────────────────────────────────┘
     //  BottomBar 는 두 모드에서 그대로. 그 위가 모드마다 바뀐다
-    //   - Edit 모드: EditTopBar(40) + EditView = Map : 파라미터 바 : Selector : EditFootBar = 3 : 1 : 3 : 1 (EditView.h 참고)
+    //   - Edit 모드: EditTopBar(40) + EditView = Map : ParamBar : Selector : EditFootBar = 3 : 1 : 3 : 1 (EditView.h 참고)
     //   - Live 모드: LiveView = LiveTopBar + Pad 4 x 2 + LiveFootBar [튜너][Scene/Stomp][Live] (LiveView.h 참고)
     //   - 두 뷰는 파괴하지 않고 setVisible 로 하나만 보인다 (편집 상태 유지). Live 에서는 EditTopBar 도 숨긴다
     //   - Live 의 위·아래 줄 높이 = EditFootBar 높이 (EditView 높이의 1/8) 라, 모드를 바꿔도 Live 버튼이 같은 자리에 있다
@@ -37,7 +37,7 @@ namespace ar
                                 private juce::ChangeListener
     {
     public:
-        // Standalone 은 장치 관리자를 넘긴다. 플러그인(PluginEditor)은 nullptr: Settings 가 없다 (버튼은 EditTopBar 가 숨긴다)
+        // Standalone 은 장치 관리자를 넘긴다. 플러그인(PluginWindow)은 nullptr: Settings 가 없다 (버튼은 EditTopBar 가 숨긴다)
         MainView (juce::AudioDeviceManager* deviceManager, Processor& processor);
         ~MainView() override;
 

@@ -1,7 +1,8 @@
 #pragma once
 
 #include "model/Model.h"
-#include "ui/Widgets.h"
+#include "ui/parts/Grid.h"
+#include "ui/parts/Mouse.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -15,9 +16,6 @@ namespace ar
         TunerButton();                         // 이름 "Tuner"
         void setActive (bool shouldBeActive);  // 튜너가 켜져 있는 동안 true
         void paintButton (juce::Graphics&, bool isMouseOver, bool isButtonDown) override;
-
-        // 아이콘: 정사각형 icon 안에 반원 호 + 오른쪽으로 기운 바늘
-        static void drawIcon (juce::Graphics&, juce::Rectangle<float> icon, juce::Colour, float thickness);
 
     private:
         bool active = false;

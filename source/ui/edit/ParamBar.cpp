@@ -2,6 +2,10 @@
 
 #include "ValueSteps.h"
 #include "engine/param/common/BlockParams.h"
+#include "ui/parts/Grid.h"
+#include "ui/parts/ValueText.h"
+#include "ui/parts/Controls.h"
+#include "ui/parts/Style.h"
 
 namespace ar
 {
@@ -28,7 +32,6 @@ namespace ar
                      } };
         }
 
-        constexpr float levelTextSize = 14.0f;   // 합류 화면의 갈래 이름(굵게) / dB 글자
 
         juce::String levelText (double db)
         {
@@ -50,7 +53,7 @@ namespace ar
             };
 
             branchLabel[(size_t) b].setText (b == 0 ? "Upper" : "Lower", juce::dontSendNotification);
-            branchLabel[(size_t) b].setFont (juce::FontOptions (levelTextSize, juce::Font::bold));
+            branchLabel[(size_t) b].setFont (juce::FontOptions (style::mergeLevelTextSize, juce::Font::bold));
             branchLabel[(size_t) b].setJustificationType (juce::Justification::centredLeft);
             branchLabel[(size_t) b].setBorderSize ({});   // 글자 끝 = 홈 끝 (Label 기본 여백 없이)
 
@@ -75,7 +78,7 @@ namespace ar
             };
 
             // 값 칸에서 Enter: 손으로 친 레벨 = 조작 한 번 (끌기 끝과 같이 저장)
-            levelValue[(size_t) b].setFontSize (levelTextSize);
+            levelValue[(size_t) b].setFontSize (style::mergeLevelTextSize);
             levelValue[(size_t) b].onCommit = [this, b] (const juce::String& typed)
             {
                 if (const auto db = parseValueText (typed, (double) Model::mergeMinDb))
@@ -196,32 +199,32 @@ namespace ar
         const float cy = (float) y + (float) height * 0.5f;
         constexpr float grooveHeight = 4.0f;
 
-        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        g.setColour (style::faderGroove);
         g.fillRect (juce::Rectangle<float> ((float) x, cy - grooveHeight * 0.5f, (float) width, grooveHeight));
 
         // 손잡이: 짙은 회색 사각 + 밝은 테두리 + 가운데 흰 선 (움직이는 방향에 수직)
         const auto cap = juce::Rectangle<float> ((float) capWidth, (float) juce::jmin (capHeight, height)).withCentre ({ sliderPos, cy });
-        g.setColour (juce::Colour (0xff3c3c3c));
+        g.setColour (style::faderCap);
         g.fillRect (cap);
-        g.setColour (juce::Colours::grey);
-        strokeRect (g, cap.reduced (0.5f), 1.0f);
-        g.setColour (juce::Colours::white);
+        g.setColour (style::faderCapBorder);
+        style::strokeRect (g, cap.reduced (0.5f), 1.0f);
+        g.setColour (style::faderCapLine);
         g.drawLine (sliderPos, cap.getY() + 3.0f, sliderPos, cap.getBottom() - 3.0f, 2.0f);
     }
 
     void ParamBar::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.05f));
-        g.setColour (juce::Colours::black.withAlpha (0.4f));
+        g.setColour (style::paramBarTopLine);
         g.drawHorizontalLine (0, 0.0f, (float) getWidth());
 
         if (outputKnob.isVisible())
-            drawCellSeparator (g, getLocalBounds().reduced (bottomBarGap), outputCell - 1);   // 블록 종류별 파라미터 | 공용 Output
+            style::drawCellSeparator (g, getLocalBounds().reduced (bottomBarGap), outputCell - 1);   // 블록 종류별 파라미터 | 공용 Output
     }
 
     void ParamBar::paintOverChildren (juce::Graphics& g)
     {
-        const auto alpha = highlightAlpha (model.getHighlightStart());
+        const auto alpha = style::highlightAlpha (model.getHighlightStart());
         if (alpha <= 0.0f)
             return;
 
@@ -229,7 +232,7 @@ namespace ar
         const auto mark = [&] (const juce::Component* c)
         {
             if (c != nullptr && c->isShowing())
-                drawHighlight (g, getLocalArea (c, c->getLocalBounds()).toFloat(), alpha);
+                style::drawHighlight (g, getLocalArea (c, c->getLocalBounds()).toFloat(), alpha);
         };
 
         if (const auto* slot = model.getSelectedSlot())

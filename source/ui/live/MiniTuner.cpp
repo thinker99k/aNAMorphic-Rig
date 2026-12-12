@@ -1,6 +1,6 @@
 #include "MiniTuner.h"
 
-#include "ui/Style.h"
+#include "ui/parts/Style.h"
 
 #include <cmath>
 
@@ -18,9 +18,8 @@ namespace ar
         constexpr float arrowGap = 7.0f;        // 바깥 | 와 화살표 사이
         constexpr float arrowSize = 12.0f;
         constexpr float topShare = 0.62f;       // 윗줄이 차지하는 높이 비율
-        constexpr float noteFontSize = 30.0f, centsFontSize = 16.0f;
 
-        const juce::Colour unlit { 0xff4c5860 };   // 꺼진 | 와 화살표
+        const juce::Colour unlit = style::miniTunerUnlit;   // 꺼진 | 와 화살표
 
         // 어긋난 정도에 맞는 | (0 = 음 이름 바로 옆)
         int barIndex (double absCents)
@@ -83,14 +82,14 @@ namespace ar
         }
 
         g.setColour (noteColour);
-        g.setFont (juce::FontOptions (noteFontSize, juce::Font::bold));
+        g.setFont (juce::FontOptions (style::miniTunerNoteSize, juce::Font::bold));
         g.drawText (state.hasSignal ? juce::String (state.note) : juce::String ("-"),
                     juce::Rectangle<float> (noteWidth, top.getHeight()).withCentre ({ cx, cy }), juce::Justification::centred, false);
 
         // 오차 (모달 게이지와 같은 형식)
         const int cents = juce::roundToInt (state.cents);
-        g.setColour (state.hasSignal ? juce::Colours::white : style::tunerNoSignal);
-        g.setFont (juce::FontOptions (centsFontSize));
+        g.setColour (state.hasSignal ? style::miniTunerText : style::tunerNoSignal);
+        g.setFont (juce::FontOptions (style::miniTunerCentsSize));
         g.drawText (state.hasSignal ? (cents >= 0 ? "+" : "") + juce::String (cents) + " cents" : juce::String ("- cents"),
                     bottom, juce::Justification::centredTop, false);
     }

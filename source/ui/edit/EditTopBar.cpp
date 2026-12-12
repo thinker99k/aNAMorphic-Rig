@@ -1,10 +1,11 @@
 #include "EditTopBar.h"
+#include "ui/parts/Modal.h"
+#include "ui/parts/Style.h"
 
 namespace ar
 {
     namespace
     {
-        constexpr float fontSize = 16.0f;       // 이름 글자. 버튼도 JUCE 기본 계산으로 16 (높이 28)
         constexpr int browserWidth = 120;       // Preset Browser 버튼
         constexpr int stepWidth = 28, gap = 4;  // ◀ ▶ / Undo Redo 버튼과 그 사이
         constexpr int settingsWidth = 90;       // Settings... 버튼 폭 (Map [SPECTRUM] 버튼도 같은 크기)
@@ -91,7 +92,7 @@ namespace ar
     void EditTopBar::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId).darker (0.3f));
-        drawPresetTitle (g, titleBounds, model.getPresetName(), model.isModified(), fontSize);
+        style::drawPresetTitle (g, titleBounds, model.getPresetName(), model.isModified(), style::editPresetTitleSize);
     }
 
     void EditTopBar::resized()
@@ -115,7 +116,7 @@ namespace ar
         resetPresetButton.setBounds (savePresetButton.getRight() + gap, area.getY(), resetWidth, area.getHeight());
     }
 
-    // 씬 8개가 함께 바뀌는 큰 리셋이므로 경고를 띄운다 (리셋 단계는 Widgets.h showResetWarning)
+    // 씬 8개가 함께 바뀌는 큰 리셋이므로 경고를 띄운다 (리셋 단계는 Modal.h showResetWarning)
     void EditTopBar::resetPresetWithWarning()
     {
         juce::Component::SafePointer<EditTopBar> safeThis (this);

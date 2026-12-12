@@ -1,6 +1,9 @@
 #include "PresetBrowserModal.h"
 
 #include "AppPaths.h"
+#include "ui/parts/Mouse.h"
+#include "ui/parts/Modal.h"
+#include "ui/parts/Style.h"
 
 namespace ar
 {
@@ -25,7 +28,7 @@ namespace ar
         list.setHeader (std::make_unique<LeftClickOnly<juce::TableHeaderComponent>>());
         list.getHeader().setStretchToFitActive (true);
         list.getHeader().setLookAndFeel (&headerLookAndFeel);
-        list.setRowHeight (table::rowHeight);
+        list.setRowHeight (style::table::rowHeight);
         list.setOutlineThickness (1);
         list.setMultipleSelectionEnabled (true);   // Shift = 이어서, Cmd / Ctrl = 하나씩 (여러 개를 한 번에 지운다)
 
@@ -131,7 +134,7 @@ namespace ar
         rows.clear();
 
         for (const auto& row : allRows)
-            if (table::matchesSearch (searchWords, columnIds, [&row] (int id) -> const juce::String& { return row.get (id); }))
+            if (style::table::matchesSearch (searchWords, columnIds, [&row] (int id) -> const juce::String& { return row.get (id); }))
                 rows.push_back (row);
 
         // 행이 줄면 ListBox 가 남은 행 번호로 고른 행을 스스로 고쳐 알린다 (지운 프리셋 자리의 다른 프리셋이 골라진다).
@@ -223,7 +226,7 @@ namespace ar
         const bool open = juce::isPositiveAndBelow (row, (int) rows.size()) && ! model.isBuiltInPreset()
                           && rows[(size_t) row].name.equalsIgnoreCase (model.getPresetName());
 
-        table::drawRowBackground (g, *this, row, width, height, selected, open);
+        style::table::drawRowBackground (g, *this, row, width, height, selected, open);
     }
 
     void PresetBrowserModal::paintCell (juce::Graphics& g, int row, int columnId, int width, int height, bool selected)
@@ -235,8 +238,8 @@ namespace ar
         const auto& r = rows[(size_t) row];
         const bool open = ! model.isBuiltInPreset() && r.name.equalsIgnoreCase (model.getPresetName());
 
-        table::drawRowText (g, *this, r.get (columnId), width, height, selected, open);
-        table::drawColumnLine (g, list.getHeader(), columnId, width, height);
+        style::table::drawRowText (g, *this, r.get (columnId), width, height, selected, open);
+        style::table::drawColumnLine (g, list.getHeader(), columnId, width, height);
     }
 
     void PresetBrowserModal::paint (juce::Graphics& g)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ui/TopBar.h"
+#include "ui/parts/Mouse.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -12,7 +13,7 @@ namespace ar
     //  - Preset Browser: 프리셋 목록 모달 (onBrowser)
     //  - ◀ ▶: 번호순 이웃 프리셋 (onPresetStep). 끝에서 돌지 않고, 갈 곳이 없는 쪽은 비활성
     //  - Undo / Redo: 되돌릴 것이 없으면 비활성
-    //  - 번호 | 이름: 표시만 (TopBar::drawPresetTitle). 저장 안 한 편집이 있으면 이름 뒤에 *.
+    //  - 번호 | 이름: 표시만 (style::drawPresetTitle). 저장 안 한 편집이 있으면 이름 뒤에 *.
     //                 이름은 Save 모달에서만 바꾼다
     //  - Save: Save 모달 (onSave. 번호·이름·Character·Instrument 를 정해 저장). 언제든 누를 수 있다
     //  - Reset...: 경고창에서 Reset 을 누르면 onPresetReset (블록 전체 + 씬 8개 = 큰 리셋. 이름·Character·Instrument 는 그대로)

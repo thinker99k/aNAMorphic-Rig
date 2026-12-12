@@ -1,6 +1,6 @@
 #include "TunerGauge.h"
 
-#include "ui/Style.h"
+#include "ui/parts/Style.h"
 
 #include <cmath>
 
@@ -37,9 +37,6 @@ namespace ar
         const juce::Rectangle<float> centsArea   { 272.0f, 208.0f, 96.0f, 24.0f };
         const juce::Rectangle<float> noSignalArea { 0.0f, 150.0f, 404.0f, 22.0f };
 
-        constexpr float noteFontSize  = 40.0f;
-        constexpr float smallFontSize = 14.0f;
-        constexpr float numberFontSize = 11.0f;
 
         float toRadians (double cents)
         {
@@ -86,7 +83,7 @@ namespace ar
 
         const bool inTune = state.hasSignal && std::abs (state.cents) <= TunerAnalyzer::inTuneCents;
         const auto colour = ! state.hasSignal ? style::tunerNoSignal : (inTune ? style::tunerInTune : style::tunerOffPitch);
-        const auto scaleColour = state.hasSignal ? juce::Colours::white.withAlpha (0.7f) : style::tunerNoSignal;
+        const auto scaleColour = state.hasSignal ? style::tunerScale : style::tunerNoSignal;
         const float edge = toRadians (maxCents);
 
         // 기본 호
@@ -103,7 +100,7 @@ namespace ar
         }
 
         // 숫자 (10 cents 마다)
-        g.setFont (juce::FontOptions (numberFontSize));
+        g.setFont (juce::FontOptions (style::tunerScaleSize));
         for (int cents = -50; cents <= 50; cents += 10)
             g.drawText (juce::String (cents), numberBox.withCentre (pointAt (numberRadius, toRadians (cents))),
                         juce::Justification::centred, false);
@@ -133,12 +130,12 @@ namespace ar
         strokeArc (g, innerRadius, -juce::degreesToRadians (innerArcDegrees), juce::degreesToRadians (innerArcDegrees), 1.0f);
 
         g.setColour (colour);
-        g.setFont (juce::FontOptions (noteFontSize, juce::Font::bold));
+        g.setFont (juce::FontOptions (style::tunerNoteSize, juce::Font::bold));
         g.drawText (state.hasSignal ? juce::String (state.note) : juce::String ("-"), noteArea, juce::Justification::centred, false);
 
         // 오차: 음 이름 오른쪽 (주파수는 표시하지 않는다)
-        g.setFont (juce::FontOptions (valueFontSize));
-        g.setColour (state.hasSignal ? juce::Colours::white : style::tunerNoSignal);
+        g.setFont (juce::FontOptions (style::tunerValueSize));
+        g.setColour (state.hasSignal ? style::tunerText : style::tunerNoSignal);
 
         const int cents = juce::roundToInt (state.cents);
         g.drawText (state.hasSignal ? (cents >= 0 ? "+" : "") + juce::String (cents) + " cents" : juce::String ("- cents"),
@@ -147,7 +144,7 @@ namespace ar
         if (! state.hasSignal)
         {
             g.setColour (style::tunerNoSignal);
-            g.setFont (juce::FontOptions (smallFontSize));
+            g.setFont (juce::FontOptions (style::tunerSmallSize));
             g.drawText ("No input signal", noSignalArea, juce::Justification::centred, false);
         }
     }

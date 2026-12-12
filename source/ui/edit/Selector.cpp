@@ -1,7 +1,11 @@
 #include "Selector.h"
 
 #include "AppPaths.h"
-#include "ui/Widgets.h"
+#include "engine/Block.h"
+#include "ui/parts/Grid.h"
+#include "ui/parts/Modal.h"
+#include "ui/parts/Mouse.h"
+#include "ui/parts/Style.h"
 #include "ui/edit/Tile.h"
 
 namespace ar
@@ -61,7 +65,7 @@ namespace ar
         addChildComponent (builtInList);
 
         searchBox.setMultiLine (false);
-        searchBox.setFont (juce::FontOptions (rowFontSize));
+        searchBox.setFont (juce::FontOptions (style::tableRowSize));
         searchBox.setTextToShowWhenEmpty ("Search", findColour (juce::TextEditor::textColourId).withAlpha (0.5f));
         searchBox.setPopupMenuEnabled (false);
         searchBox.onTextChange = [this]
@@ -103,14 +107,14 @@ namespace ar
         };
         fileRowMouse.dragImage = [this] (int row)
         {
-            return tile::createImage (shownCategory().fileType, rows[(size_t) row].file.getFileNameWithoutExtension());
+            return style::tile::createImage (shownCategory().fileType, rows[(size_t) row].file.getFileNameWithoutExtension());
         };
         builtInRowMouse.dragDescription = [this] (int row)
         {
             return juce::isPositiveAndBelow (row, (int) builtInRows.size()) ? tile::libraryDrag (builtInRows[(size_t) row].type, {})
                                                                            : juce::var();
         };
-        builtInRowMouse.dragImage = [this] (int row) { return tile::createImage (builtInRows[(size_t) row].type, {}); };
+        builtInRowMouse.dragImage = [this] (int row) { return style::tile::createImage (builtInRows[(size_t) row].type, {}); };
 
         builtInRowMouse.onDoubleClick = [this] (int row)
         {
@@ -475,7 +479,7 @@ namespace ar
             rows.reserve (allRows.size());
 
             for (const auto& entry : allRows)
-                if (table::matchesSearch (searchWords, columnIds, [&entry] (int id) -> const juce::String& { return entry.get (id); }))
+                if (style::table::matchesSearch (searchWords, columnIds, [&entry] (int id) -> const juce::String& { return entry.get (id); }))
                     rows.push_back (entry);
         }
         else
@@ -483,7 +487,7 @@ namespace ar
             builtInRows.reserve (category.builtIns.size());
 
             for (const auto& builtIn : category.builtIns)
-                if (table::matchesSearch (searchWords, columnIds, [&builtIn] (int) -> const juce::String& { return builtIn.name; }))
+                if (style::table::matchesSearch (searchWords, columnIds, [&builtIn] (int) -> const juce::String& { return builtIn.name; }))
                     builtInRows.push_back (builtIn);
         }
 
@@ -519,7 +523,7 @@ namespace ar
 
     void Selector::drawRowBackground (juce::Graphics& g, int row, int width, int height, bool selected, bool inUse) const
     {
-        table::drawRowBackground (g, *this, row, width, height, selected, inUse);
+        style::table::drawRowBackground (g, *this, row, width, height, selected, inUse);
     }
 
     int Selector::BuiltInListModel::getNumRows()
@@ -590,12 +594,12 @@ namespace ar
         const bool inUse = slot != nullptr && usesFile (slot->type) && slot->file == rows[(size_t) row].file;
         paintRowText (g, rows[(size_t) row].get (columnId), width, height, selected, inUse);
 
-        table::drawColumnLine (g, activeList().getHeader(), columnId, width, height);
+        style::table::drawColumnLine (g, activeList().getHeader(), columnId, width, height);
     }
 
     void Selector::paintRowText (juce::Graphics& g, const juce::String& text, int width, int height, bool selected, bool bold) const
     {
-        table::drawRowText (g, *this, text, width, height, selected, bold);
+        style::table::drawRowText (g, *this, text, width, height, selected, bold);
     }
 
     void Selector::assignFile (int row)
@@ -665,7 +669,7 @@ namespace ar
     void Selector::paint (juce::Graphics& g)
     {
         g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
-        g.setColour (juce::Colours::black.withAlpha (0.4f));
+        g.setColour (style::selectorTopLine);
         g.drawHorizontalLine (0, 0.0f, (float) getWidth());
     }
 

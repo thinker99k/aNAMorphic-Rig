@@ -5,7 +5,9 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-#include "ui/Widgets.h"
+#include "engine/Block.h"
+#include "ui/parts/Mouse.h"
+#include "ui/parts/Style.h"
 #include "ui/edit/Table.h"
 
 #include <optional>
@@ -143,8 +145,7 @@ namespace ar
             Selector& owner;
         };
 
-        static constexpr float rowFontSize = table::rowFontSize;
-        static constexpr int rowHeight = table::rowHeight;
+        static constexpr int rowHeight = style::table::rowHeight;
         void drawRowBackground (juce::Graphics&, int row, int width, int height, bool selected, bool inUse = false) const;   // 네 표 공통 행 배경
         void paintRowText (juce::Graphics&, const juce::String& text, int width, int height, bool selected, bool bold = false) const;   // 네 표 공통 칸 글자
 
@@ -155,9 +156,9 @@ namespace ar
 
         Model& model;
 
-        table::HeaderLookAndFeel headerLookAndFeel;   // 표보다 먼저 선언: 표가 먼저 소멸한다
+        style::table::HeaderLookAndFeel headerLookAndFeel;   // 표보다 먼저 선언: 표가 먼저 소멸한다
 
-        // 표 행의 마우스 규칙 (Widgets.h). 컨텍스트 메뉴 없음 (모바일 대비, 할 일은 오른쪽 버튼 줄)
+        // 표 행의 마우스 규칙 (Table.h). 컨텍스트 메뉴 없음 (모바일 대비, 할 일은 오른쪽 버튼 줄)
         TableRowMouse categoryRowMouse, fileRowMouse, builtInRowMouse;   // 파일 표는 NAM / IR 이 같은 모델이라 하나를 같이 쓴다
 
         std::vector<Category> categories;
