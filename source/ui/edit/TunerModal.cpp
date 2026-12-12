@@ -113,7 +113,11 @@ namespace ar
     TunerModal::~TunerModal()
     {
         stopTimer();
-        model.setTunerOn (false);   // close() 에서 이미 했어도 안전하다
+
+        // close() 를 거치지 않고 지워질 때만 (창이 통째로 지워질 때). 이미 닫힌 튜너를 다시 열면 MainView 가 새 튜너를 먼저 만들고
+        // 옛 것을 지우므로, 여기서 늘 끄면 방금 켠 새 튜너를 꺼 버린다
+        if (! closed)
+            model.setTunerOn (false);
     }
 
     void TunerModal::close()

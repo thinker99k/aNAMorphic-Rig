@@ -31,7 +31,7 @@ namespace ar
         // 위·아래 줄 높이. EditFootBar 와 같게 MainView 가 넣는다 (모드를 바꿔도 Live 버튼이 같은 자리)
         void setBarHeight (int height);
 
-        // Live 에 들어갈 때·나갈 때 튜너를 끈다 (무음 해제)
+        // Live 에 들어갈 때·나갈 때 튜너를 끈다. 들어갈 때는 표시할 값(튜너 뮤트)도 Model 에서 다시 읽는다
         void enter();
         void leave();
 

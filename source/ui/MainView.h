@@ -62,7 +62,7 @@ namespace ar
         void openSaveDialog (std::function<void()> afterSave = nullptr);
         void stepPreset (int delta);   // 번호순 이웃 프리셋으로 (EditTopBar ◀ ▶, Live ◀ ▶)
 
-        void showView (Model::View);   // EditTopBar + EditView ↔ LiveView (두 뷰는 파괴하지 않는다). 모드의 주인은 Model
+        void showView (Model::View, bool reenter = false);   // EditTopBar + EditView ↔ LiveView (두 뷰는 파괴하지 않는다). 모드의 주인은 Model
         void timerCallback() override;
         void openSettings();
         void openSpectrum();   // [SPECTRUM]

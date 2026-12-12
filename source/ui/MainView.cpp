@@ -85,7 +85,12 @@ namespace ar
         showView (model.getMode().view);
 
         processor.captureView = [this] { return getViewState(); };
-        processor.applyView = [this] (const juce::var& state) { setViewState (state); };
+        // 덩어리를 받으면 (setState) 그 상태로 처음 들어가는 것과 같다: 같은 모드여도 다시 들어간다 (CLAUDE.md 6절 모드 진입 때 다시 읽기)
+        processor.applyView = [this] (const juce::var& state)
+        {
+            setViewState (state);
+            showView (model.getMode().view, true);
+        };
     }
 
     MainView::~MainView()
@@ -292,9 +297,11 @@ namespace ar
         liveView.setBarHeight (area.getHeight() / 8);   // EditFootBar 와 같은 높이 (EditView::resized)
     }
 
-    void MainView::showView (Model::View view)
+    // 모드에 들어갈 때 그 모드 화면이 표시할 값을 Model 에서 다시 읽고 튜너를 끈다 (enter / leave).
+    // reenter = 덩어리를 받았을 때: 지금과 같은 모드여도 다시 들어간다
+    void MainView::showView (Model::View view, bool reenter)
     {
-        if (view == shownView)
+        if (view == shownView && ! reenter)
             return;
 
         shownView = view;
@@ -308,6 +315,9 @@ namespace ar
         else
         {
             liveView.leave();           // 튜너 끄기 (무음 해제)
+
+            if (tunerWindow != nullptr && tunerWindow->isCurrentlyModal())
+                tunerWindow->close();   // Edit 튜너도 끈 채로 (덩어리를 받을 때만 열려 있을 수 있다)
         }
 
         topBar.setVisible (! live);

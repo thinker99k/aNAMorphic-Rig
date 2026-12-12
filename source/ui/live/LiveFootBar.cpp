@@ -30,8 +30,7 @@ namespace ar
         style::setIndicatorColours (tunerMuteButton, style::tunerMuteOnFill, style::tunerMuteOn);
         disableHoverHighlight (tunerMuteButton);
         tunerMuteButton.setTriggeredOnMouseDown (true);
-        tunerMuteButton.setToggleState (model.getTunerMute (Model::View::live), juce::dontSendNotification);
-        tunerMuteButton.setEnabled (false);
+        tunerMuteButton.setEnabled (false);   // 켜짐 표시는 Live 에 들어갈 때 Model 에서 읽는다 (enter)
         tunerMuteButton.onClick = [this]
         {
             model.setTunerMute (Model::View::live, ! model.getTunerMute (Model::View::live));
@@ -44,6 +43,12 @@ namespace ar
     LiveFootBar::~LiveFootBar()
     {
         setTunerOn (false);
+    }
+
+    void LiveFootBar::enter()
+    {
+        setTunerOn (false);
+        tunerMuteButton.setToggleState (model.getTunerMute (Model::View::live), juce::dontSendNotification);
     }
 
     void LiveFootBar::setTunerOn (bool shouldBeOn)

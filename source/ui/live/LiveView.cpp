@@ -23,7 +23,7 @@ namespace ar
 
     void LiveView::enter()
     {
-        footBar.setTunerOn (false);
+        footBar.enter();
     }
 
     void LiveView::leave()

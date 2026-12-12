@@ -32,6 +32,7 @@ namespace ar
         std::function<void()> onLiveOff;   // Live 버튼
 
         void setTunerOn (bool shouldBeOn);   // Live 에 들어갈 때·나갈 때 끈다
+        void enter();   // Live 에 들어갈 때: 튜너를 끄고 표시할 값(튜너 뮤트)을 Model 에서 다시 읽는다
 
         void paint (juce::Graphics&) override;
         void resized() override;
