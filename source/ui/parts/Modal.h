@@ -289,7 +289,8 @@ namespace ar
     }
 
     // root 화면에서 띄운 모달(위에 겹쳐 띄운 것까지)을 모두 닫는다 (결과 0 = 취소, Cancel 과 같음).
-    // 플러그인 창을 닫으면 호스트가 Editor 를 지운다 (Logic AU v2 확인, 다시 열면 새 Editor 와 새 창): 그때 부른다.
+    // 프로그램 화면이 지워질 때 부른다 (s·p 같음: StandaloneWindow / PluginWindow 소멸자).
+    // 플러그인 창을 닫으면 호스트가 Editor 를 지운다 (Logic AU v2 확인, 다시 열면 새 Editor 와 새 창):
     // 남겨 두면 다시 연 플러그인 창에 가려지고, 버튼을 눌러도 지워진 화면에는 닿지 않는다
     inline void closeModals (juce::Component& root)
     {

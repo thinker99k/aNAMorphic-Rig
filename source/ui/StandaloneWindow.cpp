@@ -1,6 +1,7 @@
 #include "StandaloneWindow.h"
 
 #include "ui/MainView.h"
+#include "ui/parts/Modal.h"
 
 namespace ar
 {
@@ -18,8 +19,10 @@ namespace ar
         setVisible (true);
     }
 
+    // 창이 지워질 때 여기서 띄운 모달도 같이 닫는다 (PluginWindow 와 같음, Modal.h closeModals)
     StandaloneWindow::~StandaloneWindow()
     {
+        closeModals (*this);
         clearContentComponent();
     }
 
