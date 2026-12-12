@@ -240,7 +240,6 @@ namespace ar
         juce::Font getPopupMenuFont() override                      { return juce::Font (juce::FontOptions (style::popupMenuTextSize)); }
         juce::Font getAlertWindowTitleFont() override               { return juce::Font (juce::FontOptions (style::alertTitleSize, juce::Font::bold)); }
         juce::Font getAlertWindowMessageFont() override             { return juce::Font (juce::FontOptions (style::alertMessageSize)); }
-        juce::Font getAlertWindowFont() override                    { return juce::Font (juce::FontOptions (style::alertOtherSize)); }
 
         // 창·모달 제목 표시줄: LookAndFeel_V4 와 같고, 제목 글자 크기만 고정 (제목 표시줄 높이로 계산하지 않는다)
         void drawDocumentWindowTitleBar (juce::DocumentWindow& window, juce::Graphics& g, int w, int h, int titleSpaceX, int titleSpaceW,

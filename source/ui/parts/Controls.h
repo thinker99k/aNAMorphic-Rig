@@ -253,13 +253,12 @@ namespace ar
     {
     public:
         static constexpr int padding = 6;   // 글자 양옆 여백
+        static constexpr int height = 20;   // 칸 높이 (쓰는 곳 모두 같다: 노브 값 팝업, 합류 레벨, BottomBar IN / OUT)
 
         std::function<void (const juce::String&)> onCommit;
         std::function<void()> onEditingChanged;   // 고치기 시작 / 끝
 
         ValueField() { setMouseCursor (juce::MouseCursor::IBeamCursor); }
-
-        void setFontSize (float size) { fontSize = size; repaint(); }
 
         void setText (const juce::String& newText)
         {
@@ -273,7 +272,7 @@ namespace ar
         // 이 글자들이 다 들어가는 폭 (값이 바뀌어도 칸 폭이 흔들리지 않게 가장 긴 값으로 잰다)
         int widthFor (const juce::StringArray& longestTexts) const
         {
-            const juce::Font font { juce::FontOptions (fontSize) };
+            const juce::Font font { juce::FontOptions (style::valueFieldTextSize) };
             float width = 0.0f;
 
             for (const auto& t : longestTexts)
@@ -308,7 +307,7 @@ namespace ar
             if (! isEditing())
             {
                 g.setColour (style::valueFieldText);
-                g.setFont (juce::FontOptions (fontSize));
+                g.setFont (juce::FontOptions (style::valueFieldTextSize));
                 g.drawText (text, getLocalBounds(), juce::Justification::centred, false);
             }
         }
@@ -349,7 +348,7 @@ namespace ar
             editor = std::make_unique<Editor>();
             editor->setMultiLine (false);
             editor->setPopupMenuEnabled (false);   // 입력칸 오른쪽 클릭 메뉴는 쓰지 않는다 (마우스 규칙)
-            editor->setFont (juce::FontOptions (fontSize));
+            editor->setFont (juce::FontOptions (style::valueFieldTextSize));
             editor->setJustification (juce::Justification::centred);
             editor->setBorder ({});
             editor->setIndents (0, 0);
@@ -384,7 +383,6 @@ namespace ar
 
 
         juce::String text;
-        float fontSize = style::valueFieldSize;
         std::unique_ptr<Editor> editor;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ValueField)

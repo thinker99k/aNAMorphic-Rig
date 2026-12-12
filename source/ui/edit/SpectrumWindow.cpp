@@ -100,7 +100,7 @@ namespace ar
         auto xForHz = [&] (float hz) { return plot.getX() + plot.getWidth() * std::log (hz / minHz) / hzRatio; };
         auto yForDb = [&] (float db) { return plot.getY() + plot.getHeight() * (topDb - db) / (topDb - floorDb); };
 
-        g.setFont (juce::FontOptions (style::spectrumScaleSize));
+        g.setFont (juce::FontOptions (style::spectrumTextSize));
 
         // 가로 눈금: 0 ~ floorDb, gridStepDb 간격
         for (float db = topDb; db >= floorDb; db -= gridStepDb)
@@ -137,7 +137,7 @@ namespace ar
         g.drawText ("Hz", plot.reduced (4.0f).removeFromBottom (14.0f), juce::Justification::bottomRight);
 
         g.setColour (style::spectrumTitle);
-        g.setFont (juce::FontOptions (style::spectrumTitleSize, juce::Font::bold));
+        g.setFont (juce::FontOptions (style::spectrumTextSize, juce::Font::bold));
         g.drawText ("OUTPUT", plot.reduced (6.0f, 4.0f).removeFromTop (16.0f), juce::Justification::topLeft);
 
         // EQ 대역 범위: H1 / H2 점선과 각 구간 가운데(로그)에 이름. 노브 범위가 아니라 대역 경계다
@@ -149,7 +149,7 @@ namespace ar
             for (auto hz : { h1, h2 })
                 g.drawDashedLine ({ xForHz (hz), plot.getY(), xForHz (hz), plot.getBottom() }, dashes, 2, 1.0f);
 
-            g.setFont (juce::FontOptions (style::spectrumBandSize, juce::Font::bold));
+            g.setFont (juce::FontOptions (style::spectrumTextSize, juce::Font::bold));
             const float labelY = plot.getY() + 22.0f;   // OUTPUT 글자 아래
 
             struct Band { float lo, hi; const char* name; };
@@ -160,7 +160,7 @@ namespace ar
             }
 
             // 경계선 오른쪽에 주파수 (상수에서 만든다: 250, 2.5k)
-            g.setFont (juce::FontOptions (style::spectrumNoteSize));
+            g.setFont (juce::FontOptions (style::spectrumTextSize));
             for (auto hz : { h1, h2 })
             {
                 const auto text = hz >= 1000.0f ? juce::String (hz / 1000.0f, 1) + "k" : juce::String (juce::roundToInt (hz));

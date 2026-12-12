@@ -13,6 +13,7 @@ namespace ar
     namespace
     {
         constexpr int noDeviceId = 1;   // deviceBox 의 "(none)" 항목 id
+        constexpr int labelWidth = 110;   // 항목 이름표 폭 (가장 긴 "Output channel" 18 r 이 97 + Label 안 여백 10)
     }
 
     SettingsModal::SettingsModal (juce::AudioDeviceManager& dm) : deviceManager (dm)
@@ -58,7 +59,7 @@ namespace ar
 
         refreshDeviceTypes();
         refreshFormatOptions();
-        setSize (540, 260);   // 16 + 장치 줄 3개·채널 줄 1개·샘플레이트/버퍼 줄 1개 (28 + 8) + 여백 20 + 버튼 28 + 16
+        setSize (572, 260);   // 16 + 장치 줄 3개·채널 줄 1개·샘플레이트/버퍼 줄 1개 (28 + 8) + 여백 20 + 버튼 28 + 16
     }
 
     void SettingsModal::show (juce::AudioDeviceManager& dm,
@@ -348,23 +349,23 @@ namespace ar
                                    std::pair { &outputDeviceLabel, &outputDeviceBox } })
         {
             auto r = row();
-            label->setBounds (r.removeFromLeft (110));
+            label->setBounds (r.removeFromLeft (labelWidth));
             r.removeFromLeft (8);
             box->setBounds (r);
         }
 
-        // 한 줄에 둘: [이름표 110] 8 [콤보] 8 [이름표 110] 8 [콤보]. 채널 줄과 샘플레이트 / 버퍼 줄이 같은 자리
+        // 한 줄에 둘: [이름표] 8 [콤보] 8 [이름표] 8 [콤보]. 채널 줄과 샘플레이트 / 버퍼 줄이 같은 자리
         for (auto [leftLabel, leftBox, rightLabel, rightBox] :
                  { std::tuple { &inputChannelLabel, &inputChannelBox, &outputChannelLabel, &outputChannelBox },
                    std::tuple { &rateLabel, &rateBox, &bufferLabel, &bufferBox } })
         {
             auto r = row();
-            leftLabel->setBounds (r.removeFromLeft (110));
+            leftLabel->setBounds (r.removeFromLeft (labelWidth));
             r.removeFromLeft (8);
-            const int boxWidth = (r.getWidth() - 110 - 8 * 2) / 2;   // 둘째 이름표 110 + 간격 8 두 번을 빼고 두 콤보가 나눠 가짐
+            const int boxWidth = (r.getWidth() - labelWidth - 8 * 2) / 2;   // 둘째 이름표 + 간격 8 두 번을 빼고 두 콤보가 나눠 가짐
             leftBox->setBounds (r.removeFromLeft (boxWidth));
             r.removeFromLeft (8);
-            rightLabel->setBounds (r.removeFromLeft (110));
+            rightLabel->setBounds (r.removeFromLeft (labelWidth));
             r.removeFromLeft (8);
             rightBox->setBounds (r);
         }

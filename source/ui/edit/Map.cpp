@@ -1475,7 +1475,7 @@ namespace ar
         viewport.setBounds (getLocalBounds());
 
         // [SPECTRUM] 오른쪽 위 고정 (스크롤 안 됨). 오류 / 경고 문구(왼쪽 위)와 같은 여백
-        constexpr int spectrumWidth = 90, spectrumHeight = 28;   // [SPECTRUM] EditTopBar Settings... 버튼과 같은 크기 (글자도 JUCE 기본 계산 16)
+        constexpr int spectrumWidth = 90, spectrumHeight = 28;   // [SPECTRUM] EditTopBar Settings... 버튼과 같은 크기 (글자도 버튼 글자 크기)
         spectrumButton.setBounds (getWidth() - margin - spectrumWidth, margin, spectrumWidth, spectrumHeight);   // [SPECTRUM]
 
         // 오류 / 경고: 왼쪽 위 (IN 노드와 같은 여백), 위에서부터 오류 → 경고. 글자의 줄바꿈(\n)만큼 줄 수

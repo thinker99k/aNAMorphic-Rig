@@ -12,9 +12,9 @@ namespace ar
     namespace
     {
         constexpr float dimmedAlpha = 0.4f;    // 비활성일 때
-        constexpr int lineHeight = 16;         // 이름 한 줄 (상태바 이름 줄과 같다)
+        constexpr int lineHeight = 16;         // 이름 한 줄
         constexpr int knobDrop = 6;            // 호의 아래쪽이 열려 있어(약 8 px) 이름과 멀어 보이므로 노브만 이만큼 내린다 (이름 자리는 그대로)
-        constexpr int popupHeight = 20, popupGap = 2;   // 팝업 높이, 노브 위 간격
+        constexpr int popupHeight = ValueField::height, popupGap = 2;   // 팝업 높이, 노브 위 간격
     }
 
     ParamKnob::ParamKnob (const juce::String& name, double minValue, double maxValue, double defaultValue, ValueType valueType) : type (valueType)
@@ -56,11 +56,10 @@ namespace ar
         slider.onEditEnd = [this] { if (onDragEnded) onDragEnded(); };   // 끌었거나 더블클릭했을 때만 (누르고 떼기는 조작 아님)
         slider.addMouseListener (this, false);   // 노브에 올리기 / 내리기 / 누르기 / 떼기 -> 팝업
         popup.addMouseListener (this, false);    // 팝업에 올리기 / 내리기 -> 팝업 유지
-        popup.setFontSize (style::paramKnobTextSize);
         popup.onCommit = [this] (const juce::String& typed) { commitTyped (typed); };
         popup.onEditingChanged = [this] { updatePopup(); };
 
-        const juce::Font nameFont { juce::FontOptions (style::paramKnobTextSize, juce::Font::bold) };
+        const juce::Font nameFont { juce::FontOptions (style::paramBarNameSize, juce::Font::bold) };
         nameLabel.setText (name, juce::dontSendNotification);
         nameLabel.setFont (nameFont);
         nameLabel.setJustificationType (juce::Justification::centred);

@@ -376,7 +376,7 @@ namespace ar
         if (const auto* slot = model.findSlot (slotId))
         {
             juce::Graphics g (image);
-            style::tile::drawStomp (g, area, slot->type, Model::shortName (*slot), false, 1.0f, style::tile::headerFont(),
+            style::tile::drawStomp (g, area, slot->type, Model::shortName (*slot), false, 1.0f, style::boldFont (style::stompCellHeaderSize),
                               juce::Font (juce::FontOptions (style::stompCellNameSize)));
         }
 
@@ -552,7 +552,7 @@ namespace ar
         {
             // 묶인 Stomp 칸 = 블록 모양 (꺼지면 흐리게)
             style::tile::drawStomp (g, area, content.slot->type, Model::shortName (*content.slot), ! content.stompOn, 1.0f,
-                              style::tile::headerFont(), juce::Font (juce::FontOptions (style::stompCellNameSize)));
+                              style::boldFont (style::stompCellHeaderSize), juce::Font (juce::FontOptions (style::stompCellNameSize)));
             return;
         }
 

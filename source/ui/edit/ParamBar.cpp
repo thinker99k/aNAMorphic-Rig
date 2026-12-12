@@ -53,7 +53,7 @@ namespace ar
             };
 
             branchLabel[(size_t) b].setText (b == 0 ? "Upper" : "Lower", juce::dontSendNotification);
-            branchLabel[(size_t) b].setFont (juce::FontOptions (style::mergeLevelTextSize, juce::Font::bold));
+            branchLabel[(size_t) b].setFont (juce::FontOptions (style::paramBarNameSize, juce::Font::bold));
             branchLabel[(size_t) b].setJustificationType (juce::Justification::centredLeft);
             branchLabel[(size_t) b].setBorderSize ({});   // 글자 끝 = 홈 끝 (Label 기본 여백 없이)
 
@@ -78,7 +78,6 @@ namespace ar
             };
 
             // 값 칸에서 Enter: 손으로 친 레벨 = 조작 한 번 (끌기 끝과 같이 저장)
-            levelValue[(size_t) b].setFontSize (style::mergeLevelTextSize);
             levelValue[(size_t) b].onCommit = [this, b] (const juce::String& typed)
             {
                 if (const auto db = parseValueText (typed, (double) Model::mergeMinDb))
@@ -275,7 +274,7 @@ namespace ar
 
 
         // 합류 선택 시: 갈래마다 4칸 [빨간 전원 40] 8 [나머지: 윗줄 = 이름(왼쪽) + dB 값 칸(오른쪽) 18, 아랫줄 = 슬라이더 24]
-        constexpr int branchCells = 4, textHeight = 18, sliderHeight = FaderLookAndFeel::capHeight;
+        constexpr int branchCells = 4, textHeight = ValueField::height, sliderHeight = FaderLookAndFeel::capHeight;
         const int subSize = juce::jmin (SubPowerButton::size, getHeight() - 8);
 
         for (size_t b = 0; b < 2; ++b)

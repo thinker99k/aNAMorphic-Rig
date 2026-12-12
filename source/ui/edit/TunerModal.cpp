@@ -8,7 +8,7 @@ namespace ar
     namespace
     {
         // 배치 (내용물 420 x 270 안의 좌표). 게이지는 도면 크기 그대로 (값 상자 자리 pitchArea 가 맞도록)
-        constexpr int contentWidth = 420, contentHeight = 270, tunerTitleBarHeight = 22;   // DocumentWindow::titleBarHeight 와 이름이 겹치지 않게
+        constexpr int contentWidth = 420, contentHeight = 270;   // 제목 표시줄은 JUCE 기본 26 (다른 창·모달과 같다)
         const juce::Rectangle<int> gaugeBounds  { 8, 8, TunerGauge::panelWidth, TunerGauge::panelHeight };
 
         constexpr int pixelsPerHz = 2;   // 값 상자를 위아래로 끌 때 1 Hz 당 픽셀 (위 = 올림)
@@ -26,7 +26,6 @@ namespace ar
         dialog.onClosed = std::move (onClosed);
 
         setUsingNativeTitleBar (false);
-        setTitleBarHeight (tunerTitleBarHeight);
         setContentOwned (&dialog, true);
         setResizable (false, false);
         setTitleBarButtonsRequired (juce::DocumentWindow::closeButton, false);   // X 만
@@ -67,7 +66,7 @@ namespace ar
         //          위아래로 끌면 값이 바뀐다 (끌었으면 Label 이 입력 칸을 열지 않는다). 끌기는 mouseDown / mouseDrag 에서
         //          게이지의 음 이름 왼쪽에 글자만 (Logic 튜너처럼 상자 테두리 없음)
         pitchLabel.setJustificationType (juce::Justification::centred);
-        pitchLabel.setFont (juce::FontOptions (style::tunerValueSize));
+        pitchLabel.setFont (juce::FontOptions (style::tunerTextSize));
         pitchLabel.setColour (juce::Label::textColourId, style::tunerPitchText);
         pitchLabel.setEditable (true, false, false);
         pitchLabel.onEditorShow = [this]

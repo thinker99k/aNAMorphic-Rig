@@ -8,7 +8,7 @@ namespace ar
 {
     namespace
     {
-        constexpr int labelWidth = 80, labelGap = 8, rowHeight = 28, rowGap = 8;
+        constexpr int labelWidth = 90, labelGap = 8, rowHeight = 28, rowGap = 8;   // 이름표: "Instrument" 18 r 이 70 + Label 안 여백 10
         constexpr int columnGap = 16;     // Character 상자와 Instrument 글자 사이
         constexpr int errorHeight = 18;   // 이름 칸 아래 빨간 글씨 자리 (늘 비워 둔다: 글씨가 떠도 배치가 움직이지 않게)
 
@@ -59,7 +59,7 @@ namespace ar
         validate();
 
         // 16 + 이름 줄 (28 + 빨간 글씨 18 + 8) + Character · Instrument 한 줄 (28 + 8) + 여백 12 + 버튼 28 + 16
-        setSize (520, 162);
+        setSize (534, 162);
     }
 
     void PresetSaveModal::show (Model& model, juce::Component* parent, std::function<void (bool)> onClosed)
@@ -152,7 +152,7 @@ namespace ar
     {
         auto area = getLocalBounds().reduced (16);
 
-        // [글자 80] 8 [상자]. 둘째 줄은 같은 묶음 두 개를 나란히: Character | Instrument (상자 폭은 같다)
+        // [글자 90] 8 [상자]. 둘째 줄은 같은 묶음 두 개를 나란히: Character | Instrument (상자 폭은 같다)
         const auto field = [] (juce::Rectangle<int> r, juce::Label& label, juce::Component& box)
         {
             label.setBounds (r.removeFromLeft (labelWidth));

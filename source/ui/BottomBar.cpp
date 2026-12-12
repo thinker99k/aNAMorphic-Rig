@@ -13,7 +13,7 @@ namespace ar
         constexpr float decayDbPerTick = 1.5f;   // 30Hz 기준 약 45dB/s
 
         constexpr int barH = 14;                 // 막대 두께
-        constexpr int captionH = 16;             // 이름 줄 높이
+        constexpr int captionH = 20;             // 이름 줄 높이 (막대 위로 늘어난다: 아래 여백 그대로)
         constexpr int captionGap = 6;            // 이름 / MUTE 와 막대 사이 간격
         constexpr int gaugeW = 120;              // IN / CPU / OUT 게이지 길이 (셋 모두 같다)
         constexpr int gap = 6;                   // 구성 요소 사이 간격
@@ -23,7 +23,6 @@ namespace ar
         // 위쪽 여백 추가: 노브 호 맨 위~상태바 위 끝 9 px, 노브 몸통 아래~상태바 아래 끝 7 px (상태바 62 기준)
         constexpr int topExtra = 8;
         constexpr int gaugeLift = 4;             // 게이지 묶음(이름·수치·막대·MUTE)만 노브보다 4 px 위로
-        constexpr int valueFieldH = 18;          // 볼륨 dB 값 칸 높이 (이름 줄 16 을 위아래 1 px 씩 넘는다)
     }
 
     Meter::Meter (juce::String c, juce::Colour col) : caption (std::move (c)), colour (col) {}
@@ -50,11 +49,11 @@ namespace ar
         const auto bar = juce::Rectangle<int> (area.getX(), midY + captionGap / 2, area.getWidth(), barH).toFloat();
 
         g.setColour (style::meterCaption);
-        g.setFont (juce::FontOptions (style::meterCaptionSize, juce::Font::bold));
+        g.setFont (juce::FontOptions (style::meterNameSize, juce::Font::bold));
         g.drawText (caption, captionArea, juce::Justification::bottomLeft);
 
         // 수치는 이름 줄 오른쪽 끝 (막대 오른쪽 끝에 맞춘다)
-        g.setFont (juce::FontOptions (style::meterCaptionSize));
+        g.setFont (juce::FontOptions (style::meterValueSize));
         g.drawText (valueText, captionArea, juce::Justification::bottomRight);
 
         g.setColour (style::meterTrack);
@@ -76,8 +75,6 @@ namespace ar
         addAndMakeVisible (inputKnob);
         addAndMakeVisible (outputKnob);
         // 볼륨 dB 값 칸: Enter 면 노브를 돌린 것과 같다
-        inputValue.setFontSize (style::meterCaptionSize);
-        outputValue.setFontSize (style::meterCaptionSize);
         inputValue.onCommit  = [this] (const juce::String& typed) { inputKnob.setValueFromText (typed); };
         outputValue.onCommit = [this] (const juce::String& typed) { outputKnob.setValueFromText (typed); };
         addAndMakeVisible (inputValue);
@@ -145,7 +142,7 @@ namespace ar
         {
             const int width = field.widthFor (knob.getLongestValueTexts());
             const int captionY = gauge.getBounds().getCentreY() - captionGap / 2 - captionH;
-            field.setBounds (gauge.getRight() - width, captionY - (valueFieldH - captionH) / 2, width, valueFieldH);
+            field.setBounds (gauge.getRight() - width, captionY - (ValueField::height - captionH) / 2, width, ValueField::height);
         };
         placeValue (inputValue, input, inputKnob);
         placeValue (outputValue, output, outputKnob);

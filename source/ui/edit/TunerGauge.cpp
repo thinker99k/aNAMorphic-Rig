@@ -134,7 +134,7 @@ namespace ar
         g.drawText (state.hasSignal ? juce::String (state.note) : juce::String ("-"), noteArea, juce::Justification::centred, false);
 
         // 오차: 음 이름 오른쪽 (주파수는 표시하지 않는다)
-        g.setFont (juce::FontOptions (style::tunerValueSize));
+        g.setFont (juce::FontOptions (style::tunerTextSize));
         g.setColour (state.hasSignal ? style::tunerText : style::tunerNoSignal);
 
         const int cents = juce::roundToInt (state.cents);
@@ -144,7 +144,7 @@ namespace ar
         if (! state.hasSignal)
         {
             g.setColour (style::tunerNoSignal);
-            g.setFont (juce::FontOptions (style::tunerSmallSize));
+            g.setFont (juce::FontOptions (style::tunerTextSize));
             g.drawText ("No input signal", noSignalArea, juce::Justification::centred, false);
         }
     }

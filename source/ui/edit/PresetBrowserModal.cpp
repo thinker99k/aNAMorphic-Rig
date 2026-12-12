@@ -50,6 +50,7 @@ namespace ar
         searchBox.setMultiLine (false);
         searchBox.setTextToShowWhenEmpty ("Search", findColour (juce::TextEditor::textColourId).withAlpha (0.5f));
         searchBox.setPopupMenuEnabled (false);
+        searchBox.setFont (juce::FontOptions (style::searchBoxTextSize));
         searchBox.onTextChange = [this]
         {
             searchWords = juce::StringArray::fromTokens (searchBox.getText(), false);

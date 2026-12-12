@@ -65,7 +65,7 @@ namespace ar
         addChildComponent (builtInList);
 
         searchBox.setMultiLine (false);
-        searchBox.setFont (juce::FontOptions (style::tableRowSize));
+        searchBox.setFont (juce::FontOptions (style::searchBoxTextSize));
         searchBox.setTextToShowWhenEmpty ("Search", findColour (juce::TextEditor::textColourId).withAlpha (0.5f));
         searchBox.setPopupMenuEnabled (false);
         searchBox.onTextChange = [this]
