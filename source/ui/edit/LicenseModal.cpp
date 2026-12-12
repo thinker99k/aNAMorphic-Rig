@@ -11,7 +11,7 @@ namespace ar
         constexpr int modalWidth = 640, modalHeight = 520;
         constexpr int margin = 16, buttonWidth = 90, buttonHeight = 28;
         constexpr int tabHeight = 32, tabPadding = 14;   // 탭 높이, 탭 글자 양옆 여백 (탭 폭 = 굵은 글자 폭 + 여백)
-        constexpr float otherTabTextAlpha = 0.6f, hoverTabBrighter = 0.1f;   // 다른 탭: 흐린 글자, 마우스를 올리면 바탕을 조금 밝게
+        constexpr float hoverTabBrighter = 0.1f;   // 다른 탭: 흐린 글자 (dimAlpha), 마우스를 올리면 바탕을 조금 밝게
         constexpr float tabSeparatorInset = 8.0f;                            // 다른 탭 사이 세로 구분선의 위아래 여백
 
         juce::Font tabFont (bool current)
@@ -177,7 +177,7 @@ namespace ar
                 }
             }
 
-            g.setColour (current ? textColour : textColour.withMultipliedAlpha (otherTabTextAlpha));
+            g.setColour (current ? textColour : textColour.withMultipliedAlpha (style::dimAlpha));
             g.setFont (tabFont (current));
             g.drawText (tab.name, tabBounds[i], juce::Justification::centred, false);
         }

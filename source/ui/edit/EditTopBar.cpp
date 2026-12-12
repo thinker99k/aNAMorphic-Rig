@@ -17,24 +17,25 @@ namespace ar
     {
         const auto arrowColour = previousPresetButton.findColour (juce::TextButton::textColourOffId);
 
-        // 아이콘 그림: 보통 + 비활성 (비활성 그림을 주지 않으면 JUCE 가 보통 그림을 반투명 0.4 로 그린다. Style.h 상태 세 단계)
-        const auto setIcon = [arrowColour] (juce::DrawableButton& button, const juce::Path& path)
+        // 아이콘 그림: 보통 + 비활성 (비활성 그림을 주지 않으면 JUCE 가 보통 그림을 반투명 0.4 로 그린다. Style.h 상태 세 단계).
+        // Undo / Redo 는 비활성 대신 잠금(투명도)이라 보통 그림만
+        const auto setIcon = [arrowColour] (juce::DrawableButton& button, const juce::Path& path, bool withDisabledIcon)
         {
             juce::DrawablePath icon, disabledIcon;
             icon.setPath (path);
             icon.setFill (arrowColour);
             disabledIcon.setPath (path);
             disabledIcon.setFill (style::disabledColour (arrowColour));
-            button.setImages (&icon, nullptr, nullptr, &disabledIcon);
+            button.setImages (&icon, nullptr, nullptr, withDisabledIcon ? &disabledIcon : nullptr);
         };
 
         juce::Path previousPresetPath;
         previousPresetPath.addTriangle (10.0f, 0.0f, 10.0f, 10.0f, 0.0f, 5.0f);
-        setIcon (previousPresetButton, previousPresetPath);
+        setIcon (previousPresetButton, previousPresetPath, true);
 
         juce::Path nextPresetPath;
         nextPresetPath.addTriangle (0.0f, 0.0f, 0.0f, 10.0f, 10.0f, 5.0f);
-        setIcon (nextPresetButton, nextPresetPath);
+        setIcon (nextPresetButton, nextPresetPath, true);
 
         // Undo / Redo: 위로 굽은 화살표 (Redo 는 좌우 반전). 이전/다음 버튼과 같은 색, 같은 크기 틀(10 x 10)
         juce::Path undoPath;
@@ -44,11 +45,11 @@ namespace ar
         juce::PathStrokeType (1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded).createStrokedPath (undoStroke, undoPath);
         undoStroke.addTriangle (0.0f, 4.0f, 4.5f, 0.5f, 4.5f, 7.5f);   // 화살촉 (왼쪽)
 
-        setIcon (undoButton, undoStroke);
+        setIcon (undoButton, undoStroke, false);
 
         auto redoStroke = undoStroke;
         redoStroke.applyTransform (juce::AffineTransform::scale (-1.0f, 1.0f, 5.0f, 5.0f));   // 좌우 반전
-        setIcon (redoButton, redoStroke);
+        setIcon (redoButton, redoStroke, false);
 
         undoButton.setTooltip ("Undo");
         redoButton.setTooltip ("Redo");
@@ -83,8 +84,14 @@ namespace ar
     {
         previousPresetButton.setEnabled (hasPreviousPreset());
         nextPresetButton.setEnabled (hasNextPreset());
-        undoButton.setEnabled (model.canUndo());
-        redoButton.setEnabled (model.canRedo());
+        // Undo / Redo 는 되돌릴 것이 없으면 비활성 색 대신 투명도로만 흐리고 누름을 막는다 (비활성 모양 이전과 같게, 2026-12-13 Jeff)
+        const auto lock = [] (juce::Component& button, bool usable)
+        {
+            button.setAlpha (usable ? 1.0f : style::dimAlpha);
+            button.setInterceptsMouseClicks (usable, usable);   // 키보드 포커스는 받지 않는다
+        };
+        lock (undoButton, model.canUndo());
+        lock (redoButton, model.canRedo());
         repaint (titleBounds);   // 이름, *
     }
 

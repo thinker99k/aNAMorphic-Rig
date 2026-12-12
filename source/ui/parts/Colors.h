@@ -7,6 +7,19 @@ namespace ar::style
     // 프로그램의 모든 색. 쓰임새 이름으로 (값이 같아도 쓰임새가 다르면 이름을 따로, 공용 "강조색" 같은 이름은 두지 않는다. CLAUDE.md 6절)
     // JUCE LookAndFeel 의 테마 색(findColour)은 여기 없다
 
+    // 흐리게 하는 값 (2026-12-13 Jeff, 다른 값을 따로 두지 않는다):
+    //  투명도로 흐릴 때는 늘 dimAlpha. 색으로 흐릴 때는 상태 세 단계 (CLAUDE.md 6절):
+    //   켜짐 = 그대로 / 꺼짐 = 다시 켤 수 있음 (채도만 조금 남김, 어둡게 하지 않음) / 비활성 = 지금 쓸 수 없음 (채도 0 + disabledDarken).
+    //  비활성은 반투명 대신 색으로 (원래 색이 비치고 바탕에 따라 달라 보여서). 바탕·테두리·글자·아이콘·눈금 모두,
+    //  켜짐 표시(주황·굵게)는 감춘다 (상태는 그대로, 다시 활성이면 돌아온다)
+    constexpr float dimAlpha = 0.5f;
+    constexpr float offSaturation = 0.25f;
+    constexpr float disabledDarken = 0.1f;
+
+    inline juce::Colour offColour (juce::Colour c)      { return c.withSaturation (offSaturation); }
+    inline juce::Colour disabledColour (juce::Colour c) { return c.withSaturation (0.0f).darker (disabledDarken); }
+    inline juce::Colour enabledOr (bool enabled, juce::Colour c) { return enabled ? c : disabledColour (c); }
+
     // LiveTopBar / LiveFootBar
     inline const juce::Colour liveBarFill            { 0xff323c44 };
     inline const juce::Colour liveBarBorder          { 0xff4c5860 };
@@ -35,7 +48,7 @@ namespace ar::style
     inline const juce::Colour sceneModeOnFill        { 0xff3b1c1c };
     inline const juce::Colour stompModeOn            { 0xff4a90d9 };
     inline const juce::Colour stompModeOnFill        { 0xff1c2a3b };
-    inline const juce::Colour modeSwitchOffText      { 0x80aeb7bd };   // 지금 모드가 아닌 쪽 글자 (반투명)
+    inline const juce::Colour modeSwitchOffText      = juce::Colour (0xffaeb7bd).withAlpha (dimAlpha);   // 지금 모드가 아닌 쪽 글자
 
     // MUTE (BottomBar, 켜짐)
     inline const juce::Colour muteOn                 { 0xffffa500 };
@@ -79,8 +92,7 @@ namespace ar::style
     // 전원 버튼 (블록 전원 = PowerButton, 합류 갈래 전원 = SubPowerButton)
     inline const juce::Colour powerOn                { 0xff32cd32 };
     inline const juce::Colour subPowerOn             { 0xffff0000 };
-    inline const juce::Colour powerOff               = juce::Colour (0xff808080).darker (0.3f);
-    inline const juce::Colour powerDisabled          = juce::Colour (0xff808080).darker (0.8f);
+    inline const juce::Colour powerOff               { 0xff808080 };   // 비활성은 disabledColour (powerOff)
     inline const juce::Colour powerBackground        { 0xff000000 };   // 투명도는 상태에 따라
 
     // 귀퉁이 버튼 (CornerButton: 씬 이름 저장 체크 등)
@@ -127,7 +139,7 @@ namespace ar::style
     inline const juce::Colour mapDropHighlight       { 0x59ffffff };   // 놓을 자리
     inline const juce::Colour mapDropHover           { 0xccffffff };   // 그중 커서 밑
     inline const juce::Colour mapLineOn              { 0xffffffff };
-    inline const juce::Colour mapLineOff             = juce::Colour (0xff808080).darker (0.6f);
+    inline const juce::Colour mapLineOff             = juce::Colour (0xffffffff).withAlpha (dimAlpha);   // 꺼진 선 = 켜진 선 흐리게 (점선)
     inline const juce::Colour mergeButtonSelected    { 0xffffffff };
     inline const juce::Colour mapErrorText           = juce::Colour (0xffff0000).brighter (0.2f);
     inline const juce::Colour mapWarningText         { 0xffffff00 };
@@ -141,7 +153,7 @@ namespace ar::style
     inline const juce::Colour tileEndpointBand       { 0xff8e989b };
     inline const juce::Colour tileEndpointFill       { 0xff263238 };
     inline const juce::Colour tileText               { 0xffffffff };
-    inline const juce::Colour tileDimmedText         = juce::Colour (0xffffffff).darker (0.5f);
+    inline const juce::Colour tileDimmedText         { 0xffffffff };   // 꺼진 블록 글자 (꺼짐은 어둡게 하지 않는다)
     inline const juce::Colour tileSelectedFrame      { 0x99ffffff };   // 살짝 투명 (밑의 Stomp 파랑이 비친다)
     inline const juce::Colour tileErrorSlash         { 0xffff0000 };
     inline const juce::Colour tileErrorFrame         { 0xffff0000 };
@@ -177,7 +189,7 @@ namespace ar::style
     inline const juce::Colour padEmptyFill           { 0xff1e1e1e };
     inline const juce::Colour padEmptyFrame          = juce::Colour (0xff808080).darker();
     inline const juce::Colour padStompText           { 0xffffffff };
-    inline const juce::Colour padStompTextOff        = juce::Colour (0xffffffff).darker (0.5f);
+    inline const juce::Colour padStompTextOff        { 0xffffffff };   // 꺼짐은 어둡게 하지 않는다
 
     // 튜너 화면 글자·눈금
     inline const juce::Colour tunerScale             { 0xb3ffffff };

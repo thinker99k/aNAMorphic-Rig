@@ -66,7 +66,7 @@ namespace ar
 
         searchBox.setMultiLine (false);
         searchBox.setFont (juce::FontOptions (style::searchBoxTextSize));
-        searchBox.setTextToShowWhenEmpty ("Search", findColour (juce::TextEditor::textColourId).withAlpha (0.5f));
+        searchBox.setTextToShowWhenEmpty ("Search", findColour (juce::TextEditor::textColourId).withAlpha (style::dimAlpha));
         searchBox.setPopupMenuEnabled (false);
         searchBox.onTextChange = [this]
         {
@@ -309,17 +309,21 @@ namespace ar
     {
         const auto* slot = model.getSelectedSlot();
 
-        // 블록을 고르지 않아도 끌어올 라이브러리로 쓴다. 합류 버튼을 고른 동안만 전체(Refresh 포함)를 한 덩어리로 비활성
-        // (합류는 파일과 상관없는 블록이라 라이브러리를 쓸 일이 없다). Selector 는 비활성 색 대신 투명도로 흐리게 (2026-12-13 Jeff).
-        // Selector 자신이 아니라 안의 것마다: 자기 바탕·위 경계선까지 흐려지지 않게
+        // 블록을 고르지 않아도 끌어올 라이브러리로 쓴다. 합류 버튼을 고른 동안만 전체(Refresh 포함)를 한 덩어리로 막는다
+        // (합류는 파일과 상관없는 블록이라 라이브러리를 쓸 일이 없다). Selector 안은 모두 투명도로만 흐리게 (비활성 색 없음, 2026-12-13 Jeff).
+        // Selector 자신이 아니라 안의 것마다: 자기 바탕·위 경계선까지 흐려지지 않게.
+        // 버튼은 비활성(setEnabled)이면 AppLookAndFeel 이 비활성 색으로 그리므로, 누름만 막는다 (키보드 포커스는 원래 받지 않는다)
         const bool enabled = model.getSelectedParallelId() == 0;
+
+        for (auto* c : std::initializer_list<juce::Component*> { &categoryList, &namList, &irList, &builtInList, &searchBox })
+            c->setEnabled (enabled);
+
+        for (auto* b : std::initializer_list<juce::Component*> { &openFolderButton, &refreshButton })
+            b->setInterceptsMouseClicks (enabled, enabled);
 
         for (auto* c : std::initializer_list<juce::Component*> { &categoryList, &namList, &irList, &builtInList, &searchBox,
                                                                   &openFolderButton, &refreshButton })
-        {
-            c->setEnabled (enabled);
-            c->setAlpha (enabled ? 1.0f : 0.4f);
-        }
+            c->setAlpha (enabled ? 1.0f : style::dimAlpha);
 
         updateFolderButton();
 

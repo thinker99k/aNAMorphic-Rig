@@ -112,7 +112,7 @@ namespace ar
 
             auto colour = on ? onColour : style::powerOff;
             if (! isEnabled())
-                colour = style::powerDisabled;
+                colour = style::disabledColour (style::powerOff);   // 켜짐 표시는 감춘다
             else if (down)
                 colour = colour.darker (0.3f);
             else if (highlighted)

@@ -58,7 +58,6 @@ namespace ar
     namespace
     {
         constexpr float dividerInset = 8.0f;   // 가운데 구분선 양 끝과 버튼 가장자리 사이
-        constexpr float dividerAlpha = 0.5f;
         constexpr float textNudge = 1.0f;      // 두 글자를 구분선 쪽으로 (Scene 아래로, Stomp 위로)
     }
 
@@ -108,7 +107,7 @@ namespace ar
         drawMode ("Stomp", bottom.translated (0.0f, -textNudge), ! scene, style::stompModeOn);
 
         // 가운데 구분선: 지금 모드 색을 흐리게, 양옆은 테두리에서 띄운다
-        g.setColour ((scene ? style::sceneModeOn : style::stompModeOn).withAlpha (dividerAlpha));
+        g.setColour ((scene ? style::sceneModeOn : style::stompModeOn).withAlpha (style::dimAlpha));
         g.drawHorizontalLine (juce::roundToInt (area.getCentreY()), area.getX() + dividerInset, area.getRight() - dividerInset);
     }
 

@@ -74,8 +74,8 @@ namespace ar
 
         lowCutPower.setToggleState (lowOn, juce::dontSendNotification);
         highCutPower.setToggleState (highOn, juce::dontSendNotification);
-        lowCut.setEnabled (lowOn);
-        highCut.setEnabled (highOn);
+        lowCut.setLocked (! lowOn);     // 전원이 꺼지면 투명도로만 흐리게 잠근다 (비활성 색 아님)
+        highCut.setLocked (! highOn);
     }
 
     void IrParamPanel::resized()

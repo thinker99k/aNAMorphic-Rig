@@ -35,7 +35,7 @@ namespace ar
 
         constexpr float lineThickness = 2.0f;
         constexpr float connectorSize = 7.0f;    // 병렬 나누기 화살표 가운데 연결점 지름
-        // 선 원칙: 켜진 선 = 흰 실선, 꺼진 선 = 어두운 회색 점선
+        // 선 원칙: 켜진 선 = 흰 실선, 꺼진 선 = 흰 점선 투명도 dimAlpha
         const juce::Colour activeLine = style::mapLineOn;
         const juce::Colour inactiveLine = style::mapLineOff;
         constexpr float marqueeSpeed = 35.0f;    // 선택된 블록의 긴 파일명이 흘러가는 속도 (px/초)
@@ -603,7 +603,7 @@ namespace ar
             style::drawEndNode (g, inNode(), "IN", inputText, inputText.isEmpty());
             style::drawEndNode (g, outNode(), "OUT", outputText, outputText.isEmpty());
 
-            // 연결선: 켜진 선 = 흰 실선, 꺼진 갈래의 선 = 어두운 회색 점선. 블록 / OUT 으로 들어가는 선에만 화살표
+            // 연결선: 켜진 선 = 흰 실선, 꺼진 갈래의 선 = 흐린 흰 점선. 블록 / OUT 으로 들어가는 선에만 화살표
             for (const auto& line : lines)
             {
                 if (! line.active)

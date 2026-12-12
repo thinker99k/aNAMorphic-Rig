@@ -112,16 +112,7 @@ namespace ar::style
     inline juce::Font boldFont (float size) { return juce::Font (juce::FontOptions (size, juce::Font::bold)); }
 
 
-    // 상태 세 단계 (CLAUDE.md 6절): 켜짐 = 그대로 / 꺼짐 = 다시 켤 수 있음 / 비활성 = 지금 쓸 수 없음.
-    //  꺼짐: 켜졌을 때 고유 색이 있는 것(Map 블록, Stomp 칸·패드)만 채도를 조금 남기고 어둡게 (다시 켤 수 있다는 것이 보이게)
-    //  비활성: 채도 0 + 꺼짐보다 더 어둡게. 반투명으로 흐리게 하지 않는다 (원래 색이 비치고 바탕에 따라 달라 보여서).
-    //          바탕·테두리·글자·아이콘·눈금 모두 이 색으로, 켜짐 표시(주황·굵게)는 감춘다 (상태는 그대로, 다시 활성이면 돌아온다)
-    constexpr float offSaturation = 0.2f, offDarken = 0.5f;
-    constexpr float disabledDarken = 0.8f;
-
-    inline juce::Colour offColour (juce::Colour c)      { return c.withSaturation (offSaturation).darker (offDarken); }
-    inline juce::Colour disabledColour (juce::Colour c) { return c.withSaturation (0.0f).darker (disabledDarken); }
-    inline juce::Colour enabledOr (bool enabled, juce::Colour c) { return enabled ? c : disabledColour (c); }
+    // 상태 세 단계 색 (offColour / disabledColour / enabledOr) 과 흐리기 상수 (dimAlpha 등) 는 Colors.h 맨 위
 
     // 칸 모양 버튼 바탕 (사각 + 1 px 테두리). 비활성이면 비활성 색
     inline void drawButtonBox (juce::Graphics& g, juce::Rectangle<float> area, juce::Colour outline, bool enabled = true)

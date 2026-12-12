@@ -574,7 +574,7 @@ namespace ar
 
         // 번호: 왼쪽 위 / 이름: 가운데 (고정 글꼴로 줄마다 채우고 넘치면 말줄임. 번호 줄만큼 위아래를 똑같이 비운다)
         const auto textColour = lit ? style::sceneCellTextCurrent : style::sceneCellText;
-        g.setColour (textColour.withAlpha (0.7f));
+        g.setColour (textColour.withAlpha (style::dimAlpha));
         style::tile::drawCornerLabel (g, juce::String (cell + 1), juce::Font (juce::FontOptions (style::sceneCellNumberSize, juce::Font::bold)), area, 1.0f,
                                      area.getTopLeft().toFloat());   // 칸 모서리 기준: 위 여백 = 왼쪽 여백
 

@@ -14,7 +14,8 @@ namespace ar
     // 노브에서 마우스를 뗀 뒤 popupHoldMs 동안, 팝업에 마우스가 있거나 팝업에서 값을 고치는 동안.
     // 팝업을 누르면 값을 손으로 고친다 (Enter = 조작 한 번: onValueChanged + onDragEnded, 범위 밖은 끝값으로. Esc·바깥 클릭 = 취소).
     // 팝업은 ParamBar 밖(Map 아래쪽)까지 걸치므로 창 맨 위 컴포넌트의 자식으로 띄운다 (자식은 부모 영역 밖으로 그려지지 않음).
-    // 비활성(setEnabled false)이면 비활성 색이고 조작 안 됨.
+    // 비활성(setEnabled false)이면 비활성 색이고 조작 안 됨. 잠금(setLocked, IR 컷 전원이 꺼졌을 때)은 투명도로만 흐리고 조작 안 됨
+    // (Selector 와 같은 모양, 2026-12-13 Jeff).
     // 왼쪽 클릭 드래그만, 더블클릭 = 기본값, 휠 없음 (볼륨 노브와 같은 규칙)
     class ParamKnob final : public juce::Component,
                             private juce::Timer
@@ -41,6 +42,8 @@ namespace ar
         void setValue (double value);                  // 콜백을 부르지 않는다
         double getValue() const { return slider.getValue(); }
 
+        void setLocked (bool shouldBeLocked);          // 투명도로 흐리고 누름을 막는다 (팝업도 안 뜬다)
+
         void resized() override;
         void enablementChanged() override;
 
@@ -59,6 +62,7 @@ namespace ar
         void timerCallback() override;
 
         const ValueType type;
+        bool locked = false;
         int nameWidth = 0, popupWidth = 0;   // 생성자에서 한 번 잰다 (팝업 폭 = 가장 긴 값, 값이 바뀌어도 흔들리지 않게)
 
         // slider 보다 먼저 선언: 멤버는 역순으로 소멸하므로 slider 가 먼저 사라진다

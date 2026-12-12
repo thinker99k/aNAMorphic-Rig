@@ -112,7 +112,7 @@ namespace ar
     {
         bottomBar.inputKnob.setValueDb (model.getInputGainDb());
         bottomBar.outputKnob.setValueDb (model.getOutputGainDb());   // MUTE 중에도 노브 값 그대로 (풀면 돌아올 크기)
-        bottomBar.setOutputEnabled (! model.isOutputSilenced());      // MUTE 가 막고 있으면 OUT 노브·dB 칸·미터 비활성 (MUTE 와 늘 한쪽만 활성)
+        bottomBar.setOutputEnabled (! model.isOutputSilenced());      // 출력이 막혀 있으면 (MUTE, 튜너 중에는 튜너 뮤트) OUT 노브·dB 칸·미터 비활성
     }
 
     juce::var MainView::getViewState() const

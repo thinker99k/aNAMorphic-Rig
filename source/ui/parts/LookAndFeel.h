@@ -151,7 +151,7 @@ namespace ar
                     background = lf->getCurrentColourScheme().getUIColour (juce::LookAndFeel_V4::ColourScheme::widgetBackground);
 
                 g.fillAll (background);
-                g.setColour (! isEnabled() || down ? colour.withAlpha (0.6f) : colour);
+                g.setColour (! isEnabled() || down ? colour.withAlpha (style::dimAlpha) : colour);
 
                 if (highlighted)
                 {

@@ -54,7 +54,7 @@ namespace ar
         };
 
         searchBox.setMultiLine (false);
-        searchBox.setTextToShowWhenEmpty ("Search", findColour (juce::TextEditor::textColourId).withAlpha (0.5f));
+        searchBox.setTextToShowWhenEmpty ("Search", findColour (juce::TextEditor::textColourId).withAlpha (style::dimAlpha));
         searchBox.setPopupMenuEnabled (false);
         searchBox.setFont (juce::FontOptions (style::searchBoxTextSize));
         searchBox.onTextChange = [this]

@@ -621,7 +621,8 @@ namespace ar
     {
         (view == View::live ? liveTunerMute : editTunerMute) = shouldMute;
         applyOutput();
-        saveSettings();   // 누를 때마다 (볼륨 노브 끌기 끝과 같이)
+        saveSettings();        // 누를 때마다 (볼륨 노브 끌기 끝과 같이)
+        sendChangeMessage();   // 튜너 중 OUT 노브·dB 칸·미터 활성 / 비활성 (isOutputSilenced)
     }
 
     // 출력 무음을 정하는 곳은 여기 하나: 튜너가 켜져 있으면 지금 모드의 튜너 뮤트, 아니면 MUTE.

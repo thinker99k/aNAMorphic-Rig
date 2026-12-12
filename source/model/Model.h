@@ -172,7 +172,8 @@ namespace ar
         // 튜너가 켜져 있는 동안은 쓰이지 않는다 (켜짐 상태만 그대로 두었다가 튜너를 끄면 다시 적용)
         bool isOutputMuted() const noexcept { return outputMuted; }
         void setOutputMuted (bool shouldBeMuted);
-        bool isOutputSilenced() const noexcept { return outputMuted && ! tunerOn; }   // MUTE 가 지금 소리를 막고 있다 (OUT 노브·dB 칸·미터 비활성)
+        // 출력이 지금 막혀 있다 (OUT 노브·dB 칸·미터 비활성): 튜너가 켜져 있으면 그 모드의 튜너 뮤트, 아니면 MUTE (applyOutput 과 같은 판단)
+        bool isOutputSilenced() const noexcept { return tunerOn ? getTunerMute (mode.view) : outputMuted; }
 
         // 튜너 (Edit = 튜너 모달, Live = LiveFootBar 튜너 스위치). 켜져 있는 동안 출력 무음은 MUTE 대신 그 모드의 튜너 뮤트로 정한다.
         // 튜너는 저장하지 않는다 (늘 꺼진 채로 시작). 켜고 끌 때 변경 알림 (BottomBar MUTE 흐리게)

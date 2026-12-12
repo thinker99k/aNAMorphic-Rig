@@ -100,6 +100,14 @@ namespace ar
         updatePopup();
     }
 
+    void ParamKnob::setLocked (bool shouldBeLocked)
+    {
+        locked = shouldBeLocked;
+        setAlpha (locked ? style::dimAlpha : 1.0f);
+        setInterceptsMouseClicks (! locked, ! locked);   // 노브는 키보드 포커스를 받지 않으므로 누름만 막으면 된다
+        updatePopup();                                   // 잠기면 팝업도 숨긴다
+    }
+
     void ParamKnob::enablementChanged()
     {
         repaint();       // 비활성 색으로 (노브 = KnobLookAndFeel, 이름 = AppLookAndFeel::drawLabel). 마우스는 JUCE 가 막는다
@@ -131,7 +139,7 @@ namespace ar
         // 노브 위에 마우스가 있거나 끄는 중, 뗀 뒤 popupHoldMs 동안, 팝업 위에 마우스가 있거나 팝업에서 고치는 중.
         // 띄울 곳 = 프로그램 화면 맨 위 컴포넌트 (처음 보일 때 붙인다)
         auto* top = screenRoot (*this);
-        const bool show = isEnabled() && isShowing() && top != this
+        const bool show = isEnabled() && ! locked && isShowing() && top != this
                           && (slider.isMouseOver() || slider.isMouseButtonDown() || isTimerRunning()
                               || popup.isMouseOver (true) || popup.isEditing());
 
