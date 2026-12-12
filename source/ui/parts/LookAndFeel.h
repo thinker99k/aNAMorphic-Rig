@@ -232,8 +232,8 @@ namespace ar
             juce::LookAndFeel_V4::drawTooltip (g, text, width, height);
         }
 
-        // 팝업 메뉴 (콤보박스 목록)도 모달 창처럼 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 (embedModal 과 같은 이유:
-        // 플러그인에서 별도 창은 호스트와 다른 프로세스의 창이라 보이지 않는다)
+        // 팝업 메뉴 (콤보박스 목록)는 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 (AUv3 때 별도 창이 호스트 창 뒤로 숨어서 정함.
+        // 모달은 2026-12-12 별도 창으로 되돌림)
         juce::Component* getParentComponentForMenuOptions (const juce::PopupMenu::Options& options) override
         {
             if (auto* parent = options.getParentComponent())

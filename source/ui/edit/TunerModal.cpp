@@ -1,6 +1,7 @@
 #include "TunerModal.h"
 #include "ui/parts/Mouse.h"
 #include "ui/parts/Modal.h"
+#include "ui/parts/WindowOrder.h"
 #include "ui/parts/Style.h"
 
 namespace ar
@@ -19,7 +20,7 @@ namespace ar
                          parent != nullptr ? parent->getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId)
                                            : style::tunerModalFallbackBackground,
                          false,   // ESC 는 escapeKeyPressed 가 받는다 (닫기 버튼 단축키로 걸면 값 입력칸의 Esc 취소에도 닫힌다)
-                         false,   // 별도 창이 아니다 (embedModal)
+                         true,    // 별도 창 (Modal.h 모달 창)
                          parent != nullptr ? juce::Component::getApproximateScaleFactorForComponent (parent) : 1.0f),
           dialog (*new TunerModal (engine, model))
     {
@@ -29,12 +30,12 @@ namespace ar
         setContentOwned (&dialog, true);
         setResizable (false, false);
         setTitleBarButtonsRequired (juce::DocumentWindow::closeButton, false);   // X 만
-        embedModal (*this, parent);
-        setWantsKeyboardFocus (true);   // 자식 컴포넌트라 직접 포커스를 받아야 ESC 가 온다
+        setWantsKeyboardFocus (true);   // ESC 를 받는다
         centreAroundComponent (parent, getWidth(), getHeight());
 
         // 모달: 닫기 전에는 메인 창을 조작할 수 없다. 버튼 설정(위)이 창(peer)을 다시 만들므로 반드시 그 뒤에 (ModalWindow::show 와 같은 순서).
         // 창은 주인이 들고 있으므로 닫혀도 스스로 지우지 않는다. 포커스도 가져와 바로 ESC 를 받는다
+        keepAbove (*this, parent);   // 띄운 창 위에 붙여 둔다 (WindowOrder.h)
         enterModalState (true, nullptr, false);
     }
 
@@ -42,6 +43,7 @@ namespace ar
     {
         dialog.close();
         exitModalState (0);
+        releaseAbove (*this);   // 숨긴 채 붙어 있으면 띄운 창이 앞으로 올 때 다시 나타날 수 있다
         setVisible (false);
     }
 

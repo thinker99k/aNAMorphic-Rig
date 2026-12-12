@@ -280,6 +280,11 @@ set(AR_SOURCES
         source/ui/edit/SpectrumWindow.cpp   # [SPECTRUM] 테스트용
 )
 
+# 모달 창을 띄운 창 위에 붙여 두기 (macOS NSWindow 자식 창, 다른 OS 는 WindowOrder.h 의 빈 함수)
+if(APPLE)
+    list(APPEND AR_SOURCES source/ui/parts/WindowOrder.mm)
+endif()
+
 # Noto Sans v2.015 (OFL): https://github.com/notofonts/latin-greek-cyrillic/releases/tag/NotoSans-v2.015
 # 사용자 컴퓨터의 글꼴 설치 상태와 관계없이 같은 글꼴을 쓴다.
 juce_add_binary_data(NotoSansFonts

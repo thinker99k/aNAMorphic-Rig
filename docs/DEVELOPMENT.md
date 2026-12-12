@@ -247,7 +247,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 
 - 플러그인 화면은 Standalone 과 같은 `MainView` 입니다(`PluginWindow`). 플러그인에는 Settings 버튼만 없습니다(`Model::isPlugin()`. 오디오 장치·채널은 호스트가 정합니다). 그 밖에는 Live 모드까지 Standalone 과 같습니다.
 - Map IN / OUT 은 호스트가 정한 버스의 채널을 보여 줍니다(Standalone 은 Settings 에서 고른 장치 채널).
-- 모달(경고창, 알림창, Settings, Save, Preset Browser, 튜너)과 콤보박스 목록은 별도 창이 아니라 프로그램 화면 맨 위 컴포넌트의 자식으로 그립니다(Standalone 도 같음. `Modal.h` 의 `embedModal`, `AppLookAndFeel::getParentComponentForMenuOptions`). 플러그인의 별도 창은 호스트의 플러그인 창 뒤로 숨을 수 있습니다.
+- 모달(경고창, 알림창, Settings, Save, Preset Browser, 튜너)은 별도 창이라 프로그램 창 밖으로도 옮길 수 있습니다(Standalone 도 같음, `Modal.h`). 콤보박스 목록과 노브 값 팝업은 프로그램 화면 맨 위 컴포넌트의 자식으로 그립니다(`screenRoot`, `AppLookAndFeel::getParentComponentForMenuOptions`).
 
 플러그인 (AU) 의 상태
 
