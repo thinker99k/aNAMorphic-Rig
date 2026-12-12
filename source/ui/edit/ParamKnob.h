@@ -14,7 +14,7 @@ namespace ar
     // 노브에서 마우스를 뗀 뒤 popupHoldMs 동안, 팝업에 마우스가 있거나 팝업에서 값을 고치는 동안.
     // 팝업을 누르면 값을 손으로 고친다 (Enter = 조작 한 번: onValueChanged + onDragEnded, 범위 밖은 끝값으로. Esc·바깥 클릭 = 취소).
     // 팝업은 ParamBar 밖(Map 아래쪽)까지 걸치므로 창 맨 위 컴포넌트의 자식으로 띄운다 (자식은 부모 영역 밖으로 그려지지 않음).
-    // 비활성(setEnabled false)이면 흐리고 조작 안 됨.
+    // 비활성(setEnabled false)이면 비활성 색이고 조작 안 됨.
     // 왼쪽 클릭 드래그만, 더블클릭 = 기본값, 휠 없음 (볼륨 노브와 같은 규칙)
     class ParamKnob final : public juce::Component,
                             private juce::Timer

@@ -85,7 +85,7 @@ namespace ar
             {
                 const bool none = type == BlockType::None;
                 const auto base = style::stompColour (type);
-                const auto colour = off ? base.withSaturation (0.1f).darker (0.5f) : base;
+                const auto colour = off ? style::offColour (base) : base;   // 꺼짐 (Style.h 상태 세 단계)
                 const auto bounds = pad.toFloat().reduced (frameInset);
 
                 g.setColour (none ? style::padEmptyFill : colour.darker (0.75f));

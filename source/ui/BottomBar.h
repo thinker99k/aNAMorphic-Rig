@@ -21,6 +21,7 @@ namespace ar
         void setValue (float fraction, const juce::String& text = {});
 
         void paint (juce::Graphics&) override;
+        void enablementChanged() override { repaint(); }
 
     private:
         juce::String caption, valueText;
@@ -37,6 +38,9 @@ namespace ar
         VolumeKnob inputKnob  { AudioEngine::inputMinDb,  AudioEngine::inputMaxDb,  false };
         VolumeKnob outputKnob { AudioEngine::outputMinDb, AudioEngine::outputMaxDb, true  };
         LeftClickOnly<juce::TextButton> muteButton { "MUTE" };
+
+        // OUT 노브·dB 값 칸·미터 막대 (이름 "OUT" 글자는 그대로). MUTE 가 소리를 막고 있으면 비활성
+        void setOutputEnabled (bool enabled);
 
         // 피크 값(선형 0..1+), CPU(0..1) 를 받아 갱신하고 게이지 이름 오른쪽 값 칸에 노브 dB 값을 쓴다. UI 타이머에서 호출.
         void update (float inputPeak, double cpuUsage, float outputPeak);

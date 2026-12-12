@@ -43,11 +43,7 @@ namespace ar
         // [SPECTRUM] end
 
         bottomBar.inputKnob.onValueChanged  = [this] (float db) { model.setInputGainDb (db); };
-        bottomBar.outputKnob.onValueChanged = [this] (float db)
-        {
-            model.setOutputGainDb (db);   // 뮤트도 함께 해제됨
-            updateMuteButton();
-        };
+        bottomBar.outputKnob.onValueChanged = [this] (float db) { model.setOutputGainDb (db); };
 
         // 볼륨 저장은 드래그가 끝났을 때 한 번만
         bottomBar.inputKnob.onDragEnded  = [this] { model.saveAppSettings(); };
@@ -115,7 +111,8 @@ namespace ar
     void MainView::updateVolumeKnobs()
     {
         bottomBar.inputKnob.setValueDb (model.getInputGainDb());
-        bottomBar.outputKnob.setValueDb (model.isOutputSilenced() ? AudioEngine::outputMinDb : model.getOutputGainDb());
+        bottomBar.outputKnob.setValueDb (model.getOutputGainDb());   // MUTE 중에도 노브 값 그대로 (풀면 돌아올 크기)
+        bottomBar.setOutputEnabled (! model.isOutputSilenced());      // MUTE 가 막고 있으면 OUT 노브·dB 칸·미터 비활성 (MUTE 와 늘 한쪽만 활성)
     }
 
     juce::var MainView::getViewState() const
@@ -265,7 +262,7 @@ namespace ar
     void MainView::updateMuteButton()
     {
         // 상태의 주인은 Model. 버튼 토글 상태는 보여주기만 한다 (켜짐 표시 주황, 색은 BottomBar).
-        // 튜너가 켜져 있는 동안은 MUTE 가 쓰이지 않으므로 흐리게·누를 수 없게 (켜짐 상태는 그대로)
+        // 튜너가 켜져 있는 동안은 MUTE 가 쓰이지 않으므로 비활성 (켜짐 상태는 그대로, 표시만 감춘다)
         bottomBar.muteButton.setToggleState (model.isOutputMuted(), juce::dontSendNotification);
         bottomBar.muteButton.setEnabled (! model.isTunerOn());
     }

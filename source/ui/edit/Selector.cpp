@@ -309,10 +309,13 @@ namespace ar
     {
         const auto* slot = model.getSelectedSlot();
 
-        // 블록을 고르지 않아도 끌어올 라이브러리로 쓴다. 합류 버튼을 고른 동안만 비활성
+        // 블록을 고르지 않아도 끌어올 라이브러리로 쓴다. 합류 버튼을 고른 동안만 전체(Refresh 포함)를 한 덩어리로 비활성
+        // (합류는 파일과 상관없는 블록이라 라이브러리를 쓸 일이 없다). Selector 는 비활성 색 대신 투명도로 흐리게 (2026-12-13 Jeff).
+        // Selector 자신이 아니라 안의 것마다: 자기 바탕·위 경계선까지 흐려지지 않게
         const bool enabled = model.getSelectedParallelId() == 0;
 
-        for (auto* c : std::initializer_list<juce::Component*> { &categoryList, &namList, &irList, &builtInList, &searchBox })
+        for (auto* c : std::initializer_list<juce::Component*> { &categoryList, &namList, &irList, &builtInList, &searchBox,
+                                                                  &openFolderButton, &refreshButton })
         {
             c->setEnabled (enabled);
             c->setAlpha (enabled ? 1.0f : 0.4f);
@@ -400,12 +403,11 @@ namespace ar
         applyFilter (highlight);
     }
 
-    // Folder 는 Selector 가 켜져 있고 (합류 버튼을 고른 동안이 아님) 보고 있는 카테고리에 폴더가 있을 때만
+    // Folder 는 보고 있는 카테고리에 폴더가 있을 때만 보인다 (파일과 상관없는 카테고리에는 원래 없는 기능이라 숨김, 자리는 비운 채).
+    // 합류 선택 중 비활성은 updateFromModel 이 Selector 전체와 같이
     void Selector::updateFolderButton()
     {
-        const bool enabled = model.getSelectedParallelId() == 0 && shownCategory().usesFiles;
-        openFolderButton.setEnabled (enabled);
-        openFolderButton.setAlpha (enabled ? 1.0f : 0.4f);
+        openFolderButton.setVisible (shownCategory().usesFiles);
     }
 
     Selector::Highlight Selector::currentHighlight() const

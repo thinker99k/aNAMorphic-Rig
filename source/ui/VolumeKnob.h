@@ -36,6 +36,7 @@ namespace ar
         void setValueFromText (const juce::String& typed);
 
         void resized() override;
+        void enablementChanged() override { repaint(); }   // 비활성이면 비활성 색 (KnobLookAndFeel)
 
     private:
         juce::String toText (double db) const;

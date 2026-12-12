@@ -56,12 +56,14 @@ namespace ar
         g.setFont (juce::FontOptions (style::meterValueSize));
         g.drawText (valueText, captionArea, juce::Justification::bottomRight);
 
-        g.setColour (style::meterTrack);
+        // 막대는 비활성이면 비활성 색 (이름·수치 글자는 그대로)
+        const bool enabled = isEnabled();
+        g.setColour (style::enabledOr (enabled, style::meterTrack));
         g.fillRect (bar);
 
         // 끝부분(위험 구간)은 빨간색
         const auto c = fraction > 0.9f ? style::meterOver : colour;
-        g.setColour (c);
+        g.setColour (style::enabledOr (enabled, c));
         g.fillRect (bar.withWidth (bar.getWidth() * fraction));
     }
 
@@ -83,6 +85,13 @@ namespace ar
         style::setIndicatorColours (muteButton, style::muteOnFill, style::muteOn);   // 음소거 중 = 켜짐 표시
         disableHoverHighlight (muteButton);   // Live 에서도 쓰는 버튼
         addAndMakeVisible (muteButton);
+    }
+
+    void BottomBar::setOutputEnabled (bool enabled)
+    {
+        outputKnob.setEnabled (enabled);
+        outputValue.setEnabled (enabled);
+        output.setEnabled (enabled);
     }
 
     float BottomBar::toMeterFraction (float dB)

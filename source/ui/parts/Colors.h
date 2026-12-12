@@ -11,12 +11,10 @@ namespace ar::style
     inline const juce::Colour liveBarFill            { 0xff323c44 };
     inline const juce::Colour liveBarBorder          { 0xff4c5860 };
 
-    // 칸 모양 버튼 (Live ◀ ▶, 꺼진 Tuner 버튼)
+    // 칸 모양 버튼 (Live ◀ ▶, 꺼진 Tuner 버튼). 갈 곳이 없는 ◀ ▶ = 비활성 색 (Style.h disabledColour)
     inline const juce::Colour buttonBoxFill          { 0xff2a343b };
     inline const juce::Colour buttonBoxBorder        { 0xff8a949b };
-    inline const juce::Colour stepButtonBorderOff    { 0xff4c5860 };   // 갈 곳이 없는 Live ◀ ▶
     inline const juce::Colour stepArrow              { 0xfff2f4f5 };
-    inline const juce::Colour stepArrowOff           { 0xffaeb7bd };
 
     // 표시 칸 (프리셋 이름, MiniTuner)
     inline const juce::Colour displayBoxFill         { 0xff1c2328 };

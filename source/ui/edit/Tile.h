@@ -119,7 +119,7 @@ namespace ar::style::tile
     }
 
     // 꺼진 블록(바이패스)·꺼진 갈래 안 블록의 색 (Map, Stomp 칸)
-    inline juce::Colour dimmed (juce::Colour c) { return c.withSaturation (0.1f).darker (0.5f); }
+    inline juce::Colour dimmed (juce::Colour c) { return offColour (c); }   // 꺼짐 (Style.h 상태 세 단계)
     inline juce::Colour dimmedText() { return tileDimmedText; }
 
     // 머리띠 글자 자리 (Edit, 가운데·오른쪽 정렬). Live Pad 는 PadGrid 가 따로 그린다.

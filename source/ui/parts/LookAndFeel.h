@@ -16,8 +16,10 @@ namespace ar
     {
         void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
                                float sliderPos, float rotaryStartAngle,
-                               float rotaryEndAngle, juce::Slider&) override
+                               float rotaryEndAngle, juce::Slider& slider) override
         {
+            const bool enabled = slider.isEnabled();   // 비활성이면 모든 색을 비활성 색으로 (Style.h 상태 세 단계)
+
             // 굵기·여백은 지름에 비례 (지름 44 px 정도의 작은 노브에서도 잘리지 않게)
             const auto radius = (float) juce::jmin (width, height) * 0.5f;
             const auto arcThickness = juce::jlimit (2.5f, 4.0f, radius * 0.15f);
@@ -36,13 +38,13 @@ namespace ar
             const juce::PathStrokeType stroke (arcThickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
 
             // 1. 몸통
-            g.setColour (style::knobBody);
+            g.setColour (style::enabledOr (enabled, style::knobBody));
             g.fillEllipse (cx - bodyRadius, cy - bodyRadius, bodyRadius * 2.0f, bodyRadius * 2.0f);
 
             // 2. 호 트랙 (전체 범위)
             juce::Path track;
             track.addCentredArc (cx, cy, arcRadius, arcRadius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
-            g.setColour (style::knobTrack);
+            g.setColour (style::enabledOr (enabled, style::knobTrack));
             g.strokePath (track, stroke);
 
             // 3. 값 호 (맨 왼쪽 ~ 현재 값, 단색)
@@ -50,7 +52,7 @@ namespace ar
             {
                 juce::Path value;
                 value.addCentredArc (cx, cy, arcRadius, arcRadius, 0.0f, rotaryStartAngle, toAngle, true);
-                g.setColour (style::knobValue);
+                g.setColour (style::enabledOr (enabled, style::knobValue));
                 g.strokePath (value, stroke);
             }
 
@@ -60,7 +62,7 @@ namespace ar
             juce::Path pointer;
             pointer.startNewSubPath (pointAt (bodyRadius * 0.3f));
             pointer.lineTo (pointAt (bodyRadius * 0.95f));
-            g.setColour (style::knobPointer);
+            g.setColour (style::enabledOr (enabled, style::knobPointer));
             g.strokePath (pointer, juce::PathStrokeType (juce::jlimit (1.5f, 2.5f, radius * 0.1f),
                                                          juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
@@ -85,6 +87,30 @@ namespace ar
 
             g.setColour (textEditor.findColour (juce::TextEditor::outlineColourId));
             g.drawRect (0, 0, width, height);
+        }
+
+        // 글자 칸: 비활성이면 V4 의 반투명(0.5) 대신 비활성 색. 활성은 V4 그대로
+        void drawLabel (juce::Graphics& g, juce::Label& label) override
+        {
+            if (label.isEnabled() || label.isBeingEdited())
+            {
+                juce::LookAndFeel_V4::drawLabel (g, label);
+                return;
+            }
+
+            g.fillAll (label.findColour (juce::Label::backgroundColourId));
+
+            const juce::Font font (getLabelFont (label));
+            g.setColour (style::disabledColour (label.findColour (juce::Label::textColourId)));
+            g.setFont (font);
+
+            const auto textArea = getLabelBorderSize (label).subtractedFrom (label.getLocalBounds());
+            g.drawFittedText (label.getText(), textArea, label.getJustificationType(),
+                              juce::jmax (1, (int) ((float) textArea.getHeight() / font.getHeight())),
+                              label.getMinimumHorizontalScale());
+
+            g.setColour (style::disabledColour (label.findColour (juce::Label::outlineColourId)));
+            g.drawRect (label.getLocalBounds());
         }
 
         void initialiseFonts()
@@ -152,19 +178,29 @@ namespace ar
             return juce::LookAndFeel_V4::createDocumentWindowButton (buttonType);
         }
 
-        // 토글이 켜진 TextButton (Copy / Swap, MUTE) = 켜짐 표시: buttonOnColourId 바탕 + textColourOnId 2 px 테두리
+        // 토글이 켜진 TextButton (Copy / Swap, MUTE) = 켜짐 표시: buttonOnColourId 바탕 + textColourOnId 2 px 테두리.
+        // 비활성 = 켜짐과 상관없이 꺼진 모양을 비활성 색으로 (켜짐 표시는 감춘다, Style.h 상태 세 단계)
         void drawButtonBackground (juce::Graphics& g, juce::Button& button, const juce::Colour& background,
                                    bool highlighted, bool down) override
         {
             if (hoverHighlightDisabled (button))
                 highlighted = down = false;
 
+            if (! button.isEnabled())
+            {
+                const auto bounds = button.getLocalBounds().toFloat().reduced (0.5f, 0.5f);
+                g.setColour (style::disabledColour (button.findColour (juce::TextButton::buttonColourId)));
+                g.fillRect (bounds);
+                g.setColour (style::disabledColour (button.findColour (juce::ComboBox::outlineColourId)));
+                style::strokeRect (g, bounds, 1.0f);
+                return;
+            }
+
             if (! button.getToggleState())
             {
                 // V4 와 같은 색·테두리, 모서리만 각지게
                 const auto bounds = button.getLocalBounds().toFloat().reduced (0.5f, 0.5f);
-                auto base = background.withMultipliedSaturation (button.hasKeyboardFocus (true) ? 1.3f : 0.9f)
-                                      .withMultipliedAlpha (button.isEnabled() ? 1.0f : 0.5f);
+                auto base = background.withMultipliedSaturation (button.hasKeyboardFocus (true) ? 1.3f : 0.9f);
 
                 if (down || highlighted)
                     base = base.contrasting (down ? 0.2f : 0.05f);
@@ -185,13 +221,14 @@ namespace ar
             style::drawIndicatorBox (g, button.getLocalBounds().toFloat(), fill, button.findColour (juce::TextButton::textColourOnId));
         }
 
-        // V4 와 같은 모양, 모서리만 각지게
+        // V4 와 같은 모양, 모서리만 각지게. 비활성이면 비활성 색 (글자는 drawLabel)
         void drawComboBox (juce::Graphics& g, int width, int height, bool, int, int, int, int, juce::ComboBox& box) override
         {
+            const bool enabled = box.isEnabled();
             const juce::Rectangle<float> bounds (0.0f, 0.0f, (float) width, (float) height);
-            g.setColour (box.findColour (juce::ComboBox::backgroundColourId));
+            g.setColour (style::enabledOr (enabled, box.findColour (juce::ComboBox::backgroundColourId)));
             g.fillRect (bounds);
-            g.setColour (box.findColour (juce::ComboBox::outlineColourId));
+            g.setColour (style::enabledOr (enabled, box.findColour (juce::ComboBox::outlineColourId)));
             style::strokeRect (g, bounds.reduced (0.5f), 1.0f);
 
             const juce::Rectangle<int> arrowZone (width - 30, 0, 20, height);
@@ -199,7 +236,7 @@ namespace ar
             arrow.startNewSubPath ((float) arrowZone.getX() + 3.0f, (float) arrowZone.getCentreY() - 2.0f);
             arrow.lineTo ((float) arrowZone.getCentreX(), (float) arrowZone.getCentreY() + 3.0f);
             arrow.lineTo ((float) arrowZone.getRight() - 3.0f, (float) arrowZone.getCentreY() - 2.0f);
-            g.setColour (box.findColour (juce::ComboBox::arrowColourId).withAlpha (box.isEnabled() ? 0.9f : 0.2f));
+            g.setColour (style::enabledOr (enabled, box.findColour (juce::ComboBox::arrowColourId).withAlpha (0.9f)));
             g.strokePath (arrow, juce::PathStrokeType (2.0f));
         }
 
@@ -299,12 +336,12 @@ namespace ar
         // TextButton 글자: 고정 크기로 가운데. \n 이 있으면 그 줄바꿈 그대로, 줄이 넘치면 말줄임 (글꼴을 줄이지 않는다)
         void drawButtonText (juce::Graphics& g, juce::TextButton& button, bool, bool) override
         {
-            // 모드 스위치 원칙: 토글이 켜져 있으면 (그 모드에 들어가 있으면) 글자를 굵게
-            const juce::Font font (juce::FontOptions (style::buttonTextSize, button.getToggleState() ? juce::Font::bold : juce::Font::plain));
+            // 모드 스위치 원칙: 토글이 켜져 있으면 (그 모드에 들어가 있으면) 글자를 굵게. 비활성이면 켜짐 표시를 감춘다 (보통 글자, 비활성 색)
+            const bool on = button.getToggleState() && button.isEnabled();
+            const juce::Font font (juce::FontOptions (style::buttonTextSize, on ? juce::Font::bold : juce::Font::plain));
 
-            g.setColour (button.findColour (button.getToggleState() ? juce::TextButton::textColourOnId
-                                                                    : juce::TextButton::textColourOffId)
-                             .withMultipliedAlpha (button.isEnabled() ? 1.0f : 0.5f));
+            g.setColour (style::enabledOr (button.isEnabled(),
+                                           button.findColour (on ? juce::TextButton::textColourOnId : juce::TextButton::textColourOffId)));
             g.setFont (font);
 
             const auto area = button.getLocalBounds().reduced (3, 2).toFloat();

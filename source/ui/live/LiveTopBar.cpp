@@ -32,12 +32,12 @@ namespace ar
                 g.fillPath (p);
             }
 
-            // 이전 / 다음 버튼: 화살표만 가운데에. 이웃이 없으면 흐리게
+            // 이전 / 다음 버튼: 화살표만 가운데에. 이웃이 없으면 비활성
             void drawStepButton (juce::Graphics& g, juce::Rectangle<int> bounds, bool isPrev, bool enabled)
             {
                 const auto area = bounds.toFloat();
-                style::drawButtonBox (g, area, enabled ? style::buttonBoxBorder : style::stepButtonBorderOff);
-                g.setColour (enabled ? style::stepArrow : style::stepArrowOff);
+                style::drawButtonBox (g, area, style::buttonBoxBorder, enabled);
+                g.setColour (style::enabledOr (enabled, style::stepArrow));
                 style::drawTriangle (g, juce::Rectangle<float> ((float) iconSize, (float) iconSize).withCentre (area.getCentre()), isPrev);
             }
         }

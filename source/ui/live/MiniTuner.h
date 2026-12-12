@@ -21,6 +21,7 @@ namespace ar
 
         void setState (const TunerState& newState);   // 받을 때마다 repaint (LiveFootBar 타이머 20 Hz)
         void paint (juce::Graphics&) override;
+        void enablementChanged() override { repaint(); }
 
     private:
         TunerState state;

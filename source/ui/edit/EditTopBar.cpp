@@ -17,19 +17,24 @@ namespace ar
     {
         const auto arrowColour = previousPresetButton.findColour (juce::TextButton::textColourOffId);
 
-        juce::DrawablePath previousPresetIcon;
+        // 아이콘 그림: 보통 + 비활성 (비활성 그림을 주지 않으면 JUCE 가 보통 그림을 반투명 0.4 로 그린다. Style.h 상태 세 단계)
+        const auto setIcon = [arrowColour] (juce::DrawableButton& button, const juce::Path& path)
+        {
+            juce::DrawablePath icon, disabledIcon;
+            icon.setPath (path);
+            icon.setFill (arrowColour);
+            disabledIcon.setPath (path);
+            disabledIcon.setFill (style::disabledColour (arrowColour));
+            button.setImages (&icon, nullptr, nullptr, &disabledIcon);
+        };
+
         juce::Path previousPresetPath;
         previousPresetPath.addTriangle (10.0f, 0.0f, 10.0f, 10.0f, 0.0f, 5.0f);
-        previousPresetIcon.setPath (previousPresetPath);
-        previousPresetIcon.setFill (arrowColour);
-        previousPresetButton.setImages (&previousPresetIcon);
+        setIcon (previousPresetButton, previousPresetPath);
 
-        juce::DrawablePath nextPresetIcon;
         juce::Path nextPresetPath;
         nextPresetPath.addTriangle (0.0f, 0.0f, 0.0f, 10.0f, 10.0f, 5.0f);
-        nextPresetIcon.setPath (nextPresetPath);
-        nextPresetIcon.setFill (arrowColour);
-        nextPresetButton.setImages (&nextPresetIcon);
+        setIcon (nextPresetButton, nextPresetPath);
 
         // Undo / Redo: 위로 굽은 화살표 (Redo 는 좌우 반전). 이전/다음 버튼과 같은 색, 같은 크기 틀(10 x 10)
         juce::Path undoPath;
@@ -39,17 +44,11 @@ namespace ar
         juce::PathStrokeType (1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded).createStrokedPath (undoStroke, undoPath);
         undoStroke.addTriangle (0.0f, 4.0f, 4.5f, 0.5f, 4.5f, 7.5f);   // 화살촉 (왼쪽)
 
-        juce::DrawablePath undoIcon;
-        undoIcon.setPath (undoStroke);
-        undoIcon.setFill (arrowColour);
-        undoButton.setImages (&undoIcon);
+        setIcon (undoButton, undoStroke);
 
         auto redoStroke = undoStroke;
         redoStroke.applyTransform (juce::AffineTransform::scale (-1.0f, 1.0f, 5.0f, 5.0f));   // 좌우 반전
-        juce::DrawablePath redoIcon;
-        redoIcon.setPath (redoStroke);
-        redoIcon.setFill (arrowColour);
-        redoButton.setImages (&redoIcon);
+        setIcon (redoButton, redoStroke);
 
         undoButton.setTooltip ("Undo");
         redoButton.setTooltip ("Redo");

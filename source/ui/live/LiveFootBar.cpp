@@ -12,8 +12,6 @@ namespace ar
         //   [빈칸 0~6] [튜너 뮤트 7] [간이 튜너 8~10] [튜너 스위치 11] [Scene / Stomp 12] [Live 13]
         constexpr int muteCell = 7;
         constexpr int stripCell = 8, stripCells = 3;
-
-        constexpr float offAlpha = 0.35f;      // 튜너가 꺼져 있을 때 간이 튜너 칸
     }
 
     LiveFootBar::LiveFootBar (Model& m, AudioEngine& e)
@@ -22,7 +20,7 @@ namespace ar
         tunerButton.setTriggeredOnMouseDown (true);   // Live 는 누르는 순간
         tunerButton.onClick = [this] { setTunerOn (! tunerOn); };
 
-        miniTuner.setAlpha (offAlpha);
+        miniTuner.setEnabled (false);   // 튜너가 꺼져 있으면 비활성
         addAndMakeVisible (miniTuner);
 
         // 튜너 뮤트 (Live): 켜짐 = 출력 무음 (MUTE 대신 이 값. Model::applyOutput). 튜너가 켜져 있을 때만 누를 수 있다.
@@ -61,7 +59,7 @@ namespace ar
         tunerMuteButton.setEnabled (tunerOn);
         analyzer.reset();
         miniTuner.setState ({});
-        miniTuner.setAlpha (tunerOn ? 1.0f : offAlpha);   // 꺼져 있으면 튜너 칸 전체를 흐리게
+        miniTuner.setEnabled (tunerOn);   // 꺼져 있으면 튜너 칸 전체를 비활성 색으로
 
         if (tunerOn)
             startTimerHz (TunerAnalyzer::refreshHz);

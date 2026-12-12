@@ -165,14 +165,14 @@ namespace ar
         float getInputGainDb() const noexcept  { return inputGainDb; }
         float getOutputGainDb() const noexcept { return outputGainDb; }
         void setInputGainDb (float db);
-        void setOutputGainDb (float db);   // 뮤트도 함께 해제한다 (튜너가 켜져 있는 동안은 그대로)
+        void setOutputGainDb (float db);   // 값만 바꾼다 (MUTE 를 푸는 길은 MUTE 버튼 하나. MUTE 중에는 출력 노브가 비활성)
         void saveAppSettings();             // 볼륨 노브·튜너 기준음 끌기가 끝났을 때, 기준음 입력 적용 때 settings.json 에 저장 (플러그인은 아무것도 안 한다)
 
         // 출력 뮤트 (BottomBar MUTE): settings.json 에 저장하지 않고 프리셋을 바꿔도 유지된다. 뮤트 중에도 outputGainDb 는 원래 값.
         // 튜너가 켜져 있는 동안은 쓰이지 않는다 (켜짐 상태만 그대로 두었다가 튜너를 끄면 다시 적용)
         bool isOutputMuted() const noexcept { return outputMuted; }
         void setOutputMuted (bool shouldBeMuted);
-        bool isOutputSilenced() const noexcept { return outputMuted && ! tunerOn; }   // MUTE 가 지금 쓰이고 있다 (출력 노브 표시)
+        bool isOutputSilenced() const noexcept { return outputMuted && ! tunerOn; }   // MUTE 가 지금 소리를 막고 있다 (OUT 노브·dB 칸·미터 비활성)
 
         // 튜너 (Edit = 튜너 모달, Live = LiveFootBar 튜너 스위치). 켜져 있는 동안 출력 무음은 MUTE 대신 그 모드의 튜너 뮤트로 정한다.
         // 튜너는 저장하지 않는다 (늘 꺼진 채로 시작). 켜고 끌 때 변경 알림 (BottomBar MUTE 흐리게)

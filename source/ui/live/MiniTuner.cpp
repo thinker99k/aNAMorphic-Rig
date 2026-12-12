@@ -45,7 +45,10 @@ namespace ar
 
     void MiniTuner::paint (juce::Graphics& g)
     {
-        style::drawDisplayBox (g, getLocalBounds().toFloat());   // 어두운 표시 칸 (꺼져 있으면 LiveFootBar 가 칸 전체를 흐리게)
+        // 어두운 표시 칸. 튜너가 꺼져 있으면 비활성: 칸·| ·화살표·글자 모두 비활성 색 (Style.h 상태 세 단계)
+        const bool enabled = isEnabled();
+        const auto colourOf = [enabled] (juce::Colour c) { return style::enabledOr (enabled, c); };
+        style::drawDisplayBox (g, getLocalBounds().toFloat(), enabled);
 
         // 윗줄(음 이름·|) 높이 = 음 이름 글자, 아랫줄(cents) 높이 = cents 글자, 두 줄은 rowOverlap 만큼 겹친다.
         // 두 줄을 칸 세로 가운데에 (남는 높이는 위아래 같게)
@@ -70,7 +73,7 @@ namespace ar
             for (int i = 0; i < numBars; ++i)
             {
                 const float x = cx + (float) side * (noteWidth * 0.5f + barSpacing * (float) (i + 1));
-                g.setColour (litSide && i == litBar ? style::tunerOffPitch : unlit);
+                g.setColour (colourOf (litSide && i == litBar ? style::tunerOffPitch : unlit));
                 g.fillRect (juce::Rectangle<float> (barWidth, barHeight).withCentre ({ x, cy }));
             }
 
@@ -80,18 +83,18 @@ namespace ar
             const float baseX = tipX + (float) side * arrowSize;
             juce::Path arrow;
             arrow.addTriangle (baseX, cy - arrowSize * 0.5f, baseX, cy + arrowSize * 0.5f, tipX, cy);
-            g.setColour (litSide ? style::tunerOffPitch : unlit);
+            g.setColour (colourOf (litSide ? style::tunerOffPitch : unlit));
             g.fillPath (arrow);
         }
 
-        g.setColour (noteColour);
+        g.setColour (colourOf (noteColour));
         g.setFont (juce::FontOptions (style::miniTunerNoteSize, juce::Font::bold));
         g.drawText (state.hasSignal ? juce::String (state.note) : juce::String ("-"),
                     juce::Rectangle<float> (noteWidth, top.getHeight()).withCentre ({ cx, cy }), juce::Justification::centred, false);
 
         // 오차 cents 숫자만 (+3 / 0 / -3, 신호 없으면 -)
         const int cents = juce::roundToInt (state.cents);
-        g.setColour (state.hasSignal ? style::miniTunerText : style::tunerNoSignal);
+        g.setColour (colourOf (state.hasSignal ? style::miniTunerText : style::tunerNoSignal));
         g.setFont (juce::FontOptions (style::miniTunerCentsSize));
         g.drawText (state.hasSignal ? (cents >= 0 ? "+" : "") + juce::String (cents) : juce::String ("-"),
                     bottom, juce::Justification::centred, false);

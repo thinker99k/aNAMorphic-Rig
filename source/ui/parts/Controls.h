@@ -298,15 +298,17 @@ namespace ar
 
         void paint (juce::Graphics& g) override
         {
+            const bool enabled = isEnabled();   // 비활성이면 비활성 색, 호버 강조 없음 (Style.h 상태 세 단계)
             const auto bounds = getLocalBounds().toFloat().reduced (0.5f);
-            g.setColour (style::valueFieldFill);
+            g.setColour (style::enabledOr (enabled, style::valueFieldFill));
             g.fillRect (bounds);
-            g.setColour (isMouseOver (true) || isEditing() ? style::valueFieldBorderHover : style::valueFieldBorder);
+            g.setColour (enabled && (isMouseOver (true) || isEditing()) ? style::valueFieldBorderHover
+                                                                         : style::enabledOr (enabled, style::valueFieldBorder));
             style::strokeRect (g, bounds, 1.0f);
 
             if (! isEditing())
             {
-                g.setColour (style::valueFieldText);
+                g.setColour (style::enabledOr (enabled, style::valueFieldText));
                 g.setFont (juce::FontOptions (style::valueFieldTextSize));
                 g.drawText (text, getLocalBounds(), juce::Justification::centred, false);
             }
@@ -316,6 +318,16 @@ namespace ar
         {
             if (editor != nullptr)
                 editor->setBounds (getLocalBounds().reduced (1));
+        }
+
+        // 비활성이면 고치던 것을 취소하고 글자 커서도 보이지 않는다
+        void enablementChanged() override
+        {
+            if (! isEnabled())
+                cancelEdit();
+
+            setMouseCursor (isEnabled() ? juce::MouseCursor::IBeamCursor : juce::MouseCursor::NormalCursor);
+            repaint();
         }
 
         void mouseEnter (const juce::MouseEvent&) override { repaint(); }

@@ -592,10 +592,6 @@ namespace ar
     void Model::setOutputGainDb (float db)
     {
         outputGainDb = juce::jlimit (AudioEngine::outputMinDb, AudioEngine::outputMaxDb, db);
-
-        if (! tunerOn)   // 튜너가 켜져 있는 동안 MUTE 는 쓰이지 않으므로 켜짐 상태를 그대로 둔다 (튜너를 끄면 다시 적용)
-            outputMuted = false;
-
         applyOutput();
     }
 

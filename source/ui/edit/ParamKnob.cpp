@@ -11,7 +11,6 @@ namespace ar
 {
     namespace
     {
-        constexpr float dimmedAlpha = 0.4f;    // 비활성일 때
         constexpr int lineHeight = 16;         // 이름 한 줄
         constexpr int knobDrop = 6;            // 호의 아래쪽이 열려 있어(약 8 px) 이름과 멀어 보이므로 노브만 이만큼 내린다 (이름 자리는 그대로)
         constexpr int popupHeight = ValueField::height, popupGap = 2;   // 팝업 높이, 노브 위 간격
@@ -103,8 +102,8 @@ namespace ar
 
     void ParamKnob::enablementChanged()
     {
-        setAlpha (isEnabled() ? 1.0f : dimmedAlpha);   // 비활성이면 마우스는 JUCE 가 막는다
-        updatePopup();                                  // 비활성이면 팝업도 숨긴다
+        repaint();       // 비활성 색으로 (노브 = KnobLookAndFeel, 이름 = AppLookAndFeel::drawLabel). 마우스는 JUCE 가 막는다
+        updatePopup();   // 비활성이면 팝업도 숨긴다
     }
 
     juce::String ParamKnob::toText (double value) const
