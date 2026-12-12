@@ -41,7 +41,7 @@ namespace ar
             style::drawButtonBox (g, area, style::buttonBoxBorder);
 
         // 아이콘 + 글자를 한 덩어리로 세로 가운데에. 켜져 있으면(모드 중) 굵게
-        const juce::Font font (juce::FontOptions (style::buttonFontSize (area.getHeight()), active ? juce::Font::bold : juce::Font::plain));
+        const juce::Font font (juce::FontOptions (style::buttonTextSize, active ? juce::Font::bold : juce::Font::plain));
         const float blockHeight = iconSize + textGap + font.getHeight();
         const auto icon = juce::Rectangle<float> (iconSize, iconSize)
                               .withCentre ({ area.getCentreX(), area.getCentreY() - blockHeight * 0.5f + iconSize * 0.5f });
@@ -108,7 +108,7 @@ namespace ar
         style::drawIndicatorBox (g, area, scene ? style::sceneModeOnFill : style::stompModeOnFill, scene ? style::sceneModeOn : style::stompModeOn);
 
         const auto offColour = style::modeSwitchOffText;
-        const float fontSize = style::buttonFontSize (area.getHeight());   // 같은 줄 버튼 글자와 같은 크기 (16)
+        const float fontSize = style::buttonTextSize;
 
         const auto drawMode = [&] (const char* name, juce::Rectangle<float> half, bool current, juce::Colour colour)
         {

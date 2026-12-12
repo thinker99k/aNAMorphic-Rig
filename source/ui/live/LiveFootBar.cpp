@@ -70,7 +70,7 @@ namespace ar
         const auto liveArea = liveBounds.toFloat();
         style::drawIndicatorBox (g, liveArea, style::liveButtonOnFill, style::liveButtonOn);
         g.setColour (style::liveButtonOn);
-        g.setFont (style::boldFont (style::buttonFontSize (liveArea.getHeight())));
+        g.setFont (style::boldFont (style::buttonTextSize));
         g.drawText ("Live", liveArea, juce::Justification::centred, false);
     }
 

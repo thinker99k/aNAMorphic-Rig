@@ -12,56 +12,6 @@ namespace ar
         g.strokePath (outline, juce::PathStrokeType (thickness));   // 기본 이음 = 각진 모서리
     }
 
-    // 글자를 자르지도 찌그러뜨리지도 않고 글꼴 크기만 줄여 area 가운데에 그린다 (버튼 글자).
-    // 한 줄과 "단어마다 한 줄" 중 글꼴을 더 크게 쓸 수 있는 쪽. 글자에 \n 이 있으면 그 줄바꿈 그대로.
-    // font = 가장 큰 크기와 굵기 (줄 수만큼 area 높이에 들어가도록 먼저 줄인다). 색은 미리 g 에
-    inline void drawShrunkText (juce::Graphics& g, const juce::String& rawText, juce::Rectangle<float> area, const juce::Font& font)
-    {
-        constexpr float minHeight = 6.0f;
-        const auto text = rawText.trim();
-
-        const auto bestFont = [&] (const juce::StringArray& lines)
-        {
-            auto f = font.withHeight (juce::jmin (font.getHeight(), area.getHeight() / (float) lines.size()));
-
-            const auto fits = [&]
-            {
-                for (const auto& line : lines)
-                    if (juce::GlyphArrangement::getStringWidth (f, line) > area.getWidth())
-                        return false;
-                return true;
-            };
-
-            while (f.getHeight() > minHeight && ! fits())
-                f = f.withHeight (f.getHeight() - 0.5f);
-
-            return f;
-        };
-
-        auto lines = juce::StringArray::fromLines (text);
-        auto best = bestFont (lines);
-
-        const auto words = juce::StringArray::fromTokens (text, " ", {});
-        if (lines.size() == 1 && words.size() > 1)
-        {
-            if (const auto wordFont = bestFont (words); wordFont.getHeight() > best.getHeight())
-            {
-                lines = words;
-                best = wordFont;
-            }
-        }
-
-        g.setFont (best);
-        const auto lineHeight = best.getHeight();
-        auto y = area.getCentreY() - lineHeight * (float) lines.size() / 2.0f;
-
-        for (const auto& line : lines)
-        {
-            g.drawText (line, juce::Rectangle<float> (area.getX(), y, area.getWidth(), lineHeight), juce::Justification::centred, false);
-            y += lineHeight;
-        }
-    }
-
     // 고정 글꼴로 area 가운데에 여러 줄 (씬·Stomp 칸 이름): 한 줄에 들어가는 만큼 단어를 채우고 다음 줄로 (한 단어가 한 줄보다 길면
     // 글자 단위로 끊는다). 줄이 area 높이를 넘치면 마지막 줄 끝을 말줄임. 글꼴 크기는 줄이지 않는다. 색은 미리 g 에
     inline void drawWrappedText (juce::Graphics& g, const juce::String& text, juce::Rectangle<float> area, const juce::Font& font)
@@ -199,8 +149,9 @@ namespace ar
 
         inline juce::Font boldFont (float size) { return juce::Font (juce::FontOptions (size, juce::Font::bold)); }
 
-        // 바 버튼 글자 크기 (JUCE 버튼 글꼴 = min (16, 높이 x 0.6))
-        inline float buttonFontSize (float height) { return juce::jmin (16.0f, height * 0.6f); }
+        // 글자 크기는 고정 (자리에 맞춰 줄이지 않는다: 내장 Noto Sans 로 어느 OS 에서나 같게. CLAUDE.md 6절)
+        constexpr float buttonTextSize = 16.0f;     // TextButton, FootBar 버튼 (Tuner, Scene / Stomp, Live)
+        constexpr float comboBoxTextSize = 16.0f;   // 콤보박스 (설정창, Save 모달)
 
         // 칸 모양 버튼 바탕 (사각 + 1 px 테두리)
         inline void drawButtonBox (juce::Graphics& g, juce::Rectangle<float> area, juce::Colour outline)

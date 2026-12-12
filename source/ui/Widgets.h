@@ -387,7 +387,7 @@ namespace ar
         return component.getTopLevelComponent();
     }
 
-    // 앱 기본 LookAndFeel (V4 그대로). TextButton 글자는 자르지도 찌그러뜨리지도 않고 글꼴 크기만 줄여 맞춘다 (drawShrunkText)
+    // 앱 기본 LookAndFeel (V4 그대로). 글자 크기는 고정 (자리에 맞춰 줄이지 않는다)
     struct AppLookAndFeel : public juce::LookAndFeel_V4
     {
         // 모서리는 모두 각지게 (앱 전체 원칙): JUCE V4 가 둥글게 그리는 것(버튼, 콤보박스, 스크롤바, 경고창, 툴팁)은 여기서 사각으로.
@@ -555,18 +555,31 @@ namespace ar
             return nullptr;
         }
 
+        // 글자 크기는 고정 (style::buttonTextSize, style::comboBoxTextSize). 버튼 높이로 계산하지 않는다
+        juce::Font getTextButtonFont (juce::TextButton&, int) override { return juce::Font (juce::FontOptions (style::buttonTextSize)); }
+        juce::Font getComboBoxFont (juce::ComboBox&) override       { return juce::Font (juce::FontOptions (style::comboBoxTextSize)); }
+
+        // TextButton 글자: 고정 크기로 가운데. \n 이 있으면 그 줄바꿈 그대로, 줄이 넘치면 말줄임 (글꼴을 줄이지 않는다)
         void drawButtonText (juce::Graphics& g, juce::TextButton& button, bool, bool) override
         {
-            const auto maxHeight = juce::LookAndFeel_V4::getTextButtonFont (button, button.getHeight()).getHeight();
-
-            // 모드 스위치 원칙: 토글이 켜져 있으면 (그 모드에 들어가 있으면, 예: Copy / Swap) 글자를 굵게
-            const int style = button.getToggleState() ? juce::Font::bold : juce::Font::plain;
+            // 모드 스위치 원칙: 토글이 켜져 있으면 (그 모드에 들어가 있으면) 글자를 굵게
+            const juce::Font font (juce::FontOptions (style::buttonTextSize, button.getToggleState() ? juce::Font::bold : juce::Font::plain));
 
             g.setColour (button.findColour (button.getToggleState() ? juce::TextButton::textColourOnId
                                                                     : juce::TextButton::textColourOffId)
                              .withMultipliedAlpha (button.isEnabled() ? 1.0f : 0.5f));
-            drawShrunkText (g, button.getButtonText(), button.getLocalBounds().reduced (3, 2).toFloat(),
-                            juce::Font (juce::FontOptions (maxHeight, style)));
+            g.setFont (font);
+
+            const auto area = button.getLocalBounds().reduced (3, 2).toFloat();
+            const auto lines = juce::StringArray::fromLines (button.getButtonText().trim());
+            const float lineHeight = font.getHeight();
+            auto y = area.getCentreY() - lineHeight * (float) lines.size() / 2.0f;
+
+            for (const auto& line : lines)
+            {
+                g.drawText (line, juce::Rectangle<float> (area.getX(), y, area.getWidth(), lineHeight), juce::Justification::centred, true);
+                y += lineHeight;
+            }
         }
 
     private:
