@@ -2,20 +2,14 @@
 
 #include "ValueSteps.h"
 #include "ui/parts/ValueText.h"
-#include "ui/parts/Style.h"
 
 #include <cmath>
 
 namespace ar
 {
-    namespace
-    {
-        constexpr int labelHeight = 12;   // 아래쪽 이름 글자 높이
-    }
-
     //==============================================================================
 
-    VolumeKnob::VolumeKnob (const juce::String& name, float min, float max, bool minShowsInf)
+    VolumeKnob::VolumeKnob (float min, float max, bool minShowsInf)
         : minDb (min), maxDb (max), minIsInf (minShowsInf)
     {
         slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
@@ -70,15 +64,7 @@ namespace ar
         };
         slider.onDragEnd = [this] { if (onDragEnded) onDragEnded(); };
 
-        nameLabel.setJustificationType (juce::Justification::centred);
-        nameLabel.setColour (juce::Label::textColourId, style::volumeKnobName);
-        nameLabel.setInterceptsMouseClicks (false, false);
-        nameLabel.setBorderSize ({});   // 12 px 높이에 12 pt 글자가 들어가도록 안쪽 여백 없음
-        nameLabel.setFont (juce::FontOptions (style::volumeKnobNameSize, juce::Font::bold));
-        nameLabel.setText (name, juce::dontSendNotification);
-
         addAndMakeVisible (slider);
-        addAndMakeVisible (nameLabel);
     }
 
     VolumeKnob::~VolumeKnob()
@@ -110,16 +96,6 @@ namespace ar
         }
     }
 
-    void VolumeKnob::setNameVisible (bool shouldBeVisible)
-    {
-        if (nameVisible == shouldBeVisible)
-            return;
-
-        nameVisible = shouldBeVisible;
-        nameLabel.setVisible (nameVisible);
-        resized();
-    }
-
     juce::String VolumeKnob::toText (double db) const
     {
         if (minIsInf && db <= minDb)
@@ -140,9 +116,7 @@ namespace ar
 
     void VolumeKnob::resized()
     {
-        auto area = getLocalBounds();
-
-        nameLabel.setBounds (area.removeFromBottom (nameVisible ? labelHeight : 0));
+        const auto area = getLocalBounds();
 
         // 지름은 상수가 아니라 남은 공간 안의 정사각형으로 정한다
         const int size = juce::jmin (area.getWidth(), area.getHeight());

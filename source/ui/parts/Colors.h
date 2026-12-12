@@ -67,7 +67,6 @@ namespace ar::style
     inline const juce::Colour meterOver              { 0xffff0000 };   // 90 % 넘음
     inline const juce::Colour meterTrack             { 0x80000000 };
     inline const juce::Colour meterCaption           { 0xffd3d3d3 };
-    inline const juce::Colour volumeKnobName         { 0xffd3d3d3 };
 
     // 노브 (KnobLookAndFeel)
     inline const juce::Colour knobBody               { 0xff2a2a2a };

@@ -41,7 +41,6 @@ namespace ar::style
 
     // BottomBar
     constexpr float meterCaptionSize    = 13.0f;   // Meter 이름 (굵게) / 값, IN / OUT dB 값 칸
-    constexpr float volumeKnobNameSize  = 12.0f;   // 굵게
 
     // 값 칸 (ValueField) 기본
     constexpr float valueFieldSize      = 13.0f;

@@ -34,8 +34,8 @@ namespace ar
         BottomBar();
 
         // 콜백 연결은 MainView 가 한다
-        VolumeKnob inputKnob  { "INPUT",  AudioEngine::inputMinDb,  AudioEngine::inputMaxDb,  false };
-        VolumeKnob outputKnob { "OUTPUT", AudioEngine::outputMinDb, AudioEngine::outputMaxDb, true  };
+        VolumeKnob inputKnob  { AudioEngine::inputMinDb,  AudioEngine::inputMaxDb,  false };
+        VolumeKnob outputKnob { AudioEngine::outputMinDb, AudioEngine::outputMaxDb, true  };
         LeftClickOnly<juce::TextButton> muteButton { "MUTE" };
 
         // 피크 값(선형 0..1+), CPU(0..1) 를 받아 갱신하고 게이지 이름 오른쪽 값 칸에 노브 dB 값을 쓴다. UI 타이머에서 호출.

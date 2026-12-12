@@ -73,10 +73,6 @@ namespace ar
         addAndMakeVisible (cpu);
         addAndMakeVisible (output);
 
-        // 바로 옆에 IN / OUT 글자가 있으므로 노브 아래 이름은 숨긴다
-        inputKnob.setNameVisible (false);
-        outputKnob.setNameVisible (false);
-
         addAndMakeVisible (inputKnob);
         addAndMakeVisible (outputKnob);
         // 볼륨 dB 값 칸: Enter 면 노브를 돌린 것과 같다
