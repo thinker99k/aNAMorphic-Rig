@@ -32,6 +32,15 @@ if(NOT CMAKE_CXX_COMPILER)
     endif()
 endif()
 
+# Windows: clang 19 (VS Build Tools 동봉) 우회. clang 내장 intrin.h 의 _xend 선언과 rtmintrin.h 의 정의가 충돌해
+# "multiversioning ... always_inline" 에러가 난다. rtmintrin.h 의 include guard 를 미리 정의해 건너뛴다.
+# -D 옵션이 아니라 환경변수인 이유: JUCE 가 configure 중 따로 돌리는 juceaide 빌드에는 환경변수만 전달된다.
+# CFLAGS 는 첫 configure 때만 읽힌다 (project() 보다 앞이어야 한다).
+if(CMAKE_HOST_WIN32)
+    set(ENV{CFLAGS}   "$ENV{CFLAGS} -D__RTMINTRIN_H")
+    set(ENV{CXXFLAGS} "$ENV{CXXFLAGS} -D__RTMINTRIN_H")
+endif()
+
 # macOS: 지원 하한 13.0 (project() 보다 앞이어야 한다)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "macOS deployment target")
 
