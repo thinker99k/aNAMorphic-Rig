@@ -242,51 +242,51 @@ if(AR_PLUGIN AND APPLE)
 endif()
 
 set(AR_SOURCES
-        source/Main.cpp
         source/AppPaths.cpp
+        source/Main.cpp
         source/engine/AudioEngine.cpp
-        source/engine/NamBlock.cpp
-        source/engine/IrBlock.cpp
         source/engine/BlockFactory.cpp
+        source/engine/IrBlock.cpp
+        source/engine/NamBlock.cpp
         source/engine/param/common/BlockParams.cpp
-        source/engine/param/nam/EqStage.cpp
         source/engine/param/ir/CutStage.cpp
-        source/model/Model.cpp
-        source/processor/Processor.cpp
-        source/processor/DeviceBridge.cpp
-        source/library/NamMetadata.cpp
+        source/engine/param/nam/EqStage.cpp
         source/library/LibraryImport.cpp
+        source/library/NamMetadata.cpp
         source/library/PresetLibrary.cpp
+        source/model/Model.cpp
+        source/processor/DeviceBridge.cpp
+        source/processor/Processor.cpp
         source/tuner/PitchDetector.cpp
-        source/ui/edit/TunerGauge.cpp
-        source/ui/edit/TunerModal.cpp
         source/tuner/TunerAnalyzer.cpp
-        source/ui/live/MiniTuner.cpp
+        source/ui/BottomBar.cpp
+        source/ui/FootBar.cpp
         source/ui/MainView.cpp
         source/ui/PluginWindow.cpp
         source/ui/StandaloneWindow.cpp
-        source/ui/edit/EditTopBar.cpp
-        source/ui/edit/SettingsModal.cpp
-        source/ui/edit/LicenseModal.cpp
-        source/ui/edit/PresetSaveModal.cpp
-        source/ui/edit/PresetBrowserModal.cpp
-        source/ui/edit/Map.cpp
-        source/ui/edit/ParamBar.cpp
-        source/ui/edit/ParamPanel.cpp
-        source/ui/edit/NamParamPanel.cpp
-        source/ui/edit/IrParamPanel.cpp
-        source/ui/edit/EditFootBar.cpp
-        source/ui/edit/Selector.cpp
-        source/ui/edit/EditView.cpp
-        source/ui/live/LiveView.cpp
-        source/ui/live/PadGrid.cpp
-        source/ui/live/LiveTopBar.cpp
-        source/ui/live/LiveFootBar.cpp
-        source/ui/BottomBar.cpp
-        source/ui/FootBar.cpp
         source/ui/VolumeKnob.cpp
+        source/ui/edit/EditFootBar.cpp
+        source/ui/edit/EditTopBar.cpp
+        source/ui/edit/EditView.cpp
+        source/ui/edit/IrParamPanel.cpp
+        source/ui/edit/LicenseModal.cpp
+        source/ui/edit/Map.cpp
+        source/ui/edit/NamParamPanel.cpp
+        source/ui/edit/ParamBar.cpp
         source/ui/edit/ParamKnob.cpp
+        source/ui/edit/ParamPanel.cpp
+        source/ui/edit/PresetBrowserModal.cpp
+        source/ui/edit/PresetSaveModal.cpp
+        source/ui/edit/Selector.cpp
+        source/ui/edit/SettingsModal.cpp
         source/ui/edit/SpectrumWindow.cpp   # [SPECTRUM] 테스트용
+        source/ui/edit/TunerGauge.cpp
+        source/ui/edit/TunerModal.cpp
+        source/ui/live/LiveFootBar.cpp
+        source/ui/live/LiveTopBar.cpp
+        source/ui/live/LiveView.cpp
+        source/ui/live/MiniTuner.cpp
+        source/ui/live/PadGrid.cpp
 )
 
 # 모달 창을 띄운 창 위에 붙여 두기 (macOS NSWindow 자식 창, 다른 OS 는 WindowOrder.h 의 빈 함수)
