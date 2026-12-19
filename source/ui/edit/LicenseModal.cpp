@@ -10,6 +10,7 @@ namespace ar
     {
         constexpr int modalWidth = 640, modalHeight = 520;
         constexpr int margin = 16, buttonWidth = 90, buttonHeight = 28;
+        constexpr int tabScrollHeight = 6, tabScrollGap = 2;   // 탭 줄 위 가로 스크롤바 두께, 탭 줄과의 간격
         constexpr int tabHeight = 32, tabPadding = 14;   // 탭 높이, 탭 글자 양옆 여백 (탭 폭 = 굵은 글자 폭 + 여백)
         constexpr float hoverTabBrighter = 0.1f;   // 다른 탭: 흐린 글자 (dimAlpha), 마우스를 올리면 바탕을 조금 밝게
         constexpr float tabSeparatorInset = 8.0f;                            // 다른 탭 사이 세로 구분선의 위아래 여백
@@ -48,7 +49,8 @@ namespace ar
               << "- NeuralAmpModelerCore 0.6.0 (MIT)\n"
               << "- Eigen (MPL 2.0)\n"
               << "- JSON for Modern C++ 3.12.0 (MIT)\n"
-              << "- Noto Sans 2.015 (SIL Open Font License 1.1)";
+              << "- Noto Sans 2.015 (SIL Open Font License 1.1)\n"
+              << "- AudioUnitSDK 1.1.0 (Apache 2.0, macOS plugin)";
 
             s << rule() << "GNU Affero General Public License version 3\n\n" << resource (LicenseData::LICENSE_txt, LicenseData::LICENSE_txtSize);
             return s;
@@ -76,7 +78,20 @@ namespace ar
                                                resource (LicenseData::nlohmann_json_txt, LicenseData::nlohmann_json_txtSize)) },
             { "Noto Sans",      componentText ("Noto Sans 2.015 (SIL Open Font License 1.1)", "https://github.com/notofonts/latin-greek-cyrillic",
                                                resource (LicenseData::OFL_txt, LicenseData::OFL_txtSize)) },
+
+            { "AudioUnitSDK",   componentText ("AudioUnitSDK 1.1.0 (Apache 2.0), macOS plugin", "https://github.com/apple/AudioUnitSDK",
+                                               resource (LicenseData::AudioUnitSDK_txt, LicenseData::AudioUnitSDK_txtSize)) },
         };
+
+        // 탭 줄은 좌우 스크롤. Viewport 의 스크롤바는 탭 줄 아래에 붙어 탭과 글 상자를 끊으므로 숨기고, 위에 따로 둔다
+        tabViewport.setViewedComponent (&tabRow, false);
+        tabViewport.setScrollBarsShown (false, false, false, true);
+        tabViewport.getHorizontalScrollBar().addListener (this);
+        addAndMakeVisible (tabViewport);
+
+        tabScroll.setAutoHide (true);   // 탭이 다 들어가면 숨김
+        tabScroll.addListener (this);
+        addAndMakeVisible (tabScroll);
 
         text.setMultiLine (true, true);
         text.setReadOnly (true);
@@ -99,28 +114,120 @@ namespace ar
         currentTab = index;
         text.setText (tabs[(size_t) index].text, false);
         text.moveCaretToTop (false);
+
+        // 누른 탭이 탭 줄 밖으로 잘려 있으면 다 보이게 당겨 온다
+        if (tabViewport.getWidth() > 0)
+        {
+            const auto r = tabRow.bounds (index);
+            auto x = tabViewport.getViewPositionX();
+
+            if (r.getX() < x)
+                x = r.getX();
+            else if (r.getRight() > x + tabViewport.getWidth())
+                x = r.getRight() - tabViewport.getWidth();
+
+            tabViewport.setViewPosition (x, 0);
+        }
+
+        tabRow.repaint();
         repaint();
     }
 
-    int LicenseModal::tabAt (juce::Point<int> position) const
+    void LicenseModal::scrollBarMoved (juce::ScrollBar* bar, double newRangeStart)
     {
-        for (size_t i = 0; i < tabs.size(); ++i)
+        // 위 스크롤바를 끌면 탭 줄을, 탭 줄이 움직이면(휠, 누른 탭 당겨 오기) 위 스크롤바를 맞춘다
+        if (bar == &tabScroll)
+            tabViewport.setViewPosition (juce::roundToInt (newRangeStart), 0);
+        else
+            tabScroll.setCurrentRangeStart (newRangeStart, juce::dontSendNotification);
+
+        repaint();   // 글 상자 윗선 지우기도 따라간다 (paintOverChildren)
+    }
+
+    void LicenseModal::paint (juce::Graphics& g)
+    {
+        g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
+    }
+
+    void LicenseModal::paintOverChildren (juce::Graphics& g)
+    {
+        // 지금 탭 아래의 글 상자 윗선을 지워 탭과 글 상자가 이어져 보이게 (양옆 테두리 안쪽만, 탭 줄에 보이는 만큼만)
+        const auto r = tabRow.bounds (currentTab).translated (tabViewport.getX() - tabViewport.getViewPositionX(), 0);
+        const auto line = juce::Rectangle<int> (r.getX() + 1, text.getY(), r.getWidth() - 2, 1)
+                              .getIntersection (tabViewport.getBounds().withY (text.getY()).withHeight (1));
+
+        g.setColour (text.findColour (juce::TextEditor::backgroundColourId));
+        g.fillRect (line);
+    }
+
+    void LicenseModal::show (juce::Component* parent)
+    {
+        auto content = std::make_unique<LicenseModal>();
+        auto& closeButton = content->closeButton;
+        ModalWindow::show ("Open Source", std::move (content), parent, closeButton, true);   // X / Esc 로도 닫힌다
+    }
+
+    void LicenseModal::resized()
+    {
+        auto area = getLocalBounds().reduced (margin);
+
+        // 위: 탭 줄 (왼쪽부터 붙여서, 폭은 굵은 글자에 맞춘다: 지금 탭이 굵게 바뀌어도 폭이 그대로). 바로 아래에 글 상자
+        tabScroll.setBounds (area.removeFromTop (tabScrollHeight));
+        area.removeFromTop (tabScrollGap);
+        tabViewport.setBounds (area.removeFromTop (tabHeight));
+        tabRow.layout (tabHeight);
+        tabScroll.setRangeLimits (0.0, (double) tabRow.getWidth(), juce::dontSendNotification);
+        tabScroll.setCurrentRange ((double) tabViewport.getViewPositionX(), (double) tabViewport.getWidth(), juce::dontSendNotification);
+
+        // 아래: Close
+        auto buttons = area.removeFromBottom (buttonHeight);
+        area.removeFromBottom (margin);
+        closeButton.setBounds (buttons.removeFromRight (buttonWidth));
+
+        text.setBounds (area);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // 탭 줄
+
+    LicenseModal::TabRow::TabRow (LicenseModal& o) : owner (o) {}
+
+    void LicenseModal::TabRow::layout (int height)
+    {
+        const auto font = tabFont (true);
+        int x = 0;
+
+        tabBounds.clear();
+
+        for (const auto& tab : owner.tabs)
+        {
+            const int width = juce::roundToInt (juce::GlyphArrangement::getStringWidth (font, tab.name)) + 2 * tabPadding;
+            tabBounds.emplace_back (x, 0, width, height);
+            x += width;
+        }
+
+        setSize (x, height);
+    }
+
+    int LicenseModal::TabRow::tabAt (juce::Point<int> position) const
+    {
+        for (size_t i = 0; i < tabBounds.size(); ++i)
             if (tabBounds[i].contains (position))
                 return (int) i;
 
         return -1;
     }
 
-    void LicenseModal::mouseDown (const juce::MouseEvent& e)
+    void LicenseModal::TabRow::mouseDown (const juce::MouseEvent& e)
     {
         if (! isLeftClick (e))
             return;
 
-        if (const int index = tabAt (e.getPosition()); index >= 0 && index != currentTab)
-            showTab (index);
+        if (const int index = tabAt (e.getPosition()); index >= 0 && index != owner.currentTab)
+            owner.showTab (index);
     }
 
-    void LicenseModal::mouseMove (const juce::MouseEvent& e)
+    void LicenseModal::TabRow::mouseMove (const juce::MouseEvent& e)
     {
         if (const int index = tabAt (e.getPosition()); index != hoverTab)
         {
@@ -129,25 +236,23 @@ namespace ar
         }
     }
 
-    void LicenseModal::mouseExit (const juce::MouseEvent&)
+    void LicenseModal::TabRow::mouseExit (const juce::MouseEvent&)
     {
         hoverTab = -1;
         repaint();
     }
 
-    void LicenseModal::paint (juce::Graphics& g)
+    void LicenseModal::TabRow::paint (juce::Graphics& g)
     {
         const auto windowFill = getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId);
-        const auto pageFill = text.findColour (juce::TextEditor::backgroundColourId);
-        const auto border = text.findColour (juce::TextEditor::outlineColourId);
-        const auto textColour = text.findColour (juce::TextEditor::textColourId);
+        const auto pageFill = owner.text.findColour (juce::TextEditor::backgroundColourId);
+        const auto border = owner.text.findColour (juce::TextEditor::outlineColourId);
+        const auto textColour = owner.text.findColour (juce::TextEditor::textColourId);
 
-        g.fillAll (windowFill);
-
-        for (size_t i = 0; i < tabs.size(); ++i)
+        for (size_t i = 0; i < owner.tabs.size(); ++i)
         {
-            const auto& tab = tabs[i];
-            const bool current = (int) i == currentTab;
+            const auto& tab = owner.tabs[i];
+            const bool current = (int) i == owner.currentTab;
             const auto r = tabBounds[i].toFloat();
 
             if (current)
@@ -169,7 +274,7 @@ namespace ar
                 }
 
                 // 다른 탭 사이 구분선 (지금 탭 바로 옆은 지금 탭 테두리가 있어 그리지 않는다)
-                const bool nextIsOther = i + 1 < tabs.size() && (int) (i + 1) != currentTab;
+                const bool nextIsOther = i + 1 < owner.tabs.size() && (int) (i + 1) != owner.currentTab;
                 if (nextIsOther)
                 {
                     g.setColour (border);
@@ -181,47 +286,5 @@ namespace ar
             g.setFont (tabFont (current));
             g.drawText (tab.name, tabBounds[i], juce::Justification::centred, false);
         }
-    }
-
-    void LicenseModal::paintOverChildren (juce::Graphics& g)
-    {
-        // 지금 탭 아래의 글 상자 윗선을 지워 탭과 글 상자가 이어져 보이게 (양옆 테두리 안쪽만)
-        if (tabBounds.empty())
-            return;
-
-        const auto r = tabBounds[(size_t) currentTab];
-        g.setColour (text.findColour (juce::TextEditor::backgroundColourId));
-        g.fillRect (juce::Rectangle<int> (r.getX() + 1, text.getY(), r.getWidth() - 2, 1));
-    }
-
-    void LicenseModal::show (juce::Component* parent)
-    {
-        auto content = std::make_unique<LicenseModal>();
-        auto& closeButton = content->closeButton;
-        ModalWindow::show ("Open Source", std::move (content), parent, closeButton, true);   // X / Esc 로도 닫힌다
-    }
-
-    void LicenseModal::resized()
-    {
-        auto area = getLocalBounds().reduced (margin);
-
-        // 위: 탭 줄 (왼쪽부터 붙여서, 폭은 굵은 글자에 맞춘다: 지금 탭이 굵게 바뀌어도 폭이 그대로). 바로 아래에 글 상자
-        auto row = area.removeFromTop (tabHeight);
-        const auto font = tabFont (true);
-
-        tabBounds.clear();
-
-        for (const auto& tab : tabs)
-        {
-            const int width = juce::roundToInt (juce::GlyphArrangement::getStringWidth (font, tab.name)) + 2 * tabPadding;
-            tabBounds.push_back (row.removeFromLeft (width));
-        }
-
-        // 아래: Close
-        auto buttons = area.removeFromBottom (buttonHeight);
-        area.removeFromBottom (margin);
-        closeButton.setBounds (buttons.removeFromRight (buttonWidth));
-
-        text.setBounds (area);
     }
 }

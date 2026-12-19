@@ -16,7 +16,8 @@
 3. run build script
    - normal build
      - Windows : `powershell -ExecutionPolicy Bypass .\build.ps1`
-     - macOS : `./build.zsh` (Xcode 필요. x86_64 용 / arm64 용 앱과 AU 플러그인이 하나씩 나온다)
+     - macOS : `./build.zsh` (이 맥의 아키텍처 하나로 앱만 나온다. Xcode 명령줄 도구면 된다)
+   - 빌드 스크립트는 기본값(옵션 없음, Standalone 앱만)으로 빌드합니다. 플러그인까지 만들려면 `cmake` 를 직접 돌리면서 `-DAR_PLUGIN=ON` 를 줍니다: macOS = 앱 + AU (Xcode 필요, 이 맥의 아키텍처 하나), Windows·Linux = 앱만 (Windows VST3 는 아직 구현 전)
      - Linux : `./build.bash`
    - clean build (use if normal build fail) : `build/` 안을 비우고 처음부터 다시 빌드
      - Windows : `powershell -ExecutionPolicy Bypass .\build2.ps1`
@@ -28,10 +29,10 @@
 | OS | path (from project root) |
 |---|---|
 | Windows | `build\aNAMorphic-Rig_artefacts\Release\aNAMorphic-Rig.exe` |
-| macOS | `build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_amd64.app`, `aNAMorphic-Rig_arm64.app`, AU 플러그인 `aNAMorphic-Rig_amd64.component`, `aNAMorphic-Rig_arm64.component` |
+| macOS | `build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig.app` (`-DAR_PLUGIN=ON` 면 `aNAMorphic-Rig_<amd64\|arm64>.app` 과 AU 플러그인 `aNAMorphic-Rig_<amd64\|arm64>.component`) |
 | Linux | `build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig` |
 
-macOS 의 AU 플러그인은 빌드가 이 맥의 아키텍처에 맞는 쪽을 `~/Library/Audio/Plug-Ins/Components/aNAMorphic-Rig.component` 에 설치합니다(다른 맥에는 맞는 `.component` 를 그 자리에 복사). 호스트(Logic 등)가 켜져 있었다면 다시 켭니다.
+`-DAR_PLUGIN=ON` 일 때 macOS 의 AU 플러그인은 빌드가 이 맥의 아키텍처에 맞는 쪽을 `~/Library/Audio/Plug-Ins/Components/aNAMorphic-Rig.component` 에 설치합니다(다른 맥에는 맞는 `.component` 를 그 자리에 복사). 호스트(Logic 등)가 켜져 있었다면 다시 켭니다.
 
 실행 인자 `--spectrum` 을 주면 Map 오른쪽 위에 **Spectrum** 버튼이 생깁니다 (출력 주파수 분석 창, 개발·테스트용).
 Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args --spectrum`, Linux `./aNAMorphic-Rig --spectrum`.
@@ -247,7 +248,7 @@ Windows `aNAMorphic-Rig.exe --spectrum`, macOS `open aNAMorphic-Rig.app --args -
 
 - 플러그인 화면은 Standalone 과 같은 `MainView` 입니다(`PluginWindow`). 플러그인에는 Settings 버튼만 없습니다(`Model::isPlugin()`. 오디오 장치·채널은 호스트가 정합니다). 그 밖에는 Live 모드까지 Standalone 과 같습니다.
 - Map IN / OUT 은 호스트가 정한 버스의 채널을 보여 줍니다(Standalone 은 Settings 에서 고른 장치 채널).
-- 모달(경고창, 알림창, Settings, Save, Preset Browser, 튜너)은 별도 창이라 프로그램 창 밖으로도 옮길 수 있습니다(Standalone 도 같음, `Modal.h`). 콤보박스 목록과 노브 값 팝업은 프로그램 화면 맨 위 컴포넌트의 자식으로 그립니다(`screenRoot`, `AppLookAndFeel::getParentComponentForMenuOptions`).
+- 모달(경고창, 알림창, Settings, Save, Preset Browser, 튜너)은 별도 창이라 프로그램 창 밖으로도 옮길 수 있습니다(Standalone 도 같음, `Modal.h`). 콤보박스 목록도 별도 팝업 창이라 모달 창 경계에서 잘리지 않습니다(JUCE 기본). 노브 값 팝업은 프로그램 화면 맨 위 컴포넌트의 자식으로 그립니다(`screenRoot`).
 
 플러그인 (AU) 의 상태
 
