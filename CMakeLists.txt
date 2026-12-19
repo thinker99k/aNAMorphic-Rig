@@ -5,13 +5,19 @@
 #         -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++    (Windows: clang-cl)
 #   cmake --build build
 #
-# 결과물:
-#   Windows / Linux : build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig(.exe)
-#   macOS           : build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_amd64.app
-#                     build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_arm64.app
-#                     build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_amd64.component   (AU 플러그인)
-#                     build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_arm64.component
-#                     이 맥의 아키텍처에 맞는 플러그인은 빌드가 ~/Library/Audio/Plug-Ins/Components/ 에 설치한다
+# 빌드 분기 (옵션 하나, 아래 "빌드 분기" 블록):
+#   옵션 없음 (기본, 매뉴얼의 설치 방법) : Standalone 앱만, 이 컴퓨터의 아키텍처 하나
+#       Windows : build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig.exe
+#       macOS   : build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig.app   (Xcode 명령줄 도구면 된다)
+#       Linux   : build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig
+#   -DAR_PLUGIN=ON (플러그인까지)
+#       macOS   : 앱 + AU 플러그인 (Xcode 필요). 이 맥의 아키텍처 하나
+#                   build/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig_<amd64|arm64>.app / .component
+#                 Universal 은 안 만든다
+#                 이 맥의 아키텍처에 맞는 플러그인은 ~/Library/Audio/Plug-Ins/Components/ 에도 설치한다
+#       Windows : 앱만 (VST3 는 아직 구현 전이라 Standalone 과 같다)
+#       Linux   : 앱만 (Standalone 과 같다)
+#   그 밖의 OS : 산출물 없음 (CMake 가 멈춘다)
 
 cmake_minimum_required(VERSION 3.22)
 
@@ -58,66 +64,77 @@ endif()
 option(AR_X86_AVX2_FMA "x86-64 에서 AVX2 + FMA 로 컴파일" ON)
 
 # ---------------------------------------------------------------------------
-# macOS: 한 번 빌드하면 x86_64 용 / arm64 용 앱과 AU 플러그인이 따로 하나씩 나온다 (Universal 하나로 묶지 않는다)
-#   아키텍처를 지정하지 않은 바깥 빌드는 아래 내용을 아키텍처마다 한 번씩 (build/x86_64, build/arm64) 돌리고,
+# 빌드 분기 (맨 위 주석의 표)
+#   AR_PLUGIN : 안 주면(OFF) Standalone 앱만 / ON = 플러그인까지 (지금은 macOS AU 만, Windows VST3 는 구현 전)
+# ---------------------------------------------------------------------------
+option(AR_PLUGIN "플러그인까지 빌드 (안 주면 Standalone 앱만)" OFF)
+
+if(WIN32)
+    set(AR_BUILD_OS "windows")
+elseif(APPLE)
+    set(AR_BUILD_OS "osx")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(AR_BUILD_OS "linux")
+else()
+    message(FATAL_ERROR "failed to detect OS: ${CMAKE_SYSTEM_NAME} (Windows / macOS / Linux 만 빌드)")
+endif()
+
+# ---------------------------------------------------------------------------
+# macOS 플러그인 빌드 (AR_PLUGIN=ON): 앱 + AU 플러그인. 안쪽 빌드는 Xcode 생성기 (묶음 ad-hoc 서명까지, Xcode 설치 필요)
+#   아키텍처를 지정하지 않은 바깥 빌드는 이 맥의 아키텍처로 안쪽 빌드(build/<아키텍처>)를 한 번 돌리고,
 #   다 된 앱과 플러그인을 결과물 자리에 이름 뒤 _amd64 / _arm64 를 붙여 복사한다 (묶음 안의 이름은 그대로 aNAMorphic-Rig)
-#   안쪽 빌드는 Xcode 생성기: 묶음의 ad-hoc 서명까지 빌드에서 끝낸다 (Xcode 설치 필요)
-#   이 맥의 아키텍처에 맞는 플러그인은 호스트가 찾는 자리에도 복사한다 (다른 쪽은 이 맥에서 돌지 않는다)
+#   플러그인은 호스트가 찾는 자리에도 복사한다
 #   -DCMAKE_OSX_ARCHITECTURES=<하나> 를 직접 주면 그 아키텍처만 이 폴더에 바로 빌드한다
 # ---------------------------------------------------------------------------
-if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
+if(APPLE AND AR_PLUGIN AND NOT CMAKE_OSX_ARCHITECTURES)
     include(ExternalProject)
 
     set(_products "${CMAKE_BINARY_DIR}/aNAMorphic-Rig_artefacts/Release")
     set(_components "$ENV{HOME}/Library/Audio/Plug-Ins/Components")
 
-    foreach(_arch x86_64 arm64)
-        if(_arch STREQUAL "x86_64")
-            set(_suffix amd64)
-        else()
-            set(_suffix ${_arch})
-        endif()
+    # 이 맥의 아키텍처 하나
+    set(_arch ${CMAKE_HOST_SYSTEM_PROCESSOR})
+    if(_arch STREQUAL "x86_64")
+        set(_suffix amd64)
+    else()
+        set(_suffix ${_arch})
+    endif()
 
-        # 이 맥에서 도는 쪽만 설치
-        if(_arch STREQUAL CMAKE_HOST_SYSTEM_PROCESSOR)
-            set(_install_plugin
-                COMMAND "${CMAKE_COMMAND}" -E make_directory "${_components}"
-                COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_components}/aNAMorphic-Rig.component"
+    set(_install_plugin
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${_components}"
+        COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_components}/aNAMorphic-Rig.component"
+        COMMAND ditto "<BINARY_DIR>/aNAMorphic-Rig_artefacts/Release/AU/aNAMorphic-Rig.component"
+                      "${_components}/aNAMorphic-Rig.component")
+
+    ExternalProject_Add(aNAMorphic-Rig-${_arch}
+        SOURCE_DIR "${CMAKE_SOURCE_DIR}"
+        BINARY_DIR "${CMAKE_BINARY_DIR}/${_arch}"
+        CMAKE_GENERATOR Xcode
+        CMAKE_ARGS
+            -DCMAKE_OSX_ARCHITECTURES=${_arch}
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}
+            -DAR_X86_AVX2_FMA=${AR_X86_AVX2_FMA}
+            -DAR_PLUGIN=ON
+        # ZERO_CHECK 먼저: CMakeLists.txt 가 바뀌었으면 Xcode 프로젝트를 다시 만든 뒤에 빌드한다
+        # (한 번에 하면 Xcode 가 다시 만들기 전의 프로젝트로 빌드해서, 소스 파일을 추가한 첫 빌드가 링크에서 실패한다)
+        BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release --target ZERO_CHECK
+              COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release
+        BUILD_ALWAYS TRUE
+        USES_TERMINAL_BUILD TRUE
+        # ditto: 번들 안의 심볼릭 링크·서명을 그대로 복사
+        INSTALL_COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_products}/aNAMorphic-Rig_${_suffix}.app"
+                COMMAND ditto "<BINARY_DIR>/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig.app"
+                              "${_products}/aNAMorphic-Rig_${_suffix}.app"
+                COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_products}/aNAMorphic-Rig_${_suffix}.component"
                 COMMAND ditto "<BINARY_DIR>/aNAMorphic-Rig_artefacts/Release/AU/aNAMorphic-Rig.component"
-                              "${_components}/aNAMorphic-Rig.component")
-        else()
-            set(_install_plugin "")
-        endif()
-
-        ExternalProject_Add(aNAMorphic-Rig-${_arch}
-            SOURCE_DIR "${CMAKE_SOURCE_DIR}"
-            BINARY_DIR "${CMAKE_BINARY_DIR}/${_arch}"
-            CMAKE_GENERATOR Xcode
-            CMAKE_ARGS
-                -DCMAKE_OSX_ARCHITECTURES=${_arch}
-                -DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}
-                -DAR_X86_AVX2_FMA=${AR_X86_AVX2_FMA}
-            # ZERO_CHECK 먼저: CMakeLists.txt 가 바뀌었으면 Xcode 프로젝트를 다시 만든 뒤에 빌드한다
-            # (한 번에 하면 Xcode 가 다시 만들기 전의 프로젝트로 빌드해서, 소스 파일을 추가한 첫 빌드가 링크에서 실패한다)
-            BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release --target ZERO_CHECK
-                  COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release
-            BUILD_ALWAYS TRUE
-            USES_TERMINAL_BUILD TRUE
-            # ditto: 번들 안의 심볼릭 링크·서명을 그대로 복사
-            INSTALL_COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_products}/aNAMorphic-Rig_${_suffix}.app"
-                    COMMAND ditto "<BINARY_DIR>/aNAMorphic-Rig_artefacts/Release/aNAMorphic-Rig.app"
-                                  "${_products}/aNAMorphic-Rig_${_suffix}.app"
-                    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_products}/aNAMorphic-Rig_${_suffix}.component"
-                    COMMAND ditto "<BINARY_DIR>/aNAMorphic-Rig_artefacts/Release/AU/aNAMorphic-Rig.component"
-                                  "${_products}/aNAMorphic-Rig_${_suffix}.component"
-                    ${_install_plugin})
-    endforeach()
+                              "${_products}/aNAMorphic-Rig_${_suffix}.component"
+                ${_install_plugin})
 
     return()
 endif()
 
-# 빌드 대상 아키텍처 (macOS 는 위에서 정해 준 것, 그 밖에는 이 컴퓨터)
-if(APPLE)
+# 빌드 대상 아키텍처 (macOS 에서 아키텍처를 정해 줬으면 그것, 그 밖에는 이 컴퓨터)
+if(APPLE AND CMAKE_OSX_ARCHITECTURES)
     set(AR_TARGET_ARCH "${CMAKE_OSX_ARCHITECTURES}")
 else()
     set(AR_TARGET_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
@@ -145,14 +162,6 @@ if(CMAKE_BINARY_DIR STREQUAL CMAKE_SOURCE_DIR)
         "프로젝트 루트에 직접 빌드하지 마세요. build/ 폴더를 쓰세요:\n"
         "  cmake -S . -B build ...\n"
         "(이미 생긴 CMakeCache.txt 와 CMakeFiles/ 는 지우고 다시 실행)")
-endif()
-
-if(WIN32)
-    set(AR_BUILD_OS "windows")
-elseif(APPLE)
-    set(AR_BUILD_OS "osx")
-else()
-    set(AR_BUILD_OS "linux")
 endif()
 
 set(AR_JUCE_VER "9.0.4")
@@ -224,11 +233,11 @@ endif()
 # ---------------------------------------------------------------------------
 # 앱 : 세 OS 모두 플러그인 타깃 (juce_add_plugin)
 #   Standalone = 우리 앱 그대로 (Main.cpp. JUCE 기본 Standalone 창을 쓰지 않는다)
-#   AU (macOS) = 호스트 프로세스 안에서 도는 플러그인 (.component)
+#   AR_PLUGIN=ON 일 때만: AU (macOS, .component) = 호스트 프로세스 안에서 도는 플러그인 (Windows VST3 는 구현 전이라 아직 없음)
 #   다른 포맷은 AR_FORMATS 에 추가
 # ---------------------------------------------------------------------------
 set(AR_FORMATS Standalone)
-if(APPLE)
+if(AR_PLUGIN AND APPLE)
     list(APPEND AR_FORMATS AU)
 endif()
 
@@ -341,24 +350,6 @@ endforeach()
 # Standalone 결과물 자리는 앱 하나만 만들던 때와 같게 (JUCE 기본은 한 단계 아래 Standalone/)
 set_target_properties(aNAMorphic-Rig_Standalone PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/aNAMorphic-Rig_artefacts/$<CONFIG>")
-
-# 라이선스도 배포본에 넣는다. macOS 는 서명 전에 번들 리소스로 복사한다.
-set(AR_NOTO_LICENSE "${AR_ROOT}/OFL.txt")
-if(APPLE)
-    set_source_files_properties("${AR_NOTO_LICENSE}" PROPERTIES
-        HEADER_FILE_ONLY TRUE
-        MACOSX_PACKAGE_LOCATION "Resources/licenses/NotoSans")
-    target_sources(aNAMorphic-Rig_Standalone PRIVATE "${AR_NOTO_LICENSE}")
-    target_sources(aNAMorphic-Rig_AU PRIVATE "${AR_NOTO_LICENSE}")
-else()
-    set_property(TARGET aNAMorphic-Rig_Standalone APPEND PROPERTY LINK_DEPENDS "${AR_NOTO_LICENSE}")
-    add_custom_command(TARGET aNAMorphic-Rig_Standalone POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E make_directory
-                "$<TARGET_FILE_DIR:aNAMorphic-Rig_Standalone>/licenses/NotoSans"
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${AR_NOTO_LICENSE}"
-                "$<TARGET_FILE_DIR:aNAMorphic-Rig_Standalone>/licenses/NotoSans/OFL.txt"
-        VERBATIM)
-endif()
 
 target_include_directories(aNAMorphic-Rig PRIVATE source)
 
