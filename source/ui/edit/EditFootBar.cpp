@@ -170,6 +170,7 @@ namespace ar
         resetCellsButton.setButtonText (s ? "Stomp\nReset..." : "Scene\nReset...");
         resetCellsButton.setTooltip (s ? "Unbind all stomps"
                                      : "Reset all scenes: every block On with default parameters, branches -3 dB, default names");
+        liveButton.setEnabled (! model.isBuiltInPreset());   // Live 는 파일이 있는 프리셋만 (내장 Default 는 상태일 뿐)
     }
 
     int EditFootBar::cellAt (juce::Point<int> position) const

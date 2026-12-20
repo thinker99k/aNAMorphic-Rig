@@ -26,6 +26,8 @@ namespace ar
             // Ignore 면 모달이 뜨기 전에 편집을 버린다 (안 고르고 닫아도 돌아오지 않는다)
             runGuarded ([this] { PresetBrowserModal::show (model, this); }, true);
         };
+        // 새 프리셋 = 내장 Default 상태 (파일 없음). 새로 여니 Ignore 여도 따로 버릴 것이 없다
+        topBar.onNewPreset = [this] { runGuarded ([this] { model.loadBuiltInPreset(); }, false); };
         topBar.onSave = [this] { openSaveDialog(); };
         topBar.onPresetReset = [this] { model.resetPreset(); };
         topBar.onSettingsClicked = [this] { openSettings(); };

@@ -14,7 +14,7 @@ NAM(Neural Amp Modeler) based multi-effector plugin
 ### 처음 시작하기
 1. 앱을 한 번 실행하면 문서 폴더에 `aNAMorphic-Rig` 폴더가 생깁니다 ([3. User Data](#3-user-data) 참고)
 2. 앰프·페달 캡처(`.nam`)와 캐비닛 IR(`.wav`) 파일을 앱으로 끌어 놓습니다. 각각 `nam`, `ir` 폴더에 복사됩니다
-3. 오른쪽 위 **Settings...** 에서 기타를 연결한 오디오 인터페이스와 기타가 꽂힌 입력 채널(Input channel), 소리가 나갈 출력 채널(Output channel)을 고르고 **Save** 를 누릅니다. 고른 채널은 패치맵의 **IN** / **OUT** 에 표시됩니다 (모든 프리셋 공통). 설정창 왼쪽 아래 **Open Source** 에서 이 프로그램과 들어 있는 오픈 소스의 라이선스를 볼 수 있습니다
+3. 오른쪽 위 **Setting** 에서 기타를 연결한 오디오 인터페이스와 기타가 꽂힌 입력 채널(Input channel), 소리가 나갈 출력 채널(Output channel)을 고르고 **Save** 를 누릅니다. 고른 채널은 패치맵의 **IN** / **OUT** 에 표시됩니다 (모든 프리셋 공통). 설정창 왼쪽 아래 **Open Source** 에서 이 프로그램과 들어 있는 오픈 소스의 라이선스를 볼 수 있습니다
 4. 아래쪽 **INPUT / OUTPUT** 노브로 볼륨을 맞춥니다. 소리를 잠깐 끄려면 **MUTE** 를 누릅니다
 5. 튜너(Edit 의 **Tuner** 창, Live 의 **Tuner** 스위치)가 켜져 있는 동안은 MUTE 대신 튜너의 뮤트(튜너 창 오른쪽 아래 **M**, Live 의 **Tuner Mute**)가 소리를 끕니다. 둘 다 처음엔 켜져 있고(무음), 끄면 튜닝하면서 소리를 들을 수 있습니다. Edit / Live 따로 기억합니다
 

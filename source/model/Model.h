@@ -121,7 +121,8 @@ namespace ar
         const juce::String& getPresetName() const noexcept { return presetName; }
         const juce::String& getPresetCharacter() const noexcept { return presetCharacter; }
         const juce::String& getPresetInstrument() const noexcept { return presetInstrument; }
-        bool isModified() const noexcept { return modified; }   // 저장 안 한 편집이 있다 (씬만 바꾼 것은 편집이 아니다)
+        // 저장 안 한 편집이 있다 (씬만 바꾼 것은 편집이 아니다). 내장 Default 는 파일이 없는 상태라 늘 그렇다 (저장 안 하면 사라짐)
+        bool isModified() const noexcept { return modified || presetBuiltIn; }
 
         void loadPreset (const juce::String& name);   // 메모리의 목록에서 연다. 목록에 없는 이름이면 내장 프리셋
         void loadBuiltInPreset();
