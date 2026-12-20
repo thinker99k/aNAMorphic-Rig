@@ -7,10 +7,11 @@ namespace ar
     namespace
     {
         constexpr int browserWidth = 120;       // Preset Browser 버튼
+        constexpr int newWidth = 60;            // New 버튼 (Preset Browser 오른쪽)
         constexpr int stepWidth = 28, gap = 4;  // ◀ ▶ / Undo Redo 버튼과 그 사이
-        constexpr int settingsWidth = 90;       // Settings... 버튼 폭 (Map [SPECTRUM] 버튼도 같은 크기)
+        constexpr int settingsWidth = 90;       // Setting 버튼 폭 (Map [SPECTRUM] 버튼도 같은 크기)
         constexpr int saveWidth = 70, resetWidth = 70;   // 이름 칸 바로 오른쪽 Save, Reset...
-        constexpr int titleWidth = 420;         // 이름 칸
+        constexpr int titleWidth = 356;         // 이름 칸 (양옆 ◀ ▶ 가 덮지 않게: 420 − 2 × (28 + 4))
     }
 
     EditTopBar::EditTopBar (Model& m) : TopBar (m)
@@ -62,13 +63,15 @@ namespace ar
         nextPresetButton.setTooltip ("Next preset");
 
         browserButton.onClick = [this] { if (onBrowser) onBrowser(); };
+        newPresetButton.setTooltip ("New preset");
+        newPresetButton.onClick = [this] { if (onNewPreset) onNewPreset(); };
         savePresetButton.onClick = [this] { if (onSave) onSave(); };
         settingsButton.onClick = [this] { if (onSettingsClicked) onSettingsClicked(); };
 
         resetPresetButton.setTooltip ("Reset this preset: remove all blocks, default scenes");
         resetPresetButton.onClick = [this] { resetPresetWithWarning(); };
 
-        for (auto* b : std::initializer_list<juce::Button*> { &browserButton, &previousPresetButton, &nextPresetButton, &undoButton,
+        for (auto* b : std::initializer_list<juce::Button*> { &browserButton, &newPresetButton, &previousPresetButton, &nextPresetButton, &undoButton,
                                                               &redoButton, &savePresetButton, &resetPresetButton, &settingsButton })
         {
             b->setWantsKeyboardFocus (false);
@@ -106,19 +109,19 @@ namespace ar
         auto area = getLocalBounds().reduced (8, 6);
         browserButton.setBounds (area.removeFromLeft (browserWidth));
         area.removeFromLeft (gap);
-        previousPresetButton.setBounds (area.removeFromLeft (stepWidth));
-        area.removeFromLeft (gap);
-        nextPresetButton.setBounds (area.removeFromLeft (stepWidth));
+        newPresetButton.setBounds (area.removeFromLeft (newWidth));
         settingsButton.setBounds (area.removeFromRight (settingsWidth));
 
-        // 가운데 묶음: [Undo] [Redo] [이름] [Save] [Reset...]. 이름 칸이 창 가운데
+        // 가운데 묶음: [Undo] [Redo] [◀] [이름] [▶] [Save] [Reset...]. 이름 칸이 창 가운데
         titleBounds = { (getWidth() - titleWidth) / 2, area.getY(), titleWidth, area.getHeight() };
 
-        auto left = titleBounds.withX (titleBounds.getX() - gap - stepWidth).withWidth (stepWidth);
-        redoButton.setBounds (left);
-        undoButton.setBounds (left.translated (-(stepWidth + gap), 0));
+        const auto leftOfTitle = [this] (int n) { return titleBounds.withX (titleBounds.getX() - n * (gap + stepWidth)).withWidth (stepWidth); };
+        previousPresetButton.setBounds (leftOfTitle (1));
+        redoButton.setBounds (leftOfTitle (2));
+        undoButton.setBounds (leftOfTitle (3));
 
-        savePresetButton.setBounds (titleBounds.getRight() + gap, area.getY(), saveWidth, area.getHeight());
+        nextPresetButton.setBounds (titleBounds.getRight() + gap, area.getY(), stepWidth, area.getHeight());
+        savePresetButton.setBounds (nextPresetButton.getRight() + gap, area.getY(), saveWidth, area.getHeight());
         resetPresetButton.setBounds (savePresetButton.getRight() + gap, area.getY(), resetWidth, area.getHeight());
     }
 
