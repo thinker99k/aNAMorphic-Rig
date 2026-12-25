@@ -43,7 +43,7 @@ namespace ar
         outputDeviceBox.onChange = [this] { refreshFormatOptions(); };
         deviceBox.onChange = [this]
         {
-            // 입출력이 한 장치인 드라이버(JACK/ASIO 등)는 출력 장치가 입력 장치를 따라간다
+            // 입출력이 한 장치인 드라이버(ASIO 등)는 출력 장치가 입력 장치를 따라간다
             if (auto* type = selectedType(); type != nullptr && ! type->hasSeparateInputsAndOutputs())
                 refreshOutputDevices();
             refreshFormatOptions();
@@ -218,7 +218,11 @@ namespace ar
                          hasOpenOutput ? openOutputs.countNumberOfSetBits() >= 2 : outputNames.size() >= 2);
 
         sampleRates = device != nullptr ? device->getAvailableSampleRates() : juce::Array<double>();
-        bufferSizes = device != nullptr ? device->getAvailableBufferSizes() : juce::Array<int>();
+        // JACK: 장치는 서버의 지금 크기 하나만 알려 주므로, 요청할 크기 목록을 우리가 준다 (DeviceManager::applyJackBuffer)
+        const bool jack = type != nullptr && type->getTypeName() == DeviceManager::jackTypeName;
+        bufferSizes = device == nullptr ? juce::Array<int>()
+                    : jack ? juce::Array<int> (DeviceManager::jackBufferSizes.data(), (int) DeviceManager::jackBufferSizes.size())
+                           : device->getAvailableBufferSizes();
 
         const auto fill = [] (juce::ComboBox& box, const auto& values, double preferred, auto format)
         {
@@ -237,7 +241,7 @@ namespace ar
 
         fill (rateBox, sampleRates, current ? setup.sampleRate : 0.0,
               [] (double hz) { return juce::String (juce::roundToInt (hz)); });
-        fill (bufferBox, bufferSizes, current ? setup.bufferSize : 0,
+        fill (bufferBox, bufferSizes, jack ? deviceManager.getJackBuffer() : current ? setup.bufferSize : 0,
               [] (int samples) { return juce::String (samples); });
     }
 
@@ -254,6 +258,7 @@ namespace ar
         const auto previousType = deviceManager.getCurrentAudioDeviceType();
         const auto previousSetup = deviceManager.getAudioDeviceSetup();
         const int previousInput = deviceManager.getInputChannel();
+        const int previousJackBuffer = deviceManager.getJackBuffer();
         const bool hadDevice = deviceManager.getCurrentAudioDevice() != nullptr;
         if (previousType != type->getTypeName())
             deviceManager.setCurrentAudioDeviceType (type->getTypeName(), true);
@@ -267,7 +272,7 @@ namespace ar
         setup.outputDeviceName = outputName;
 
         if (! type->hasSeparateInputsAndOutputs() && inputName.isNotEmpty())
-            setup.outputDeviceName = inputName;   // JACK/ASIO 처럼 입출력이 한 장치인 드라이버: 입력 장치가 우선
+            setup.outputDeviceName = inputName;   // ASIO 처럼 입출력이 한 장치인 드라이버: 입력 장치가 우선
 
         setup.sampleRate = rateBox.getSelectedId() > 1 ? sampleRates[rateBox.getSelectedId() - 2] : 0.0;
         setup.bufferSize = bufferBox.getSelectedId() > 1 ? bufferSizes[bufferBox.getSelectedId() - 2] : 0;
@@ -287,6 +292,14 @@ namespace ar
         // 장치가 다시 시작될 때 DeviceBridge 가 읽으므로 장치를 열기 전에
         deviceManager.setChosenInputChannel (inputChannel.has_value() ? inputChannel->first : -1);
 
+        // JACK 버퍼는 클라이언트를 열 때만 요청되므로 장치를 닫아 새로 만들게 한다
+        if (type->getTypeName() == DeviceManager::jackTypeName)
+        {
+            deviceManager.setJackBuffer (setup.bufferSize);
+            deviceManager.closeAudioDevice();
+        }
+        deviceManager.applyJackBuffer (type->getTypeName());
+
         if (outputChannel.has_value())
         {
             setup.outputChannels.clear();
@@ -303,6 +316,8 @@ namespace ar
 
             auto message = error;
             deviceManager.setChosenInputChannel (previousInput);
+            deviceManager.setJackBuffer (previousJackBuffer);
+            deviceManager.applyJackBuffer (previousType);
             if (hadDevice)
             {
                 const auto restoreError = deviceManager.setAudioDeviceSetup (previousSetup, true);

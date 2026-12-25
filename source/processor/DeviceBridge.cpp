@@ -13,6 +13,7 @@ namespace ar
             saved = juce::parseXML (paths::deviceSettingsFile());
 
         deviceManager.readOwnSettings (saved.get());
+        deviceManager.applyJackBuffer (saved != nullptr ? saved->getStringAttribute ("deviceType") : juce::String());
         const auto error = deviceManager.initialise (1, 2, saved.get(), true);
         if (error.isNotEmpty())
             DBG ("Audio device error: " << error);
