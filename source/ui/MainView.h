@@ -8,7 +8,6 @@
 #include "ui/edit/EditTopBar.h"
 #include "ui/edit/TunerModal.h"
 
-#include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace ar
@@ -38,7 +37,7 @@ namespace ar
     {
     public:
         // Standalone 은 장치 관리자를 넘긴다. 플러그인(PluginWindow)은 nullptr: Settings 가 없다 (버튼은 EditTopBar 가 숨긴다)
-        MainView (juce::AudioDeviceManager* deviceManager, Processor& processor);
+        MainView (DeviceManager* deviceManager, Processor& processor);
         ~MainView() override;
 
         // 창 크기 (고정)
@@ -76,7 +75,7 @@ namespace ar
         void openTuner();          // 튜너 모달 열기 (닫기는 모달의 X / ESC). 열려 있는 동안 출력 무음은 튜너 뮤트가 정한다 (Model::setTunerOn)
         void libraryImported (const LibraryImportResult&);   // 드롭 가져오기가 끝난 뒤 (메시지 스레드)
 
-        juce::AudioDeviceManager* deviceManager;
+        DeviceManager* deviceManager;
         Processor& processor;
         AudioEngine& engine;
         Model& model;

@@ -9,7 +9,7 @@
 
 namespace ar
 {
-    MainView::MainView (juce::AudioDeviceManager* dm, Processor& p)
+    MainView::MainView (DeviceManager* dm, Processor& p)
         : deviceManager (dm),
           processor (p),
           engine (p.getEngine()),

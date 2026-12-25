@@ -1287,7 +1287,7 @@ namespace ar
     };
 
     //==============================================================================
-    Map::Map (Model& m, juce::AudioDeviceManager* dm, const juce::AudioProcessor& p)
+    Map::Map (Model& m, DeviceManager* dm, const juce::AudioProcessor& p)
         : model (m), deviceManager (dm), processor (p)
     {
         viewport.setScrollBarsShown (false, true);
@@ -1376,7 +1376,8 @@ namespace ar
         }
         else if (const auto* device = deviceManager != nullptr ? deviceManager->getCurrentAudioDevice() : nullptr)
         {
-            inputText = channels (device->getActiveInputChannels());
+            const int input = deviceManager->inputChannelOf (*device);   // 같이 열린 채널이 있어도 듣는 채널 하나
+            inputText = input >= 0 ? channelText (input, 1) : juce::String();
             outputText = channels (device->getActiveOutputChannels());
         }
 

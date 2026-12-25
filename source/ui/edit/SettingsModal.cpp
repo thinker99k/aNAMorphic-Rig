@@ -16,7 +16,7 @@ namespace ar
         constexpr int labelWidth = 110;   // 항목 이름표 폭 (가장 긴 "Output channel" 18 r 이 97 + Label 안 여백 10)
     }
 
-    SettingsModal::SettingsModal (juce::AudioDeviceManager& dm) : deviceManager (dm)
+    SettingsModal::SettingsModal (DeviceManager& dm) : deviceManager (dm)
     {
         for (auto* l : { &typeLabel, &deviceLabel, &outputDeviceLabel, &inputChannelLabel, &outputChannelLabel, &rateLabel, &bufferLabel })
         {
@@ -62,7 +62,7 @@ namespace ar
         setSize (572, 260);   // 16 + 장치 줄 3개·채널 줄 1개·샘플레이트/버퍼 줄 1개 (28 + 8) + 여백 20 + 버튼 28 + 16
     }
 
-    void SettingsModal::show (juce::AudioDeviceManager& dm,
+    void SettingsModal::show (DeviceManager& dm,
                                juce::Component* parent,
                                std::function<void (bool)> onClosed)
     {
@@ -210,11 +210,10 @@ namespace ar
         const auto inputNames = device != nullptr ? device->getInputChannelNames() : juce::StringArray();
         const auto outputNames = device != nullptr ? device->getOutputChannelNames() : juce::StringArray();
         const bool isOpen = current && device != nullptr;
-        const auto openInputs = isOpen ? device->getActiveInputChannels() : juce::BigInteger();
         const auto openOutputs = isOpen ? device->getActiveOutputChannels() : juce::BigInteger();
         const bool hasOpenOutput = openOutputs.findNextSetBit (0) >= 0;
 
-        fillChannelList (inputChannelBox, inputNames, true, juce::jmax (0, openInputs.findNextSetBit (0)), false);
+        fillChannelList (inputChannelBox, inputNames, true, isOpen ? juce::jmax (0, deviceManager.inputChannelOf (*device)) : 0, false);
         fillChannelList (outputChannelBox, outputNames, false, juce::jmax (0, openOutputs.findNextSetBit (0)),
                          hasOpenOutput ? openOutputs.countNumberOfSetBits() >= 2 : outputNames.size() >= 2);
 
@@ -254,6 +253,7 @@ namespace ar
 
         const auto previousType = deviceManager.getCurrentAudioDeviceType();
         const auto previousSetup = deviceManager.getAudioDeviceSetup();
+        const int previousInput = deviceManager.getInputChannel();
         const bool hadDevice = deviceManager.getCurrentAudioDevice() != nullptr;
         if (previousType != type->getTypeName())
             deviceManager.setCurrentAudioDeviceType (type->getTypeName(), true);
@@ -284,6 +284,9 @@ namespace ar
             setup.inputChannels.setBit (inputChannel->first);
         }
 
+        // 장치가 다시 시작될 때 DeviceBridge 가 읽으므로 장치를 열기 전에
+        deviceManager.setChosenInputChannel (inputChannel.has_value() ? inputChannel->first : -1);
+
         if (outputChannel.has_value())
         {
             setup.outputChannels.clear();
@@ -299,6 +302,7 @@ namespace ar
                 deviceManager.setCurrentAudioDeviceType (previousType, true);
 
             auto message = error;
+            deviceManager.setChosenInputChannel (previousInput);
             if (hadDevice)
             {
                 const auto restoreError = deviceManager.setAudioDeviceSetup (previousSetup, true);
@@ -314,10 +318,7 @@ namespace ar
 
         // 장치는 이미 바뀌었으므로 쓰기에 실패해도 창은 닫고 경고만 (설정창은 메인 창 가운데라 경고도 같은 자리)
         const auto file = paths::deviceSettingsFile();
-        bool written = true;
-
-        if (auto xml = deviceManager.createStateXml())
-            written = xml->writeTo (file);
+        const bool written = deviceManager.saveState (file);
 
         close (true);
         reportWriteResult (*this, written, file);

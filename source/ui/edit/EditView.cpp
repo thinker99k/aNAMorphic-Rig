@@ -5,7 +5,7 @@
 
 namespace ar
 {
-    EditView::EditView (Model& m, juce::AudioDeviceManager* dm, const juce::AudioProcessor& p)
+    EditView::EditView (Model& m, DeviceManager* dm, const juce::AudioProcessor& p)
         : map (m, dm, p),
           paramBar (m),
           selector (m),

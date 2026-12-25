@@ -1,8 +1,9 @@
 #pragma once
 
+#include "processor/DeviceManager.h"
 #include "processor/Processor.h"
 
-#include <juce_audio_devices/juce_audio_devices.h>
+#include <atomic>
 
 namespace ar
 {
@@ -16,7 +17,7 @@ namespace ar
         DeviceBridge();
         ~DeviceBridge() override;
 
-        juce::AudioDeviceManager& getDeviceManager() { return deviceManager; }
+        DeviceManager& getDeviceManager() { return deviceManager; }
         Processor& getProcessor()                    { return processor; }
 
     private:
@@ -28,7 +29,8 @@ namespace ar
 
         void saveDeviceState();
 
-        juce::AudioDeviceManager deviceManager;
+        DeviceManager deviceManager;
+        std::atomic<int> inputIndex { 0 };   // 콜백 입력 배열에서 고른 입력 채널의 위치 (장치가 시작될 때 정함)
         Processor processor { Host::standalone };
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeviceBridge)
