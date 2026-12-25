@@ -372,6 +372,12 @@ target_compile_definitions(aNAMorphic-Rig PUBLIC
     JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:aNAMorphic-Rig,JUCE_PRODUCT_NAME>"
     JUCE_APPLICATION_VERSION_STRING="${PROJECT_VERSION}")
 
+# Linux: JACK 드라이버 (PipeWire 의 JACK). libjack 은 실행 중에 dlopen 하므로 없으면 목록에만 안 보인다.
+# 빌드에는 jack 헤더가 필요하다 (Fedora: pipewire-jack-audio-connection-kit-devel)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_compile_definitions(aNAMorphic-Rig PUBLIC JUCE_JACK=1)
+endif()
+
 # NAM 은 헤더 경로·정의만 (링크하면 .o 가 공용 코드 .a 에도 들어간다. .o 는 위 TARGET_OBJECTS 로 최종 타깃에만)
 target_include_directories(aNAMorphic-Rig SYSTEM PRIVATE
     $<TARGET_PROPERTY:namcore,INTERFACE_INCLUDE_DIRECTORIES>)

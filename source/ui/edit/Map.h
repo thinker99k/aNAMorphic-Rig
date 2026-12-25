@@ -6,7 +6,7 @@
 #include "ui/parts/Style.h"
 #include "ui/edit/Tile.h"
 
-#include <juce_audio_devices/juce_audio_devices.h>
+#include "processor/DeviceManager.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -26,7 +26,7 @@ namespace ar
     {
     public:
         // 플러그인은 장치가 없다 (nullptr): IN / OUT 채널을 프로세서의 버스에서 읽는다
-        Map (Model& model, juce::AudioDeviceManager* deviceManager, const juce::AudioProcessor& processor);
+        Map (Model& model, DeviceManager* deviceManager, const juce::AudioProcessor& processor);
         ~Map() override;
 
         // 편집 화면이 숨겨진 동안(Live 모드) 변경 알림으로 다시 만들지 않는다. 다시 켜면 한 번 다시 만든다
@@ -76,7 +76,7 @@ namespace ar
         };
 
         Model& model;
-        juce::AudioDeviceManager* deviceManager;   // IN / OUT 에 보일 열린 채널 번호 (장치가 바뀌면 다시 읽는다). 플러그인은 nullptr
+        DeviceManager* deviceManager;   // IN / OUT 에 보일 열린 채널 번호 (장치가 바뀌면 다시 읽는다). 플러그인은 nullptr
         const juce::AudioProcessor& processor;     // 플러그인의 IN / OUT 채널 수 (호스트가 정한 버스)
         juce::Viewport viewport;
         // 왼쪽 위 고정 문구 (스크롤 안 됨, 클릭 통과). 선택된 블록 기준, 위에서부터 오류 → 경고

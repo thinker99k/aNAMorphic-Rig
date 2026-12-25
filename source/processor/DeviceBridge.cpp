@@ -6,12 +6,14 @@ namespace ar
 {
     DeviceBridge::DeviceBridge()
     {
-        // 저장된 장치 설정이 있으면 사용, 없으면 기본 장치. 채널은 Settings 에서 고른 것만 연다 (audio-device.xml 에 JUCE 가 저장).
+        // 저장된 장치 설정이 있으면 사용, 없으면 기본 장치. 채널은 Settings 에서 고른 것만 연다 (audio-device.xml 에 JUCE 가 저장, 고른 입력 채널은 우리 칸 inputChannel).
         // 저장된 채널이 없으면 입력 1, 출력 1+2. 마지막 인자 true: 저장된 장치를 못 열면 기본 장치로 대신 연다
         std::unique_ptr<juce::XmlElement> saved;
         if (paths::deviceSettingsFile().existsAsFile())
             saved = juce::parseXML (paths::deviceSettingsFile());
 
+        deviceManager.readOwnSettings (saved.get());
+        deviceManager.applyJackBuffer (saved != nullptr ? saved->getStringAttribute ("deviceType") : juce::String());
         const auto error = deviceManager.initialise (1, 2, saved.get(), true);
         if (error.isNotEmpty())
             DBG ("Audio device error: " << error);
@@ -41,6 +43,7 @@ namespace ar
 
     void DeviceBridge::audioDeviceAboutToStart (juce::AudioIODevice* device)
     {
+        inputIndex.store (deviceManager.inputIndexOf (*device));
         processor.prepare (device->getCurrentSampleRate(), device->getCurrentBufferSizeSamples());
     }
 
@@ -53,12 +56,13 @@ namespace ar
                                                          float* const* outputChannelData, int numOutputChannels, int numSamples,
                                                          const juce::AudioIODeviceCallbackContext&)
     {
-        processor.process (inputChannelData, numInputChannels, outputChannelData, numOutputChannels, numSamples);
+        // 프로세서는 받은 첫 입력 채널을 쓰므로 고른 채널부터 넘긴다
+        const int index = juce::jmin (inputIndex.load (std::memory_order_relaxed), numInputChannels);
+        processor.process (inputChannelData + index, numInputChannels - index, outputChannelData, numOutputChannels, numSamples);
     }
 
     void DeviceBridge::saveDeviceState()
     {
-        if (auto xml = deviceManager.createStateXml())
-            xml->writeTo (paths::deviceSettingsFile());
+        deviceManager.saveState (paths::deviceSettingsFile());
     }
 }

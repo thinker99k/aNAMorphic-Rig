@@ -6,7 +6,6 @@
 #include "ui/edit/ParamBar.h"
 #include "ui/edit/EditFootBar.h"
 
-#include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <functional>
@@ -29,7 +28,7 @@ namespace ar
                            public juce::DragAndDropContainer
     {
     public:
-        EditView (Model& model, juce::AudioDeviceManager* deviceManager, const juce::AudioProcessor& processor);
+        EditView (Model& model, DeviceManager* deviceManager, const juce::AudioProcessor& processor);
 
         std::function<void()> onLiveClicked;    // EditFootBar 의 Live 버튼
         std::function<void()> onTunerClicked;   // EditFootBar 의 Tuner 버튼
